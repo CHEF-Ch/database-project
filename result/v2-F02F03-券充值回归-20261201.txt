@@ -1,0 +1,41 @@
+﻿python : test_coupon_rules_manager_only (__main__.PermissionTests.test_coupon_rules_manager_only) ... [2026-12-01 19:58
+:06,378] INFO in __init__: 应用启动 db=MilkTeaShop_week11_week13_acceptance auth=trusted user_store=config
+At line:2 char:1
++ python scripts/coupon_pages_test.py *> result/v2-F02F03-券充值回归-2026120 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_coupon_rul...er_store=config:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[2026-12-01 19:58:06,722] INFO in errors: rid=821bc21175d7 role=manager GET /coupons/ -> 200
+[2026-12-01 19:58:06,724] WARNING in errors: rid=7c56bb3bd9d1 code=E2003 status=403 path=/coupons/ detail=role=clerk la
+cks coupon.write
+[2026-12-01 19:58:06,728] INFO in errors: rid=7c56bb3bd9d1 role=clerk GET /coupons/ -> 403
+[2026-12-01 19:58:06,730] WARNING in errors: rid=881aceb1ab17 code=E2003 status=403 path=/coupons/ detail=role=customer
+ lacks coupon.write
+[2026-12-01 19:58:06,730] INFO in errors: rid=881aceb1ab17 role=customer GET /coupons/ -> 403
+ok
+test_my_coupons_customer_only (__main__.PermissionTests.test_my_coupons_customer_only) ... [2026-12-01 19:58:06,743] IN
+FO in __init__: 应用启动 db=MilkTeaShop_week11_week13_acceptance auth=trusted user_store=config
+[2026-12-01 19:58:06,773] INFO in errors: rid=b17ca7aaa30c role=customer GET /coupons/mine -> 200
+[2026-12-01 19:58:06,775] WARNING in errors: rid=1af89e2f47c5 code=E2003 status=403 path=/coupons/mine detail=role=cler
+k lacks coupon.read_own
+[2026-12-01 19:58:06,778] INFO in errors: rid=1af89e2f47c5 role=clerk GET /coupons/mine -> 403
+ok
+test_recharge_clerk_manager_only (__main__.PermissionTests.test_recharge_clerk_manager_only) ... [2026-12-01 19:58:06,7
+91] INFO in __init__: 应用启动 db=MilkTeaShop_week11_week13_acceptance auth=trusted user_store=config
+[2026-12-01 19:58:06,812] INFO in errors: rid=eab52b345208 role=clerk GET /members/recharge -> 200
+[2026-12-01 19:58:06,813] INFO in errors: rid=67faa125d8bc role=manager GET /members/recharge -> 200
+[2026-12-01 19:58:06,813] WARNING in errors: rid=4dba6033f9c8 code=E2003 status=403 path=/members/recharge detail=role=
+customer lacks recharge
+[2026-12-01 19:58:06,813] INFO in errors: rid=4dba6033f9c8 role=customer GET /members/recharge -> 403
+ok
+test_coupon_rule_and_issue (__main__.ServiceTests.test_coupon_rule_and_issue) ... ok
+test_issue_validation (__main__.ServiceTests.test_issue_validation) ... ok
+test_recharge_and_idempotency (__main__.ServiceTests.test_recharge_and_idempotency) ... ok
+test_recharge_invalid (__main__.ServiceTests.test_recharge_invalid) ... ok
+test_rule_validation (__main__.ServiceTests.test_rule_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.605s
+
+OK

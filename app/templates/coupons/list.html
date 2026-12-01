@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}券规则 · MilkTeaShop{% endblock %}
+
+{% block content %}
+<h1>券规则</h1>
+
+<form method="get" class="form inline">
+  <label>名称
+    <input name="q" value="{{ q }}" placeholder="搜索券名">
+  </label>
+  <button class="btn" type="submit">筛选</button>
+</form>
+
+{% if 'coupon.write' in perms %}
+  <p>
+    <a class="btn primary" href="{{ url_for('coupon.new_rule') }}">新增规则</a>
+    <a class="btn" href="{{ url_for('coupon.issue') }}">发券</a>
+  </p>
+{% endif %}
+
+<div class="table-wrap">
+<table class="table">
+  <thead>
+    <tr><th scope="col">编号</th><th scope="col">券名</th><th scope="col">门槛</th><th scope="col">优惠</th><th scope="col">生效</th><th scope="col">失效</th><th scope="col"><span class="sr-only">操作</span></th></tr>
+  </thead>
+  <tbody>
+    {% for r in rules %}
+    <tr>
+      <td><code>{{ r.coupon_rule_id }}</code></td>
+      <td>{{ r.coupon_name }}</td>
+      <td>{{ r.threshold_amount }}</td>
+      <td>{{ r.discount_amount }}</td>
+      <td>{{ r.valid_from }}</td>
+      <td>{{ r.valid_to }}</td>
+      <td><a class="btn" href="{{ url_for('coupon.edit_rule', coupon_rule_id=r.coupon_rule_id) }}">编辑</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="note">没有匹配的券规则。</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% with rows = rules %}{% include "_pager.html" %}{% endwith %}
+{% endblock %}

@@ -27,11 +27,13 @@ PERMISSIONS: dict[str, set[str]] = {
         "order.create",
         "order.read",
         "order.read_own",
+        "recharge",            # 收银台代客充值
     },
     "customer": {
         "product.read",
         "order.create",        # 自助点单
         "order.read_own",
+        "coupon.read_own",     # 我的券
     },
     "maker": {
         "product.read",
@@ -56,6 +58,7 @@ PERMISSIONS: dict[str, set[str]] = {
         "order.read",
         "order.refund",
         "coupon.write",
+        "recharge",            # 店长可充值
         "report.sales.read",
     },
 }

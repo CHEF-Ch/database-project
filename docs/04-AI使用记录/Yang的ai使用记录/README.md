@@ -302,3 +302,45 @@
 ### 待补充
 
 - 本次提交哈希：（待回填）
+
+---
+
+## 第十三周 + v2.6 遗留改进：① 双会话基线 + R02 收尾 + F02 券 + F03 充值（Yang）
+
+### 已发生的协作
+
+| # | 时间 | 我给了 AI 什么 | AI 输出了什么 | 我采纳/修改了什么 | 为什么 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 第13周 | 看当前任务进度，只读分析、暂不执行；把 CLAUDE.md 改为「逐周读 docs/06-进度，读到某周全完成即停」 | 进度盘点（第10—12周已完成、第13周未开始）+ CLAUDE.md 进度规则改写 | 采纳；下一步锁定为第十三周① + 遗留改进（R02/R07/F02/F03） | 进度别在 CLAUDE.md 里同步（会过期）；规则落到「读最新周次直到全完成」 |
+| 2 | 第13周 | 做第十三周①（双会话基线）+ 遗留改进，逐步完成、停下汇报 | 三份基线脚本（init/reset/cleanup）+ 建 v2.5 验收库 + 记录 RCSI 关闭；R02 盘点结论；F02/F03 全量实现 | 拍板 v2.5、R07 顺延、退款复用 role_manager、券仅员工发放、充值店长+店员 | 基线要可复跑；R02 历史单已随库重建清除；R07 数千行且依赖 R06，先顺延 |
+| 3 | 第13周 | F02/F03 按分层（DAO/service/routes/templates/权限矩阵/测试）实现并真库回归 | coupon_service、member_service.recharge、coupon_routes、member_routes、5 模板、2 权限点、授权、8 项回归 | 采纳；实测抓出 2 个真 bug 并修 | 券表有审计触发器，`INSERT ... OUTPUT` 报 334；`SCOPE_IDENTITY` 跨 execute 不生效 |
+
+### 候选答案与取舍
+
+| 决策点 | 候选方案 | 最终选定 | 为什么 |
+| --- | --- | --- | --- |
+| 第十三周 schema | v2.4 / v2.5 | v2.5 | 最新完整链路；②③④ 不依赖 v2.5 增量，⑤ 用真实重构链路 |
+| R07 推进 | 全量转过程 / 先退款薄片 / 顺延 | 顺延到第十三周后 | 数千行 T-SQL + 应用接线，且最终验收依赖 R06（第十三周） |
+| 自助领券 | 开放 / 仅员工发放 | 仅员工发放 | 最简单，无重复领/伪造会员领券风险 |
+| 退款身份（R07 口径） | 复用 role_manager / 新建 role_refund | 复用 role_manager | 与 docs/01「退款是店长职责」一致 |
+| 充值权限 | 店长+店员 / 仅店长 | 店长+店员 | 充值是收银台日常动作 |
+| 券写库身份 | 直连 manager 写 / role_app 写 | role_app 写（补 grant） | 与「写统一走 role_app」的分层一致 |
+
+### AI 输出中经实测纠正的点
+
+| # | 情形 | 处理 |
+| --- | --- | --- |
+| 1 | `mkt_member_coupon` 上 `INSERT ... OUTPUT`（不带 INTO）报 334 | 该表有 v2.5 审计触发器，OUTPUT 不带 INTO 不允许；改为 `@@IDENTITY` 读回 |
+| 2 | `SCOPE_IDENTITY()` 跨 pyodbc 两次 execute 返回 NULL | 不同 batch 不同 scope；先试 OUTPUT INTO 又遇 pyodbc 多语句取数问题，最终用 `SELECT @@IDENTITY`（UNUSED 不发审计事件，值正确） |
+
+### 人工验证证据
+
+- 第十三周①：init/reset 在 v2.5 验收库实跑 PASS（P=10.00、Q=8.00、订单 2、补货单 2），RCSI 关闭、read committed；证据 `result/第13周-①基线核对-20261201.txt`。
+- R02：上线前盘点查询返回空（唯一 PENDING 单已补快照），历史单 202611170002 已随库重建清除；证据 `result/v2-R02-历史单收尾-20261201.txt`。
+- F02/F03：`scripts/coupon_pages_test.py` 8/8 通过（3 路由权限 + 5 业务真库，写后回滚）；`permission_matrix_test.py` 静态收口通过（SPEC 同步 coupon.read_own/recharge，coupon.write 接线，白名单清空）；证据 `result/v2-F02F03-券充值回归-20261201.txt`。
+
+### 待补充
+
+- 提交哈希（待回填）。
+- ① / R02 / F02 / F03 的第二人复核（「换一双眼睛」）。
+- 行为收口 429（已修复）：S02 登录限流的地址桶在测试进程内累积到 40 上限；给 `LoginLimiter` 加 `reset()`，测试每次登录前清桶，行为收口 48 拒绝 / 24 放行全过。

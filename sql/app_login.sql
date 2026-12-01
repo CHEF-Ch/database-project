@@ -255,6 +255,8 @@ GRANT UPDATE ON dbo.member_member            TO role_app;
 GRANT INSERT ON dbo.member_point_log         TO role_app;
 GRANT INSERT ON dbo.member_balance_log       TO role_app;
 GRANT UPDATE ON dbo.mkt_member_coupon        TO role_app;
+GRANT INSERT ON dbo.mkt_member_coupon        TO role_app;
+GRANT INSERT, UPDATE ON dbo.mkt_coupon_rule  TO role_app;
 GO
 
 PRINT N'⑧ 已补应用写路径授权：maker(读原料/平台 + 写 completed_at)、cashier(读平台单)、manager(余额/积分流水)、role_app(订单/库存/流水/会员/券写事务)';

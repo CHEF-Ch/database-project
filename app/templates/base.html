@@ -29,6 +29,13 @@
       {% if 'report.sales.read' in (perms or ()) %}
         <a href="{{ url_for('main.reports') }}" {% if request.endpoint == 'main.reports' %}aria-current="page"{% endif %}>报表</a>
       {% endif %}
+      {% if 'coupon.write' in (perms or ()) %}
+        <a href="{{ url_for('coupon.list_rules') }}"
+           {% if request.endpoint and request.endpoint.startswith('coupon.') %}aria-current="page"{% endif %}>券</a>
+      {% endif %}
+      {% if 'recharge' in (perms or ()) %}
+        <a href="{{ url_for('member.recharge_form') }}" {% if request.endpoint == 'member.recharge_form' %}aria-current="page"{% endif %}>充值</a>
+      {% endif %}
       {% if 'order.create' in (perms or ()) %}
         <a href="{{ url_for('order.new_order') }}"
            {% if request.endpoint == 'order.new_order' %}aria-current="page"{% endif %}>点单</a>
@@ -46,6 +53,9 @@
       {% endif %}
       {% if role == 'customer' %}
         <a href="{{ url_for('main.member_account') }}" {% if request.endpoint == 'main.member_account' %}aria-current="page"{% endif %}>我的账户</a>
+      {% endif %}
+      {% if role == 'customer' %}
+        <a href="{{ url_for('coupon.my_coupons') }}" {% if request.endpoint == 'coupon.my_coupons' %}aria-current="page"{% endif %}>我的券</a>
       {% endif %}
     </nav>
     <div class="userbox">

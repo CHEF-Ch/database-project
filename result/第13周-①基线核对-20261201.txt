@@ -1,0 +1,38 @@
+第十三周① 双会话基线核对
+日期：2026-12-01
+执行人：Yang（Rosa，Claude 辅助）
+状态：已完成，待另一名成员复核
+
+## 环境
+- SQL Server 2025 RTM 17.0.1000.7 Express（实例 LAPTOP-2A40TKDC\SQLEXPRESS）
+- 验收库：MilkTeaShop_week11_week13_acceptance，schema 版本 2.5（v1.0 种子链 → v2.3 → v2.4 → v2.5，20 表）
+- 认证：Windows 认证（login = LAPTOP-2A40TKDC\一个人Y）
+
+## 基线记录（输入=预期，实际一致）
+- SQL Server 版本：2025 RTM 17.0.1000.7
+- schema 版本：2.5
+- RCSI（is_read_committed_snapshot_on）：0 = 关闭
+- 快照隔离（snapshot_isolation_state_desc）：OFF
+- 默认隔离级别：read committed（DBCC USEROPTIONS）
+- 会话：@@SPID = 83；双会话 A/B 待②起分别以 @@SPID 确认不同连接
+
+## 夹具（scripts/week13_init.sql 建立，week13_reset.sql 可复跑）
+- 原料 P = M9900001（INGREDIENT，初始 10.00）
+- 原料 Q = M9900002（INGREDIENT，初始 8.00）
+- 订单 209912130001 / 209912130002（MAKING，已支付；order_item P0000001+P0000003；usage M9900001+M9900002 各 1；SALE 流水各 2）
+- 补货单 R9913001（PENDING，P×5，供②「补 P×5」）、R9913002（PENDING，Q×3，备用）
+
+## 验证结果
+- 预期：init 记录基线并建立 P=10、Q=8；reset 清空后重建、数量一致。
+- 实际：init PASS；reset PASS；P=10.00、Q=8.00、订单 2、补货单 2。
+- 错误：无。
+
+## 产出
+- scripts/week13_init.sql
+- scripts/week13_reset.sql
+- scripts/week13_cleanup.sql
+
+## 备注
+- 本机 RCSI 关闭，第十三周③「隔离级别对照」中 READ COMMITTED 走锁式读取（非快照），
+  需锁式读取对照时在实验查询中使用 READCOMMITTEDLOCK（见第十三周任务流程 §二）。
+- ⑤「两个会话分别购 P×6」的 PENDING 订单 + 支付扣料夹具未在①准备，留到⑤设计时单独建立。

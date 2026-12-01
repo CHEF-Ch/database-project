@@ -9,7 +9,7 @@
 两部分：
 
   - **静态收口**（不依赖数据库）：矩阵逐格 == 规范矩阵；路由接线权限 ⊆ 已知权限；
-    未接线权限 == 白名单 ``{coupon.write}``（券维护页留 v2.0）。
+    未接线权限 == 白名单（F02 起为空：全部权限点已接线）。
   - **行为收口**（该有则有 / 该无则无）：对每个权限点的代表端点，5 角色全扫。
     拒绝侧（非授权角色 → 403）不碰 DB；放行侧只测 GET 端点、且 ``/health`` 探到
     DB 可用才跑，否则整段标 SKIP。
@@ -38,14 +38,14 @@ from _csrf_client import make_client                                  # noqa: E4
 from app.config import Config                               # noqa: E402
 from app.services.permissions import PERMISSIONS, ROLE_LABELS  # noqa: E402
 
-# 规范矩阵（= docs/09 §8 的 5 角色 × 12 权限点）。代码里的 PERMISSIONS 一旦与它
+# 规范矩阵（= docs/09 §8 的 5 角色 × 15 权限点）。代码里的 PERMISSIONS 一旦与它
 # 不一致（多一格/少一格/拼写不同）都算 FAIL。
 SPEC: dict[str, set[str]] = {
     "clerk": {
         "product.read", "inventory.read", "order.create",
-        "order.read", "order.read_own",
+        "order.read", "order.read_own", "recharge",
     },
-    "customer": {"product.read", "order.create", "order.read_own"},
+    "customer": {"product.read", "order.create", "order.read_own", "coupon.read_own"},
     "maker": {"product.read", "order.read", "order.update_status"},
     "stock": {
         "product.read", "inventory.read", "inventory.logs.read",
@@ -53,12 +53,12 @@ SPEC: dict[str, set[str]] = {
     },
     "manager": {
         "product.read", "product.write", "inventory.read", "inventory.logs.read",
-        "order.read", "order.refund", "coupon.write", "report.sales.read",
+        "order.read", "order.refund", "coupon.write", "recharge", "report.sales.read",
     },
 }
 
-# 矩阵里存在、但 v1.0 没有任何路由入口的权限点（券维护页留 v2.0，券只走订单流程）。
-DEAD_PERMISSION_ALLOWLIST: frozenset[str] = frozenset({"coupon.write"})
+# 矩阵里存在、但没有任何路由入口的权限点。F02 起 coupon.write 已接线，白名单为空。
+DEAD_PERMISSION_ALLOWLIST: frozenset[str] = frozenset()
 
 PAGES_DIR = ROOT / "app" / "pages"
 
@@ -86,7 +86,9 @@ REPRESENTATIVE: dict[str, tuple[str, str] | None] = {
     "order.refund": ("POST", "/orders/1/refund"),
     "order.update_status": ("POST", "/orders/1/status"),
     "report.sales.read": ("GET", "/api/reports/sales?date_from=2026-09-01&date_to=2026-09-30"),
-    "coupon.write": None,
+    "coupon.write": ("GET", "/coupons/"),
+    "coupon.read_own": ("GET", "/coupons/mine"),
+    "recharge": ("GET", "/members/recharge"),
 }
 
 # --sql-auth 模式下用 sql/app_login.sql 里的示例密码（可由同名环境变量覆盖）
@@ -161,7 +163,7 @@ def run_static_checks() -> tuple[list[tuple[str, str, str, str]], bool]:
             diffs.append(f"{role} 多 {sorted(code - spec)}")
     add(
         "矩阵逐格 == 规范矩阵",
-        "5 角色 × 12 权限点全一致",
+        "5 角色 × 15 权限点全一致",
         "一致" if not diffs else "；".join(diffs),
         not diffs,
     )
@@ -183,8 +185,8 @@ def run_static_checks() -> tuple[list[tuple[str, str, str, str]], bool]:
     if missing_dead:
         detail += f" 白名单项却已接线 {missing_dead}"
     add(
-        "未接线权限 == 白名单 {coupon.write}",
-        "coupon.write 仅此一项（券维护页留 v2.0）",
+        "未接线权限 == 白名单（空）",
+        "全部权限点均已接线",
         "符合" if not detail else detail,
         not unexpected and not missing_dead,
     )
@@ -195,7 +197,8 @@ def run_static_checks() -> tuple[list[tuple[str, str, str, str]], bool]:
 # ---------------------------------------------------------------------------
 # 行为收口
 # ---------------------------------------------------------------------------
-def _login(client, role: str) -> int:
+def _login(client, limiter, role: str) -> int:
+    limiter.reset()   # 进程内限流桶清零：75 次登录会撞 40 次地址上限，登录前重置
     username, password = DEMO_ACCOUNTS[role]
     resp = client.post("/login", data={"username": username, "password": password})
     return resp.status_code
@@ -214,7 +217,7 @@ def db_available(client) -> bool:
         return False
 
 
-def run_behavior_checks(client) -> tuple[list[tuple[str, int, int, str, str]], bool]:
+def run_behavior_checks(client, limiter) -> tuple[list[tuple[str, int, int, str, str]], bool]:
     """返回 (rows, allowed_ok)。
 
     - 拒绝侧：对每个非授权角色命中代表端点，断言 403（不碰 DB）。
@@ -231,7 +234,7 @@ def run_behavior_checks(client) -> tuple[list[tuple[str, int, int, str, str]], b
         method, path = rep
         granted = {role for role, perms in SPEC.items() if perm in perms}
         for role in sorted(SPEC):
-            login_status = _login(client, role)
+            login_status = _login(client, limiter, role)
             if login_status != 302:
                 rows.append((f"登录 {role}（应 302）", 302, login_status, "FAIL", ""))
                 continue
@@ -269,7 +272,7 @@ def render(static_rows, behavior_rows, allowed_ok, sql_mode) -> str:
     w(f"生成时间：{dt.datetime.now():%Y-%m-%d %H:%M:%S}")
     w(f"认证模式：DB_AUTH={'sql' if sql_mode else 'trusted'}　DB_NAME={Config.DB_NAME}")
     w("")
-    w("【1】规范矩阵（docs/09 §8 固化，5 角色 × 12 权限点）")
+    w("【1】规范矩阵（docs/09 §8 固化，5 角色 × 15 权限点）")
     w("-" * 96)
     for role in sorted(SPEC):
         w(f"  {role:<9}: {_fmt(SPEC[role])}")
@@ -317,7 +320,8 @@ def main() -> int:
     static_rows, static_ok = run_static_checks()
     app = create_app()
     client = make_client(app)
-    behavior_rows, allowed_ok = run_behavior_checks(client)
+    limiter = app.extensions["login_limiter"]
+    behavior_rows, allowed_ok = run_behavior_checks(client, limiter)
 
     ok = static_ok and all(r[3] in ("PASS", "SKIP") for r in behavior_rows)
 

@@ -10,7 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from app.dao._utils import fetch_one, fetch_scalar, rows_to_dicts
+from app.dao._utils import fetch_one, fetch_scalar, normalise_limit, normalise_offset, rows_to_dicts
 from app.errors import AppError, ErrCode
 
 _MEMBER_COLUMNS = "member_id, phone, name, points, balance, created_at"
@@ -406,3 +406,153 @@ def sum_points_for_order(cur, order_id: str) -> int:
         order_id,
     )
     return int(fetch_scalar(cur, 0))
+
+
+# ---------------------------------------------------------------------------
+# 券规则维护与发放（F02）、充值幂等（F03）
+# ---------------------------------------------------------------------------
+def list_coupon_rules(
+    cur,
+    *,
+    q: str | None = None,
+    limit: int | None = 100,
+    offset: int | None = 0,
+) -> list[dict[str, Any]]:
+    """券规则列表，可按名称模糊搜索，分页返回。"""
+    where: list[str] = []
+    params: list[Any] = []
+    if q:
+        where.append("coupon_name LIKE ?")
+        params.append(f"%{q}%")
+
+    sql = """
+        SELECT coupon_rule_id, coupon_name, coupon_type, threshold_amount,
+               discount_amount, valid_from, valid_to
+        FROM dbo.mkt_coupon_rule
+    """
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY coupon_rule_id OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"
+    params.extend([normalise_offset(offset), normalise_limit(limit)])
+    cur.execute(sql, *params)
+    return rows_to_dicts(cur)
+
+
+def next_coupon_rule_id(cur) -> str:
+    """生成下一个券规则主码：``CP`` + 6 位序号。"""
+    cur.execute(
+        "SELECT ISNULL(MAX(TRY_CAST(SUBSTRING(coupon_rule_id, 3, 6) AS int)), 0) + 1 "
+        "FROM dbo.mkt_coupon_rule WITH (UPDLOCK, HOLDLOCK)"
+    )
+    number = int(fetch_scalar(cur, 1))
+    if number > 999_999:
+        raise AppError(ErrCode.BUSINESS_RULE, detail="券规则主码序号已超过 6 位")
+    return f"CP{number:06d}"
+
+
+def create_coupon_rule(
+    cur,
+    *,
+    coupon_name: str,
+    threshold_amount: Decimal | int | float | str,
+    discount_amount: Decimal | int | float | str,
+    valid_from,
+    valid_to,
+    coupon_type: str = "FULL_REDUCTION",
+    coupon_rule_id: str | None = None,
+) -> dict[str, Any]:
+    """新增券规则；未传 ``coupon_rule_id`` 时自动取下一个主码。"""
+    coupon_rule_id = coupon_rule_id or next_coupon_rule_id(cur)
+    cur.execute(
+        """
+        INSERT INTO dbo.mkt_coupon_rule
+            (coupon_rule_id, coupon_name, coupon_type, threshold_amount,
+             discount_amount, valid_from, valid_to)
+        OUTPUT INSERTED.coupon_rule_id, INSERTED.coupon_name, INSERTED.coupon_type,
+               INSERTED.threshold_amount, INSERTED.discount_amount,
+               INSERTED.valid_from, INSERTED.valid_to
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """,
+        coupon_rule_id,
+        coupon_name,
+        coupon_type,
+        _dec(threshold_amount),
+        _dec(discount_amount),
+        valid_from,
+        valid_to,
+    )
+    created = fetch_one(cur)
+    if created is None:
+        raise AppError(ErrCode.INTERNAL, detail="券规则插入后未返回行")
+    return created
+
+
+def update_coupon_rule(cur, coupon_rule_id: str, **changes: Any) -> bool:
+    """按主码更新券规则的可写字段，返回是否命中一行。
+
+    白名单：``coupon_name`` / ``threshold_amount`` / ``discount_amount`` /
+    ``valid_from`` / ``valid_to``。
+    """
+    allowed = ("coupon_name", "threshold_amount", "discount_amount", "valid_from", "valid_to")
+    fields: list[str] = []
+    params: list[Any] = []
+    for key in allowed:
+        if key not in changes or changes[key] is None:
+            continue
+        fields.append(f"{key} = ?")
+        value = changes[key]
+        params.append(_dec(value) if key in ("threshold_amount", "discount_amount") else value)
+
+    if not fields:
+        return False
+    params.append(coupon_rule_id)
+    cur.execute(
+        f"UPDATE dbo.mkt_coupon_rule SET {', '.join(fields)} WHERE coupon_rule_id = ?",
+        *params,
+    )
+    return cur.rowcount == 1
+
+
+def issue_coupon(
+    cur,
+    *,
+    coupon_rule_id: str,
+    member_id: str,
+    issued_at: datetime | None = None,
+) -> dict[str, Any]:
+    """给会员发放一张券（状态 UNUSED）。
+
+    ``mkt_member_coupon`` 上有 v2.5 审计触发器，不能再用 ``INSERT ... OUTPUT``
+    （不带 INTO 会被 334 拒绝），改走 ``SCOPE_IDENTITY()`` 后读回。
+    """
+    cur.execute(
+        """
+        INSERT INTO dbo.mkt_member_coupon
+            (coupon_rule_id, member_id, coupon_status, used_order_id, issued_at)
+        VALUES (?, ?, 'UNUSED', NULL, ?)
+        """,
+        coupon_rule_id,
+        member_id,
+        issued_at or datetime.now(),
+    )
+    # 触发器表不能用 OUTPUT；UNUSED 不发审计事件，@@IDENTITY 即刚插入的 member_coupon_id。
+    cur.execute("SELECT @@IDENTITY")
+    new_id = int(fetch_scalar(cur))
+    issued = get_member_coupon(cur, new_id)
+    if issued is None:
+        raise AppError(ErrCode.INTERNAL, detail="发券后未返回行")
+    return issued
+
+
+def find_balance_by_external_ref(cur, external_ref: str) -> dict[str, Any] | None:
+    """按外部参考号查储值流水，用于充值幂等。"""
+    cur.execute(
+        """
+        SELECT balance_log_id, member_id, balance_type, amount, order_id,
+               external_ref, created_at
+        FROM dbo.member_balance_log
+        WHERE external_ref = ?
+        """,
+        external_ref,
+    )
+    return fetch_one(cur)

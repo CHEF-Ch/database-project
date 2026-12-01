@@ -34,6 +34,11 @@ class LoginLimiter:
         with self._lock:
             self._buckets.pop((address, username.casefold()), None)
 
+    def reset(self) -> None:
+        """清空全部限流桶，供测试在多次登录间重置（避免进程内地址桶累积到上限）。"""
+        with self._lock:
+            self._buckets = {}
+
 
 def init_login_guard(app) -> None:
     app.config.setdefault("SESSION_IDLE_SECONDS", 1800)

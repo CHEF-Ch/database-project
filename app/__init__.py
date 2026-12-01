@@ -36,12 +36,14 @@ def create_app() -> Flask:
     app.user_store = DbUserStore() if Config.USER_STORE == "db" else ConfigUserStore()
 
     from app.pages.auth_routes import bp as auth_bp
+    from app.pages.coupon_routes import bp as coupon_bp
     from app.pages.inventory_routes import bp as inventory_bp
     from app.pages.main_routes import bp as main_bp
+    from app.pages.member_routes import bp as member_bp
     from app.pages.order_routes import bp as order_bp
     from app.pages.product_routes import bp as product_bp
 
-    for blueprint in (main_bp, auth_bp, product_bp, inventory_bp, order_bp):
+    for blueprint in (main_bp, auth_bp, product_bp, inventory_bp, order_bp, coupon_bp, member_bp):
         app.register_blueprint(blueprint)
 
     # 顶栏导航按角色显隐：把当前角色的权限点/角色注入所有模板（含错误页、登录页）。
