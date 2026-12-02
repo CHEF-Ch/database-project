@@ -182,3 +182,28 @@ python scripts/v2_5_app_test.py
 ```
 
 应用专项使用种子账号和有效券，会提交测试订单及用券事件。进行全量复现时使用新建副本。
+
+## 第十三周锁等待与隔离级别
+
+从仓库根目录执行。库名需以 `MilkTeaShop_week11_week13_` 开头。使用新库名创建专用 v2.5 验收库，已有专用库可直接复用。验收使用 Windows 认证，需要能查看锁 DMV 并修改该专用数据库的 RCSI 设置。运行期间关闭连接到该库的其他窗口。
+
+```powershell
+$week13Db = 'MilkTeaShop_week11_week13_chen'
+.\scripts\create_week11_acceptance_db.ps1 -Database $week13Db
+sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -d $week13Db -i sql/migration_v2_4_transactions.sql
+sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -d $week13Db -i sql/migration_v2_5_integrity.sql
+sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -d $week13Db -i scripts/week13_init.sql
+python scripts/week13_concurrency_test.py --database $week13Db --write
+```
+
+自动验收执行与手工实验相同的 A/B SQL 段落。B 发起阻塞语句后，A 从 `sys.dm_exec_requests` 和 `sys.dm_tran_locks` 采集等待关系与库存锁，再释放事务。每轮核对两个会话的事务计数和隔离级别。验收结束恢复专用库原有的 RCSI 设置，并重置 P=10、Q=8。
+
+手工复现时，在 SSMS 打开 A、B 两个窗口并连接同一个专用库。执行开头的步骤、记录不同的 `@@SPID`，再逐段选中执行。每轮开始前，在两边无活动事务时执行 `scripts/week13_reset.sql`。
+
+| 实验 | A / B 脚本 | 执行顺序 |
+| --- | --- | --- |
+| ② 锁等待 | `week13_lock_wait_A.sql` / `week13_lock_wait_B.sql` | A1、B1 → A2 → A3 暂停 → B2 等待 → A4 完成订单 → A5 选提交或回滚 → B2 返回后 B3 核对状态。重置后跑另一种结束方式。 |
+| ③ 脏读对照 | `week13_dirty_read_A.sql` / `week13_dirty_read_B.sql` | B0 → A1 暂停 → B1、B2 或 B3 三选一 → B 返回或进入等待后执行 A2 回滚 → B 返回后执行 B4。RCSI 关闭时分别跑 B1、B2；开启时分别跑 B2、B3。 |
+| ③ 不可重复读与可重复读 | `week13_repeatable_read_A.sql` / `week13_repeatable_read_B.sql` | A0、B1 → A1 选 RC 或 RR → B2。RC 轮等 B2 提交后执行 A2、A3；RR 轮确认 B2 等待后执行 A2、A3。两轮均在 B2 返回后执行 B3。基线使用 RCSI OFF。 |
+
+等待期间可在持锁窗口查询 `sys.dm_exec_requests` 的 `session_id`、`blocking_session_id`、`wait_type`、`wait_resource`。在 `sys.dm_tran_locks` 按两个会话号和当前数据库过滤，记录 `resource_type`、`request_mode`、`request_status`。在两边确认 `@@TRANCOUNT=0` 后再重置。手工切换 RCSI 时，先关闭专用库的 A/B 连接，从 `master` 只修改专用库，复现后恢复原设置。

@@ -1,0 +1,122 @@
+2026-12-02T15:27:07.900+08:00 SQL Server / schema → engine=17.0.1000.7, schema_version=2.5
+2026-12-02T15:27:09.096+08:00 数据库隔离设置 → name=MilkTeaShop_week11_week13_chen, rcsi=False, snapshot_isolation=OFF
+2026-12-02T15:27:09.097+08:00 ③ 脏读对照：READ UNCOMMITTED, RCSI OFF
+2026-12-02T15:27:09.128+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
+2026-12-02T15:27:09.160+08:00 连接 A（isolation_level=2 表示 READ COMMITTED） → spid=72, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-02T15:27:09.160+08:00 连接 B → spid=73, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-02T15:27:09.162+08:00 B B0 开始
+2026-12-02T15:27:09.163+08:00 B B0 完成 → spid=73
+2026-12-02T15:27:09.163+08:00 A A1 开始
+2026-12-02T15:27:09.165+08:00 A A1 完成 → affected=1 | stock_qty=15.00, trancount=1
+2026-12-02T15:27:09.165+08:00 B B1 开始
+2026-12-02T15:27:09.167+08:00 B B1 完成 → stock_qty=15.00
+2026-12-02T15:27:09.167+08:00 A A2 开始
+2026-12-02T15:27:09.178+08:00 A A2 完成 → stock_qty=10.00, restock_status=PENDING, receipts=0, updates=0
+2026-12-02T15:27:09.178+08:00 B B4 开始
+2026-12-02T15:27:09.179+08:00 B B4 完成 → stock_qty=10.00
+2026-12-02T15:27:09.179+08:00 A 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-02T15:27:09.180+08:00 B 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-02T15:27:09.181+08:00 PASS ③ READ UNCOMMITTED, RCSI OFF
+2026-12-02T15:27:09.181+08:00 ③ 脏读对照：READ COMMITTED, RCSI OFF
+2026-12-02T15:27:09.215+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
+2026-12-02T15:27:09.456+08:00 连接 A（isolation_level=2 表示 READ COMMITTED） → spid=72, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-02T15:27:09.457+08:00 连接 B → spid=73, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-02T15:27:09.458+08:00 B B0 开始
+2026-12-02T15:27:09.459+08:00 B B0 完成 → spid=73
+2026-12-02T15:27:09.459+08:00 A A1 开始
+2026-12-02T15:27:09.551+08:00 A A1 完成 → affected=1 | stock_qty=15.00, trancount=1
+2026-12-02T15:27:09.552+08:00 B B2 开始
+2026-12-02T15:27:09.559+08:00 B(73) 等待 A(72)，原料 P=M9900001 → wait_type=LCK_M_S, wait_resource=KEY: 16:72057594048413696 (3d2dd428b542), blocking_session_id=72
+2026-12-02T15:27:09.659+08:00 dbo.item_material 锁快照 → spid=72, table_name=item_material, resource_type=KEY, request_mode=X, request_status=GRANT, resource_description=(3d2dd428b542) | spid=72, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:408 | spid=73, table_name=item_material, resource_type=PAGE, request_mode=IS, request_status=GRANT, resource_description=1:408 | spid=73, table_name=item_material, resource_type=KEY, request_mode=S, request_status=WAIT, resource_description=(3d2dd428b542)
+2026-12-02T15:27:09.659+08:00 A A2 开始
+2026-12-02T15:27:09.670+08:00 B B2 完成 → stock_qty=10.00
+2026-12-02T15:27:09.670+08:00 A A2 完成 → stock_qty=10.00, restock_status=PENDING, receipts=0, updates=0
+2026-12-02T15:27:09.672+08:00 B B4 开始
+2026-12-02T15:27:09.672+08:00 B B4 完成 → stock_qty=10.00
+2026-12-02T15:27:09.674+08:00 A 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-02T15:27:09.675+08:00 B 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-02T15:27:09.677+08:00 PASS ③ READ COMMITTED, RCSI OFF
+2026-12-02T15:27:09.677+08:00 ③ 同一事务两次读：RC
+2026-12-02T15:27:09.949+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
+2026-12-02T15:27:09.978+08:00 连接 A（isolation_level=2 表示 READ COMMITTED） → spid=72, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-02T15:27:09.979+08:00 连接 B → spid=73, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-02T15:27:09.980+08:00 A A0 开始
+2026-12-02T15:27:09.982+08:00 A A0 完成 → spid=72
+2026-12-02T15:27:09.982+08:00 B B1 开始
+2026-12-02T15:27:09.982+08:00 B B1 完成 → spid=73
+2026-12-02T15:27:09.982+08:00 A A1_RC 开始
+2026-12-02T15:27:09.983+08:00 A A1_RC 完成 → stock_qty=10.00, trancount=1
+2026-12-02T15:27:09.983+08:00 B B2 开始
+2026-12-02T15:27:09.985+08:00 B B2 完成 → affected=1
+2026-12-02T15:27:09.985+08:00 A A2 开始
+2026-12-02T15:27:09.986+08:00 A A2 完成 → stock_qty=15.00, trancount=1
+2026-12-02T15:27:09.986+08:00 A A3 开始
+2026-12-02T15:27:09.986+08:00 A A3 完成 → trancount=0
+2026-12-02T15:27:09.986+08:00 B B3 开始
+2026-12-02T15:27:09.994+08:00 B B3 完成 → stock_qty=15.00, restock_status=RECEIVED, receipts=1
+2026-12-02T15:27:09.994+08:00 A 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-02T15:27:09.995+08:00 B 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-02T15:27:09.997+08:00 PASS ③ 两次读 RC
+2026-12-02T15:27:09.997+08:00 ③ 同一事务两次读：RR
+2026-12-02T15:27:10.035+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
+2026-12-02T15:27:10.064+08:00 连接 A（isolation_level=2 表示 READ COMMITTED） → spid=72, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-02T15:27:10.064+08:00 连接 B → spid=73, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-02T15:27:10.065+08:00 A A0 开始
+2026-12-02T15:27:10.066+08:00 A A0 完成 → spid=72
+2026-12-02T15:27:10.066+08:00 B B1 开始
+2026-12-02T15:27:10.067+08:00 B B1 完成 → spid=73
+2026-12-02T15:27:10.067+08:00 A A1_RR 开始
+2026-12-02T15:27:10.068+08:00 A A1_RR 完成 → stock_qty=10.00, trancount=1
+2026-12-02T15:27:10.068+08:00 B B2 开始
+2026-12-02T15:27:10.120+08:00 B(73) 等待 A(72)，原料 P=M9900001 → wait_type=LCK_M_X, wait_resource=KEY: 16:72057594048413696 (3d2dd428b542), blocking_session_id=72
+2026-12-02T15:27:10.217+08:00 dbo.item_material 锁快照 → spid=72, table_name=item_material, resource_type=KEY, request_mode=S, request_status=GRANT, resource_description=(3d2dd428b542) | spid=72, table_name=item_material, resource_type=PAGE, request_mode=IS, request_status=GRANT, resource_description=1:408 | spid=73, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:408 | spid=73, table_name=item_material, resource_type=KEY, request_mode=X, request_status=WAIT, resource_description=(3d2dd428b542)
+2026-12-02T15:27:10.217+08:00 A A2 开始
+2026-12-02T15:27:10.217+08:00 A A2 完成 → stock_qty=10.00, trancount=1
+2026-12-02T15:27:10.218+08:00 A A3 开始
+2026-12-02T15:27:10.218+08:00 A A3 完成 → trancount=0
+2026-12-02T15:27:10.219+08:00 B B2 完成 → affected=1
+2026-12-02T15:27:10.219+08:00 B B3 开始
+2026-12-02T15:27:10.220+08:00 B B3 完成 → stock_qty=15.00, restock_status=RECEIVED, receipts=1
+2026-12-02T15:27:10.220+08:00 A 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-02T15:27:10.221+08:00 B 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-02T15:27:10.222+08:00 PASS ③ 两次读 RR
+2026-12-02T15:27:10.426+08:00 数据库隔离设置 → name=MilkTeaShop_week11_week13_chen, rcsi=True, snapshot_isolation=OFF
+2026-12-02T15:27:10.428+08:00 ③ 脏读对照：READ COMMITTED, RCSI ON
+2026-12-02T15:27:10.781+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
+2026-12-02T15:27:10.818+08:00 连接 A（isolation_level=2 表示 READ COMMITTED） → spid=72, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-02T15:27:10.818+08:00 连接 B → spid=75, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-02T15:27:10.819+08:00 B B0 开始
+2026-12-02T15:27:10.820+08:00 B B0 完成 → spid=75
+2026-12-02T15:27:10.820+08:00 A A1 开始
+2026-12-02T15:27:10.885+08:00 A A1 完成 → affected=1 | stock_qty=15.00, trancount=1
+2026-12-02T15:27:10.885+08:00 B B2 开始
+2026-12-02T15:27:10.888+08:00 B B2 完成 → stock_qty=10.00
+2026-12-02T15:27:10.888+08:00 A A2 开始
+2026-12-02T15:27:10.902+08:00 A A2 完成 → stock_qty=10.00, restock_status=PENDING, receipts=0, updates=0
+2026-12-02T15:27:10.902+08:00 B B4 开始
+2026-12-02T15:27:10.903+08:00 B B4 完成 → stock_qty=10.00
+2026-12-02T15:27:10.906+08:00 A 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-02T15:27:10.906+08:00 B 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-02T15:27:10.908+08:00 PASS ③ READ COMMITTED, RCSI ON
+2026-12-02T15:27:10.908+08:00 ③ 脏读对照：READCOMMITTEDLOCK, RCSI ON
+2026-12-02T15:27:10.941+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
+2026-12-02T15:27:10.968+08:00 连接 A（isolation_level=2 表示 READ COMMITTED） → spid=72, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-02T15:27:10.968+08:00 连接 B → spid=75, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-02T15:27:10.970+08:00 B B0 开始
+2026-12-02T15:27:10.971+08:00 B B0 完成 → spid=75
+2026-12-02T15:27:10.971+08:00 A A1 开始
+2026-12-02T15:27:10.972+08:00 A A1 完成 → affected=1 | stock_qty=15.00, trancount=1
+2026-12-02T15:27:10.973+08:00 B B3 开始
+2026-12-02T15:27:10.980+08:00 B(75) 等待 A(72)，原料 P=M9900001 → wait_type=LCK_M_S, wait_resource=KEY: 16:72057594048413696 (3d2dd428b542), blocking_session_id=72
+2026-12-02T15:27:11.098+08:00 dbo.item_material 锁快照 → spid=72, table_name=item_material, resource_type=KEY, request_mode=X, request_status=GRANT, resource_description=(3d2dd428b542) | spid=72, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:408 | spid=75, table_name=item_material, resource_type=PAGE, request_mode=IS, request_status=GRANT, resource_description=1:408 | spid=75, table_name=item_material, resource_type=KEY, request_mode=S, request_status=WAIT, resource_description=(3d2dd428b542)
+2026-12-02T15:27:11.098+08:00 A A2 开始
+2026-12-02T15:27:11.099+08:00 A A2 完成 → stock_qty=10.00, restock_status=PENDING, receipts=0, updates=0
+2026-12-02T15:27:11.100+08:00 B B3 完成 → stock_qty=10.00
+2026-12-02T15:27:11.100+08:00 B B4 开始
+2026-12-02T15:27:11.100+08:00 B B4 完成 → stock_qty=10.00
+2026-12-02T15:27:11.101+08:00 A 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-02T15:27:11.101+08:00 B 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-02T15:27:11.103+08:00 PASS ③ READCOMMITTEDLOCK, RCSI ON
+2026-12-02T15:27:11.129+08:00 数据库隔离设置 → name=MilkTeaShop_week11_week13_chen, rcsi=True, snapshot_isolation=OFF
+2026-12-02T15:27:11.339+08:00 数据库隔离设置 → name=MilkTeaShop_week11_week13_chen, rcsi=False, snapshot_isolation=OFF
+2026-12-02T15:27:11.668+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
