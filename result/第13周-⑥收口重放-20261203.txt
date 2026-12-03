@@ -1,0 +1,40 @@
+第十三周⑥ 第三阶段收口重放
+============================
+
+重放时间：2026-12-03
+环境：SQL Server 2025 Express 17.0.1000.7，实例 .\SQLEXPRESS
+验收库：MilkTeaShop_week11_week13_acceptance（schema_version=2.5）
+基线：RCSI OFF、快照隔离 OFF、默认 read committed；P=M9900001(10)、Q=M9900002(8)
+命令：
+  sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -d MilkTeaShop_week11_week13_acceptance -i scripts/week13_init.sql
+  python scripts/week13_concurrency_test.py --database MilkTeaShop_week11_week13_acceptance
+
+重放结果（4 场景 11 轮，全部 PASS）：
+
+② 锁等待（2 轮）
+  - A 提交轮：B 等待 A 的 LCK_M_X（P 键），A 提交后 P=13、订单 COMPLETED、SALE=1、IN=1、审计 2 条
+  - A 回滚轮：P=15、订单恢复 PENDING、SALE=0、审计撤回、补货仍入库（IN=1）
+
+③ 隔离级别（6 轮）
+  - READ UNCOMMITTED（RCSI OFF）读到未提交 15，A 回滚后恢复 10
+  - READ COMMITTED（RCSI OFF）B 等 LCK_M_S，A 回滚后读 10
+  - 同一事务两次读：RC 为 10→15；RR 为 10→10（B 的写入被 S 锁挡到 A 提交后）
+  - READ COMMITTED（RCSI ON）直接读已提交 10；READCOMMITTEDLOCK 重新观察到 LCK_M_S 等待
+
+④ 死锁与同序改进（2 轮）
+  - 交叉顺序：A 持 P、B 持 Q，B 请求 P 等 LCK_M_U，A 请求 Q 触发 1205（受害方 A，本次）；
+    A 的 @@TRANCOUNT 归零、不再持有库存锁；B 幸存持 Q=6，B 回滚后 P=10、Q=8
+  - 同序改进：B 走真实补货过程（内部 ORDER BY material_id），只出现 LCK_M_X 普通等待，
+    A 提交后 B 继续完成，P=10、Q=8、单据 RECEIVED、2 条 IN、无 1205
+
+⑤ 并发业务（2 轮）
+  - 提交轮：A 预占 P×6（reserved=6），B 购 P×6 被 LCK_M_U 挡；A 支付提交后 P=4、reserved=0，
+    B 重新评估可售 0 行未成单、无残留预占；A 重复支付 0 行受影响，SALE 仅 1
+  - 回滚轮：A 支付后回滚，P 恢复 10，订单/明细/预占/流水全撤；B 的预占在 A 回滚后继续，再自行回滚
+
+结束：RCSI 恢复 OFF，基线重置 P=10、Q=8，两边 @@TRANCOUNT 均归零。
+
+与已有证据一致性：②③④⑤ 的重放结果与 result/第13周-②锁等待-20261202.txt、
+result/第13周-③隔离级别-20261202.txt、result/第13周-④死锁-20261203.txt、
+result/第13周-⑤并发业务-20261203.txt 一致。④ 的受害方本次为 A，与 12-03 记录
+「受害方由 SQL Server 选择、脚本不写死一方」的口径一致。
