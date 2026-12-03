@@ -1,4 +1,4 @@
-"""实跑第十三周②、③的分步 SQL，按实际锁等待同步两个 ODBC 会话。"""
+"""实跑第十三周②—⑤的分步 SQL，按实际锁等待或死锁同步两个 ODBC 会话。"""
 from __future__ import annotations
 
 import argparse
@@ -147,6 +147,40 @@ def release_after_wait(a, a_id, b_id, blocked_step, release, log):
         return pending.result(timeout=20)
 
 
+def observe_wait(observer, a_id, b_id, log, label):
+    """观察 B 在 A 持有的库存键上等待，返回当时的锁快照。"""
+    deadline = monotonic() + 8
+    while monotonic() < deadline:
+        waiting = query(observer, WAITING, b_id, a_id)
+        if waiting:
+            record(log, f"{label}：B({b_id}) 等待 A({a_id})", waiting)
+            locks = record(log, "dbo.item_material 锁快照", query(observer, LOCKS, a_id, b_id))
+            held = {
+                (row["resource_type"], row["resource_description"])
+                for row in locks if row["spid"] == a_id and row["request_status"] == "GRANT"
+            }
+            requested = {
+                (row["resource_type"], row["resource_description"])
+                for row in locks if row["spid"] == b_id and row["request_status"] in ("WAIT", "CONVERT")
+            }
+            if not held & requested:
+                raise AssertionError("A 持有的库存锁与 B 等待的库存资源不一致")
+            return locks
+        sleep(0.05)
+    raise AssertionError("B 未出现由 A 引起的预期锁等待")
+
+
+def guard(run, step, role, errors, log):
+    """在线程里执行可能被死锁终止的语句，把错误收集下来而不是让线程静默抛出。"""
+    try:
+        return run(step)
+    except pyodbc.Error as exc:
+        text = " ".join(str(part) for part in exc.args)
+        errors[role] = text
+        record(log, f"{role} {step} 失败", [{"error": text}])
+        return None
+
+
 def reset(args, log):
     script = (SCRIPTS / "week13_reset.sql").read_text(encoding="utf-8-sig")
     with connection(args, args.database) as conn:
@@ -248,17 +282,157 @@ def rcsi(args, log, enabled=None):
         return value
 
 
+DEADLOCK = "1205"
+MATERIALS = {"A": "M9900001", "B": "M9900002"}
+BASELINE = {"M9900001": 10, "M9900002": 8}
+
+
+def own_stock(conn, material_id):
+    return query(conn, "SELECT stock_qty FROM dbo.item_material WHERE material_id = ?;", material_id)
+
+
+def deadlock(args, log):
+    """④ 交叉顺序：A 扣 P 后请求 Q，B 扣 Q 后请求 P，捕获 1205 与受害方回滚。"""
+    record(log, "④ 交叉顺序：A 扣 P → 请求 Q，B 扣 Q → 请求 P")
+    reset(args, log)
+    errors = {}
+    with sessions(args, "deadlock", log) as (a, b, a_id, b_id, run_a, run_b):
+        run_a("A1")
+        run_b("B1")
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pending = pool.submit(guard, run_b, "B2", "B", errors, log)
+            observe_wait(a, a_id, b_id, log, "④ B2 请求 P")
+            try:
+                run_a("A2")
+            except pyodbc.Error as exc:
+                errors["A"] = " ".join(str(part) for part in exc.args)
+                record(log, f"A({a_id}) A2 请求 Q 失败", [{"error": errors["A"]}])
+            pending.result(timeout=20)
+
+        victims = [role for role, text in errors.items() if DEADLOCK in text]
+        expect(len(errors), 1)
+        expect(len(victims), 1)
+        victim = victims[0]
+        survivor = "B" if victim == "A" else "A"
+        record(log, "死锁受害方与错误号", [{
+            "role": victim, "error_1205": DEADLOCK in errors[victim], "error": errors[victim],
+        }])
+
+        conns = {"A": a, "B": b}
+        counts = {role: query(conn, TRAN_COUNT)[0]["trancount"] for role, conn in conns.items()}
+        record(log, "两方事务计数", [{"role": role, "trancount": value} for role, value in counts.items()])
+        expect(counts[victim], 0)
+        expect(counts[survivor], 1)
+
+        # 幸存者仍持有未提交的扣料；受害方已不持有该资源的锁。
+        survivor_stock = own_stock(conns[survivor], MATERIALS[survivor])
+        expect(survivor_stock, [{"stock_qty": BASELINE[MATERIALS[survivor]] - 2}])
+        record(log, "幸存者仍持有未提交的扣料", [{
+            "role": survivor, "material_id": MATERIALS[survivor],
+            "stock_qty": survivor_stock[0]["stock_qty"],
+        }])
+        locks = record(log, "死锁后锁快照", query(conns[survivor], LOCKS, a_id, b_id))
+        expect([row for row in locks if row["spid"] == (a_id if victim == "A" else b_id)], [])
+
+        (run_a if survivor == "A" else run_b)(f"{survivor}3_rollback")
+        # 幸存者回滚后，受害方读到的仍是基线值：其未提交的扣料已被 1205 撤销。
+        victim_stock = own_stock(conns[victim], MATERIALS[victim])
+        expect(victim_stock, [{"stock_qty": BASELINE[MATERIALS[victim]]}])
+        record(log, "受害方未提交的扣料已随事务回滚", [{
+            "role": victim, "material_id": MATERIALS[victim],
+            "stock_qty": victim_stock[0]["stock_qty"],
+        }])
+        expect(query(a, """
+            SELECT material_id, stock_qty FROM dbo.item_material
+            WHERE material_id IN ('M9900001', 'M9900002') ORDER BY material_id;
+            """), [{"material_id": "M9900001", "stock_qty": 10}, {"material_id": "M9900002", "stock_qty": 8}])
+        record(log, "双方事务结束后回到基线 P=10、Q=8")
+    record(log, f"PASS ④ 交叉顺序出现 1205，受害方为 {victim}")
+
+
+def ordered(args, log):
+    """④ 同序改进：两条业务都按 material_id 升序，只出现普通等待。"""
+    record(log, "④ 同序改进：A 按 P→Q 扣料，B 走真实补货过程（内部 ORDER BY material_id，也是 P→Q）")
+    reset(args, log)
+    errors = {}
+    with sessions(args, "ordered", log) as (a, _, a_id, b_id, run_a, run_b):
+        run_b("B0")
+        run_a("A1")
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pending = pool.submit(guard, run_b, "B1", "B", errors, log)
+            observe_wait(a, a_id, b_id, log, "④ 同序 B1 在 P 上等待")
+            run_a("A2")
+            run_a("A3")
+            result = pending.result(timeout=20)
+        expect(errors, {})
+        expect(result, [{"affected": 1}])
+        expect(run_b("B2"), [{
+            "p_qty": 10, "q_qty": 8, "restock_status": "RECEIVED", "receipts": 2, "p_updates": 2,
+        }])
+        run_b("B3")
+    record(log, "PASS ④ 同序后无 1205，B 等 A 提交后完成入库")
+
+
+def purchase(args, log):
+    """⑤ P=10 时两个会话各购 P×6：提交轮只有 A 成单，回滚轮 A 全撤、B 继续。"""
+    for end in ("commit", "rollback"):
+        record(log, f"⑤ P=10 时两个会话各购 P×6，A {end}")
+        reset(args, log)
+        with sessions(args, "purchase", log) as (a, _, a_id, b_id, run_a, run_b):
+            expect(run_a("A1"), [{
+                "spid": a_id, "stock_qty": 10, "reserved_qty": 6, "trancount": 1,
+            }])
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                pending = pool.submit(run_b, "B1")
+                observe_wait(a, a_id, b_id, log, "⑤ B1 购 P×6 被 A 的预占挡住")
+                expect(run_a("A2"), [{"stock_qty": 4, "reserved_qty": 0}])
+                run_a(f"A3_{end}")
+                blocked = pending.result(timeout=20)
+            if end == "commit":
+                expect(blocked, [{"reserved": 0, "trancount": 1}])
+                record(log, "A 提交后 B 重新评估可售量，预占 0 行即未成单")
+                expect(run_b("B2"), [{
+                    "stock_qty": 4, "reserved_qty": 0, "a_orders": 1, "a_sales": 1,
+                    "b_orders": 0, "b_usages": 0,
+                }])
+                expect(run_a("A4_repeat"), [{
+                    "affected": 0, "stock_qty": 4, "reserved_qty": 0, "sales": 1,
+                }])
+            else:
+                expect(blocked, [{"reserved": 1, "trancount": 1}])
+                record(log, "A 回滚后 B 的预占得以继续，B 随后自行回滚")
+                expect(run_b("B2"), [{
+                    "stock_qty": 10, "reserved_qty": 0, "a_orders": 0, "a_sales": 0,
+                    "b_orders": 0, "b_usages": 0,
+                }])
+                expect(run_a("A4_check"), [{
+                    "stock_qty": 10, "reserved_qty": 0, "orders": 0, "usages": 0, "logs": 0,
+                }])
+        record(log, f"PASS ⑤ 并发购买（A {end}）")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", required=True)
     parser.add_argument("--server", default=r".\SQLEXPRESS")
     parser.add_argument("--driver", default="ODBC Driver 18 for SQL Server")
-    parser.add_argument("--write", action="store_true", help="将通过的两项证据保存到 result/")
+    parser.add_argument("--write", action="store_true", help="将通过项的证据保存到 result/")
+    parser.add_argument(
+        "--only", default="",
+        help="只跑指定场景，逗号分隔：locks,isolation,deadlock,purchase；默认全部",
+    )
     args = parser.parse_args()
     if not re.fullmatch(r"MilkTeaShop_week11_week13_[A-Za-z0-9_]{1,60}", args.database):
         parser.error("请指定库名以 MilkTeaShop_week11_week13_ 开头的专用验收库")
+    wanted = {name.strip() for name in args.only.split(",") if name.strip()} or {
+        "locks", "isolation", "deadlock", "purchase",
+    }
+    unknown = wanted - {"locks", "isolation", "deadlock", "purchase"}
+    if unknown:
+        parser.error(f"未知场景：{', '.join(sorted(unknown))}")
     pyodbc.pooling = False
-    lock_log, isolation_log = [], []
+    logs = {"locks": [], "isolation": [], "deadlock": [], "purchase": []}
+    titles = {"locks": "②锁等待", "isolation": "③隔离级别", "deadlock": "④死锁", "purchase": "⑤并发业务"}
     with connection(args, args.database) as conn:
         metadata = query(conn, """
             SELECT CAST(SERVERPROPERTY('ProductVersion') AS varchar(30)) AS engine,
@@ -266,32 +440,43 @@ def main():
             FROM sys.extended_properties WHERE class = 0 AND name = N'milktea_schema_version';
             """)
         expect(metadata[0]["schema_version"], "2.5")
-        for log in (lock_log, isolation_log):
-            record(log, "SQL Server / schema", metadata)
+        for name in wanted:
+            record(logs[name], "SQL Server / schema", metadata)
 
-    original_rcsi = rcsi(args, lock_log)
+    original_rcsi = rcsi(args, logs["locks"] if "locks" in wanted else [])
     try:
-        if original_rcsi:
-            rcsi(args, lock_log, False)
-        lock_wait(args, lock_log)
-        rcsi(args, isolation_log)
-        dirty_read(args, isolation_log, "READ UNCOMMITTED, RCSI OFF", "B1", 15)
-        dirty_read(args, isolation_log, "READ COMMITTED, RCSI OFF", "B2", 10, waits=True)
-        repeated_read(args, isolation_log, "RC")
-        repeated_read(args, isolation_log, "RR")
-        rcsi(args, isolation_log, True)
-        dirty_read(args, isolation_log, "READ COMMITTED, RCSI ON", "B2", 10)
-        dirty_read(args, isolation_log, "READCOMMITTEDLOCK, RCSI ON", "B3", 10, waits=True)
+        if "locks" in wanted:
+            if original_rcsi:
+                rcsi(args, logs["locks"], False)
+            lock_wait(args, logs["locks"])
+        if "isolation" in wanted:
+            rcsi(args, logs["isolation"])
+            dirty_read(args, logs["isolation"], "READ UNCOMMITTED, RCSI OFF", "B1", 15)
+            dirty_read(args, logs["isolation"], "READ COMMITTED, RCSI OFF", "B2", 10, waits=True)
+            repeated_read(args, logs["isolation"], "RC")
+            repeated_read(args, logs["isolation"], "RR")
+            rcsi(args, logs["isolation"], True)
+            dirty_read(args, logs["isolation"], "READ COMMITTED, RCSI ON", "B2", 10)
+            dirty_read(args, logs["isolation"], "READCOMMITTEDLOCK, RCSI ON", "B3", 10, waits=True)
+        if "deadlock" in wanted:
+            rcsi(args, logs["deadlock"])
+            deadlock(args, logs["deadlock"])
+            ordered(args, logs["deadlock"])
+        if "purchase" in wanted:
+            rcsi(args, logs["purchase"])
+            purchase(args, logs["purchase"])
     finally:
-        if rcsi(args, isolation_log) != original_rcsi:
-            rcsi(args, isolation_log, original_rcsi)
-        reset(args, isolation_log)
+        if rcsi(args, []) != original_rcsi:
+            rcsi(args, [], original_rcsi)
+        reset(args, [])
 
     if args.write:
         date = datetime.now(SHANGHAI).strftime("%Y%m%d")
         result = SCRIPTS.parent / "result"
-        for title, log in (("②锁等待", lock_log), ("③隔离级别", isolation_log)):
-            (result / f"第13周-{title}-{date}.txt").write_text("\n".join(log) + "\n", encoding="utf-8")
+        for name in wanted:
+            log = logs[name]
+            if log:
+                (result / f"第13周-{titles[name]}-{date}.txt").write_text("\n".join(log) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

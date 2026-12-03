@@ -1,0 +1,46 @@
+2026-12-03T16:53:03.950+08:00 SQL Server / schema → engine=16.0.1000.6, schema_version=2.5
+2026-12-03T16:53:10.612+08:00 数据库隔离设置 → name=MilkTeaShop_week11_week13_acceptance, rcsi=False, snapshot_isolation=OFF
+2026-12-03T16:53:10.614+08:00 ⑤ P=10 时两个会话各购 P×6，A commit
+2026-12-03T16:53:11.012+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
+2026-12-03T16:53:11.094+08:00 连接 A（isolation_level=2 表示 READ COMMITTED） → spid=72, database_name=MilkTeaShop_week11_week13_acceptance, isolation_level=2
+2026-12-03T16:53:11.095+08:00 连接 B → spid=80, database_name=MilkTeaShop_week11_week13_acceptance, isolation_level=2
+2026-12-03T16:53:11.096+08:00 A A1 开始
+2026-12-03T16:53:11.204+08:00 A A1 完成 → spid=72, stock_qty=10.00, reserved_qty=6.00, trancount=1
+2026-12-03T16:53:11.204+08:00 B B1 开始
+2026-12-03T16:53:11.212+08:00 ⑤ B1 购 P×6 被 A 的预占挡住：B(80) 等待 A(72) → wait_type=LCK_M_U, wait_resource=KEY: 9:72057594046906368 (3d2dd428b542), blocking_session_id=72
+2026-12-03T16:53:11.296+08:00 dbo.item_material 锁快照 → spid=72, table_name=item_material, resource_type=KEY, request_mode=X, request_status=GRANT, resource_description=(3d2dd428b542) | spid=72, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:400 | spid=80, table_name=item_material, resource_type=PAGE, request_mode=IU, request_status=GRANT, resource_description=1:400 | spid=80, table_name=item_material, resource_type=KEY, request_mode=U, request_status=WAIT, resource_description=(3d2dd428b542)
+2026-12-03T16:53:11.296+08:00 A A2 开始
+2026-12-03T16:53:11.307+08:00 A A2 完成 → stock_qty=4.00, reserved_qty=0.00
+2026-12-03T16:53:11.307+08:00 A A3_commit 开始
+2026-12-03T16:53:11.307+08:00 A A3_commit 完成
+2026-12-03T16:53:11.312+08:00 B B1 完成 → reserved=0, trancount=1
+2026-12-03T16:53:11.312+08:00 A 提交后 B 重新评估可售量，预占 0 行即未成单
+2026-12-03T16:53:11.312+08:00 B B2 开始
+2026-12-03T16:53:11.320+08:00 B B2 完成 → stock_qty=4.00, reserved_qty=0.00, a_orders=1, a_sales=1, b_orders=0, b_usages=0
+2026-12-03T16:53:11.320+08:00 A A4_repeat 开始
+2026-12-03T16:53:11.327+08:00 A A4_repeat 完成 → affected=0, stock_qty=4.00, reserved_qty=0.00, sales=1
+2026-12-03T16:53:11.328+08:00 A 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-03T16:53:11.329+08:00 B 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-03T16:53:11.330+08:00 PASS ⑤ 并发购买（A commit）
+2026-12-03T16:53:11.330+08:00 ⑤ P=10 时两个会话各购 P×6，A rollback
+2026-12-03T16:53:11.382+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
+2026-12-03T16:53:11.636+08:00 连接 A（isolation_level=2 表示 READ COMMITTED） → spid=72, database_name=MilkTeaShop_week11_week13_acceptance, isolation_level=2
+2026-12-03T16:53:11.636+08:00 连接 B → spid=80, database_name=MilkTeaShop_week11_week13_acceptance, isolation_level=2
+2026-12-03T16:53:11.638+08:00 A A1 开始
+2026-12-03T16:53:11.724+08:00 A A1 完成 → spid=72, stock_qty=10.00, reserved_qty=6.00, trancount=1
+2026-12-03T16:53:11.725+08:00 B B1 开始
+2026-12-03T16:53:11.730+08:00 ⑤ B1 购 P×6 被 A 的预占挡住：B(80) 等待 A(72) → wait_type=LCK_M_U, wait_resource=KEY: 9:72057594046906368 (3d2dd428b542), blocking_session_id=72
+2026-12-03T16:53:11.819+08:00 dbo.item_material 锁快照 → spid=72, table_name=item_material, resource_type=KEY, request_mode=X, request_status=GRANT, resource_description=(3d2dd428b542) | spid=72, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:400 | spid=80, table_name=item_material, resource_type=PAGE, request_mode=IU, request_status=GRANT, resource_description=1:400 | spid=80, table_name=item_material, resource_type=KEY, request_mode=U, request_status=WAIT, resource_description=(3d2dd428b542)
+2026-12-03T16:53:11.819+08:00 A A2 开始
+2026-12-03T16:53:11.836+08:00 A A2 完成 → stock_qty=4.00, reserved_qty=0.00
+2026-12-03T16:53:11.836+08:00 A A3_rollback 开始
+2026-12-03T16:53:11.837+08:00 A A3_rollback 完成
+2026-12-03T16:53:11.837+08:00 B B1 完成 → reserved=1, trancount=1
+2026-12-03T16:53:11.837+08:00 A 回滚后 B 的预占得以继续，B 随后自行回滚
+2026-12-03T16:53:11.837+08:00 B B2 开始
+2026-12-03T16:53:11.846+08:00 B B2 完成 → stock_qty=10.00, reserved_qty=0.00, a_orders=0, a_sales=0, b_orders=0, b_usages=0
+2026-12-03T16:53:11.846+08:00 A A4_check 开始
+2026-12-03T16:53:11.852+08:00 A A4_check 完成 → stock_qty=10.00, reserved_qty=0.00, orders=0, usages=0, logs=0
+2026-12-03T16:53:11.854+08:00 A 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-03T16:53:11.855+08:00 B 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-03T16:53:11.856+08:00 PASS ⑤ 并发购买（A rollback）

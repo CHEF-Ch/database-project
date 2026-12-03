@@ -1,0 +1,50 @@
+2026-12-03T16:53:03.950+08:00 SQL Server / schema → engine=16.0.1000.6, schema_version=2.5
+2026-12-03T16:53:04.198+08:00 数据库隔离设置 → name=MilkTeaShop_week11_week13_acceptance, rcsi=False, snapshot_isolation=OFF
+2026-12-03T16:53:04.203+08:00 ④ 交叉顺序：A 扣 P → 请求 Q，B 扣 Q → 请求 P
+2026-12-03T16:53:04.788+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
+2026-12-03T16:53:04.852+08:00 连接 A（isolation_level=2 表示 READ COMMITTED） → spid=72, database_name=MilkTeaShop_week11_week13_acceptance, isolation_level=2
+2026-12-03T16:53:04.854+08:00 连接 B → spid=79, database_name=MilkTeaShop_week11_week13_acceptance, isolation_level=2
+2026-12-03T16:53:04.854+08:00 A A1 开始
+2026-12-03T16:53:04.903+08:00 A A1 完成 → spid=72, stock_qty=8.00, trancount=1
+2026-12-03T16:53:04.903+08:00 B B1 开始
+2026-12-03T16:53:04.903+08:00 B B1 完成 → spid=79, stock_qty=6.00, trancount=1
+2026-12-03T16:53:04.903+08:00 B B2 开始
+2026-12-03T16:53:04.916+08:00 ④ B2 请求 P：B(79) 等待 A(72) → wait_type=LCK_M_U, wait_resource=KEY: 9:72057594046906368 (3d2dd428b542), blocking_session_id=72
+2026-12-03T16:53:05.037+08:00 dbo.item_material 锁快照 → spid=72, table_name=item_material, resource_type=KEY, request_mode=X, request_status=GRANT, resource_description=(3d2dd428b542) | spid=72, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:400 | spid=79, table_name=item_material, resource_type=KEY, request_mode=X, request_status=GRANT, resource_description=(010f61738bb8) | spid=79, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:400 | spid=79, table_name=item_material, resource_type=KEY, request_mode=U, request_status=WAIT, resource_description=(3d2dd428b542)
+2026-12-03T16:53:05.037+08:00 A A2 开始
+2026-12-03T16:53:09.909+08:00 A(72) A2 请求 Q 失败 → error=40001 [40001] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Transaction (Process ID 72) was deadlocked on lock resources with another process and has been chosen as the deadlock victim. Rerun the transaction. (1205) (SQLExecDirectW)
+2026-12-03T16:53:09.937+08:00 B B2 完成 → stock_qty=8.00
+2026-12-03T16:53:09.938+08:00 死锁受害方与错误号 → role=A, error_1205=True, error=40001 [40001] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Transaction (Process ID 72) was deadlocked on lock resources with another process and has been chosen as the deadlock victim. Rerun the transaction. (1205) (SQLExecDirectW)
+2026-12-03T16:53:09.939+08:00 两方事务计数 → role=A, trancount=0 | role=B, trancount=1
+2026-12-03T16:53:09.940+08:00 幸存者仍持有未提交的扣料 → role=B, material_id=M9900002, stock_qty=6.00
+2026-12-03T16:53:10.051+08:00 死锁后锁快照 → spid=79, table_name=item_material, resource_type=KEY, request_mode=X, request_status=GRANT, resource_description=(3d2dd428b542) | spid=79, table_name=item_material, resource_type=KEY, request_mode=X, request_status=GRANT, resource_description=(010f61738bb8) | spid=79, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:400
+2026-12-03T16:53:10.051+08:00 B B3_rollback 开始
+2026-12-03T16:53:10.052+08:00 B B3_rollback 完成
+2026-12-03T16:53:10.053+08:00 受害方未提交的扣料已随事务回滚 → role=A, material_id=M9900001, stock_qty=10.00
+2026-12-03T16:53:10.055+08:00 双方事务结束后回到基线 P=10、Q=8
+2026-12-03T16:53:10.058+08:00 A 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-03T16:53:10.059+08:00 B 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-03T16:53:10.060+08:00 PASS ④ 交叉顺序出现 1205，受害方为 A
+2026-12-03T16:53:10.061+08:00 ④ 同序改进：A 按 P→Q 扣料，B 走真实补货过程（内部 ORDER BY material_id，也是 P→Q）
+2026-12-03T16:53:10.281+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
+2026-12-03T16:53:10.337+08:00 连接 A（isolation_level=2 表示 READ COMMITTED） → spid=72, database_name=MilkTeaShop_week11_week13_acceptance, isolation_level=2
+2026-12-03T16:53:10.337+08:00 连接 B → spid=79, database_name=MilkTeaShop_week11_week13_acceptance, isolation_level=2
+2026-12-03T16:53:10.338+08:00 B B0 开始
+2026-12-03T16:53:10.351+08:00 B B0 完成 → spid=79, items=2
+2026-12-03T16:53:10.351+08:00 A A1 开始
+2026-12-03T16:53:10.353+08:00 A A1 完成 → spid=72, stock_qty=8.00, trancount=1
+2026-12-03T16:53:10.354+08:00 B B1 开始
+2026-12-03T16:53:10.410+08:00 ④ 同序 B1 在 P 上等待：B(79) 等待 A(72) → wait_type=LCK_M_X, wait_resource=KEY: 9:72057594046906368 (3d2dd428b542), blocking_session_id=72
+2026-12-03T16:53:10.506+08:00 dbo.item_material 锁快照 → spid=72, table_name=item_material, resource_type=KEY, request_mode=X, request_status=GRANT, resource_description=(3d2dd428b542) | spid=72, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:400 | spid=79, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:400 | spid=79, table_name=item_material, resource_type=KEY, request_mode=X, request_status=WAIT, resource_description=(3d2dd428b542)
+2026-12-03T16:53:10.506+08:00 A A2 开始
+2026-12-03T16:53:10.507+08:00 A A2 完成 → stock_qty=6.00
+2026-12-03T16:53:10.507+08:00 A A3 开始
+2026-12-03T16:53:10.508+08:00 A A3 完成
+2026-12-03T16:53:10.510+08:00 B B1 完成 → affected=1
+2026-12-03T16:53:10.510+08:00 B B2 开始
+2026-12-03T16:53:10.519+08:00 B B2 完成 → p_qty=10.00, q_qty=8.00, restock_status=RECEIVED, receipts=2, p_updates=2
+2026-12-03T16:53:10.519+08:00 B B3 开始
+2026-12-03T16:53:10.521+08:00 B B3 完成
+2026-12-03T16:53:10.522+08:00 A 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-03T16:53:10.523+08:00 B 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-03T16:53:10.524+08:00 PASS ④ 同序后无 1205，B 等 A 提交后完成入库

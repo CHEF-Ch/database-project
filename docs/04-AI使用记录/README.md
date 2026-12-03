@@ -23,3 +23,4 @@
 | 工具 | 使用范围 | 验证记录 |
 | --- | --- | --- |
 | Claude Code | 第十三周① 双会话基线脚本、R02 耗用快照收尾、F02 券功能、F03 充值（Yang 主导，逐块停下确认口径，R07 顺延） | 基线脚本实跑 + `scripts/coupon_pages_test.py` 8/8 通过 + 权限矩阵静态收口通过；详见 [Yang 的 AI 使用记录](Yang的ai使用记录/) 与 `result/` 证据 |
+| Codex | 第十三周④ 死锁与同序改进、⑤ 并发业务回归：A/B 分步 SQL、`week13_concurrency_test.py` 的 deadlock/ordered/purchase 场景与断言、夹具清理清单 | 两个独立 ODBC 会话实跑：捕获 `1205` 与受害方回滚、同序后仅普通等待；提交轮 P=4、回滚轮 P=10。证据 `result/第13周-④死锁-20261203.txt`、`result/第13周-⑤并发业务-20261203.txt`；组员认领与人工修改待登记 |
