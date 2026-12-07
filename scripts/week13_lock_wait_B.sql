@@ -25,3 +25,8 @@ FROM dbo.item_material AS m
 CROSS JOIN dbo.shop_order AS o
 CROSS JOIN dbo.inv_restock AS r
 WHERE m.material_id = 'M9900001' AND o.order_id = '209912130001' AND r.restock_id = 'R9913001';
+
+-- step: B4_repeat
+-- 重复调用真实补货验收过程（第 12 周 usp_receive_restock）：
+-- 单据已 RECEIVED，应返回 affected=0，库存与 IN 流水不再增加。
+EXEC dbo.usp_receive_restock @restock_id = 'R9913001', @employee_id = 'E0000003';

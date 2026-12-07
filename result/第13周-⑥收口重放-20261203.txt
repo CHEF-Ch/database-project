@@ -9,7 +9,7 @@
   sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -d MilkTeaShop_week11_week13_acceptance -i scripts/week13_init.sql
   python scripts/week13_concurrency_test.py --database MilkTeaShop_week11_week13_acceptance
 
-重放结果（4 场景 11 轮，全部 PASS）：
+重放结果（4 场景 12 轮，全部 PASS）：
 
 ② 锁等待（2 轮）
   - A 提交轮：B 等待 A 的 LCK_M_X（P 键），A 提交后 P=13、订单 COMPLETED、SALE=1、IN=1、审计 2 条

@@ -47,5 +47,10 @@ EXEC dbo.usp_complete_order @order_id = '209912130001', @completed_at = '2099-12
 -- step: A5_commit
 COMMIT TRANSACTION;
 
+-- step: A6_repeat
+-- 重复调用真实订单完成过程（第 12 周 usp_complete_order）：
+-- 提交轮单据已 COMPLETED、回滚轮单据仍 PENDING，两种情况都应 affected=0，不得重复完成或补写流水。
+EXEC dbo.usp_complete_order @order_id = '209912130001', @completed_at = '2099-12-13T10:02:00';
+
 -- step: A5_rollback
 ROLLBACK TRANSACTION;

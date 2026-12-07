@@ -194,6 +194,7 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -d $week13Db -i sql/migration_v2_4_tr
 sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -d $week13Db -i sql/migration_v2_5_integrity.sql
 sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -d $week13Db -i scripts/week13_init.sql
 python scripts/week13_concurrency_test.py --database $week13Db --write
+# 驱动 17/18 均可（默认 18）；只装了 17 时加 --driver "ODBC Driver 17 for SQL Server"
 # 只跑某几项时：--only locks,isolation,deadlock,purchase
 ```
 
@@ -203,13 +204,13 @@ python scripts/week13_concurrency_test.py --database $week13Db --write
 
 | 实验 | A / B 脚本 | 执行顺序 |
 | --- | --- | --- |
-| ② 锁等待 | `week13_lock_wait_A.sql` / `week13_lock_wait_B.sql` | A1、B1 → A2 → A3 暂停 → B2 等待 → A4 完成订单 → A5 选提交或回滚 → B2 返回后 B3 核对状态。重置后跑另一种结束方式。 |
+| ② 锁等待 | `week13_lock_wait_A.sql` / `week13_lock_wait_B.sql` | A1、B1 → A2 → A3 暂停 → B2 等待 → A4 完成订单 → A5 选提交或回滚 → B2 返回后 B3 核对状态 → A6/B4 重复调用真实过程（`affected=0`，验证幂等）。重置后跑另一种结束方式。 |
 | ③ 脏读对照 | `week13_dirty_read_A.sql` / `week13_dirty_read_B.sql` | B0 → A1 暂停 → B1、B2 或 B3 三选一 → B 返回或进入等待后执行 A2 回滚 → B 返回后执行 B4。RCSI 关闭时分别跑 B1、B2；开启时分别跑 B2、B3。 |
 | ③ 不可重复读与可重复读 | `week13_repeatable_read_A.sql` / `week13_repeatable_read_B.sql` | A0、B1 → A1 选 RC 或 RR → B2。RC 轮等 B2 提交后执行 A2、A3；RR 轮确认 B2 等待后执行 A2、A3。两轮均在 B2 返回后执行 B3。基线使用 RCSI OFF。 |
 | ④ 死锁 | `week13_deadlock_A.sql` / `week13_deadlock_B.sql` | A1 扣 P、B1 扣 Q → B2 请求 P 进入等待 → A2 请求 Q 形成环 → 一方收到 1205 且事务自动回滚，另一方语句继续 → 幸存方 A3/B3 回滚 → 双方回到 P=10、Q=8。 |
 | ④ 同序改进 | `week13_ordered_A.sql` / `week13_ordered_B.sql` | B0 建含 P、Q 两项的补货单 → A1 扣 P → B1 调真实补货过程（内部按 `material_id` 升序，先在 P 等待）→ A2 扣 Q → A3 提交 → B1 继续完成 → B2 核对（P=10、Q=8、单据 RECEIVED、2 条 IN）→ B3 清理夹具。 |
-| ⑤ 并发购买 | `week13_purchase_A.sql` / `week13_purchase_B.sql` | A1 预占 P×6 并建待支付单 → B1 购 P×6 被行锁挡住 → A2 支付扣料 → A3 提交或回滚 → B1 重新评估 → B2 核对。提交轮 P=4 且 B 未成单，再执行 A4 重复支付（0 行受影响）；回滚轮 P 恢复 10 且订单、明细、流水全撤，B 的预占得以继续后再回滚。 |
+| ⑤ 并发购买 | `week13_purchase_A.sql` / `week13_purchase_B.sql` | B0 建 B 自己的待支付单 `209912130012`（尚未预占）→ A1 预占 P×6 并建 A 的待支付单 → B1 购 P×6 被行锁挡住 → A2 支付扣料 → A3 提交或回滚 → B1 重新评估 → B2 核对。提交轮 A 提交后 P=4，B 库存不足返回 `reserved=0`/`moved=0`（没扣到料就不改状态）即支付失败、订单仍为 `PENDING`、无 `paid_at`/`pay_method` 与耗用/流水残留（未被标为完成），再执行 A4 重复支付（0 行受影响）；回滚轮 P 恢复 10 且订单、明细、流水全撤，B 的预占得以继续后再自行回滚，其订单仍为 `PENDING`。 |
 
 等待期间可在持锁窗口查询 `sys.dm_exec_requests` 的 `session_id`、`blocking_session_id`、`wait_type`、`wait_resource`。在 `sys.dm_tran_locks` 按两个会话号和当前数据库过滤，记录 `resource_type`、`request_mode`、`request_status`。在两边确认 `@@TRANCOUNT=0` 后再重置。手工切换 RCSI 时，先关闭专用库的 A/B 连接，从 `master` 只修改专用库，复现后恢复原设置。
 
-死锁轮被终止的一方由 SQL Server 选择（`Deadlock = 1205`，可能是 A 也可能是 B），引用时按证据文件里记录的受害方 SPID 说明，不要预先写死一方。`week13_ordered_B.sql`、`week13_purchase_A.sql` 自建的补货单与订单会由 `week13_reset.sql` 一并清理，不影响①基线的 2 单 2 补货单计数。
+死锁轮被终止的一方由 SQL Server 选择（`Deadlock = 1205`，可能是 A 也可能是 B），引用时按证据文件里记录的受害方 SPID 说明，不要预先写死一方。`week13_ordered_B.sql`、`week13_purchase_A.sql`、`week13_purchase_B.sql` 自建的补货单与订单会由 `week13_reset.sql` 一并清理，不影响①基线的 2 单 2 补货单计数。

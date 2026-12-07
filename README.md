@@ -61,7 +61,18 @@
 │   ├── week11_baseline_check.py        # 第十一周①：v2.2 基线与对象清单（只读）
 │   ├── week11_trigger_test.sql         # 第十一周⑤：审计/完成触发器 18 组
 │   ├── week11_window_test.sql          # 第十一周⑥：窗口查询 5 组
-│   └── week11_app_test.py              # 第十一周⑦：应用链路 + 触发器 + 窗口口径
+│   ├── week11_app_test.py              # 第十一周⑦：应用链路 + 触发器 + 窗口口径
+│   ├── week12_transaction_test.sql     # 第十二周：递归 + 两事务提交/回滚/重复调用
+│   ├── week12_app_test.py              # 第十二周：应用链条与事务边界
+│   ├── week13_init.sql                 # 第十三周①：双会话基线与夹具（P=10、Q=8、2 单 2 补货单）
+│   ├── week13_reset.sql / week13_cleanup.sql  # 第十三周：每轮重置与收尾清理
+│   ├── week13_lock_wait_{A,B}.sql      # 第十三周②：同资源写入等待（含重复调用检查点）
+│   ├── week13_dirty_read_{A,B}.sql     # 第十三周③：脏读 / 已提交读对照
+│   ├── week13_repeatable_read_{A,B}.sql # 第十三周③：不可重复读 / 可重复读对照
+│   ├── week13_deadlock_{A,B}.sql       # 第十三周④：交叉顺序死锁
+│   ├── week13_ordered_{A,B}.sql        # 第十三周④：同序改进（走真实补货过程）
+│   ├── week13_purchase_{A,B}.sql       # 第十三周⑤：并发购买（B 先建待支付单）
+│   └── week13_concurrency_test.py      # 第十三周②—⑤：双 ODBC 会话自动验收
 ├── sql/
 │   ├── 00-create.sql          # 删库重建（先 DROP 后 CREATE），使脚本回到空库起点
 │   ├── 01-schema.sql          # 建表（字段/非空/默认值）
@@ -78,6 +89,11 @@
 │   ├── trigger.sql            # 第十一周：库存审计、订单完成规则两个触发器
 │   ├── window_query.sql       # 第十一周：排名 / 累计 / 3 日移动平均
 │   ├── migration_v2_3_audit.sql # 第十一周：v2.2 → v2.3（审计表 + 触发器 + 窗口函数）
+│   ├── recursive_query.sql    # 第十二周：分类层级递归查询
+│   ├── order_transaction.sql  # 第十二周：订单完成事务过程
+│   ├── restock_transaction.sql # 第十二周：模拟补货入库事务过程（内部按原料号排序）
+│   ├── migration_v2_4_transactions.sql # 第十二周：v2.3 → v2.4（两个事务过程）
+│   ├── migration_v2_5_integrity.sql    # v2.4 → v2.5：跨表规则、用券历史、报表与报价
 │   └── regression.sql         # 第六周：迁移后回归测试
 └── result/                    # 实际运行验证证据（sqlcmd 输出 / 自检输出 / 应用界面截图，索引见 result/README.md）
 ```
@@ -228,7 +244,7 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -W -d $testDb -i scripts/week12_trans
 ### 第十三周锁等待与隔离级别
 
 在独立 v2.5 验收库中使用两个 SQL Server 会话。② 验证订单事务提交或回滚后补货如何继续，③ 对照脏读、锁式与版本化的已提交读、不可重复读和可重复读，
-④ 用交叉顺序复现死锁并保存 `1205` 与受害方回滚证据、再按原料编号同序消除死锁，⑤ 则让两个会话在 P=10 时各购 P×6，只有一单成单、P 最终为 4。
+④ 用交叉顺序复现死锁并保存 `1205` 与受害方回滚证据、再按原料编号同序消除死锁，⑤ 则让两个会话在 P=10 时各购 P×6（B 先建自己的待支付单）：只有一单成单、P 最终为 4，另一单因库存不足停在 `PENDING`、未被标为完成；② 与 ⑤ 之后各重复调用一次真实过程，验证 `affected=0` 的幂等。
 自动验收和手工分步命令见 [SQL 运行说明](sql/README.md#第十三周锁等待与隔离级别)，实测证据见 [结果索引](result/README.md#第十三周并发控制)。
 
 ## 提交入口
@@ -246,6 +262,7 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -W -d $testDb -i scripts/week12_trans
 | 第十周：过程与函数 | `sql/procedure.sql`、`sql/function.sql`、`sql/migration_v2_0.sql`、`docs/10-数据库编程/过程与函数设计.md`、`result/第10周-*` |
 | 第十一周：触发器与窗口查询 | `sql/trigger.sql`、`sql/window_query.sql`、`sql/migration_v2_3_audit.sql`、`docs/10-数据库编程/触发器与窗口查询设计.md`、`scripts/week11_*`、`result/第11周-*` |
 | 第十二周：递归查询与业务事务 | `sql/recursive_query.sql`、`sql/order_transaction.sql`、`sql/restock_transaction.sql`、`sql/migration_v2_4_transactions.sql`、`scripts/week12_*`、`result/第12周-*` |
+| 第十三周：并发控制（锁等待、隔离级别、死锁、并发业务） | `scripts/week13_*.sql`、`scripts/week13_concurrency_test.py`、`sql/README.md`（第十三周小节）、`result/第13周-*` |
 | 结果目录（证据与截图） | `result/`（索引：`result/README.md`；界面截图 `result/fig/web-01 … web-15`） |
 | 阶段报告 | `docs/03-阶段报告.md` |
 | AI 使用记录 | `docs/04-AI使用记录/`（按成员分子目录） |

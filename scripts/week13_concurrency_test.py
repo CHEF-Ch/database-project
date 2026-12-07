@@ -222,6 +222,10 @@ def lock_wait(args, log):
                 "receipts": 1,
                 "updates": 2 if committed else 1,
             }])
+            expect(run_a("A6_repeat"), [{"affected": 0}])
+            record(log, "A 重复调用 usp_complete_order：affected=0，未重复完成")
+            expect(run_b("B4_repeat"), [{"affected": 0}])
+            record(log, "B 重复调用 usp_receive_restock：affected=0，未重复入库")
         record(log, f"PASS ② A {end}")
 
 
@@ -374,36 +378,46 @@ def ordered(args, log):
 
 
 def purchase(args, log):
-    """⑤ P=10 时两个会话各购 P×6：提交轮只有 A 成单，回滚轮 A 全撤、B 继续。"""
+    """⑤ P=10 时两个会话各购 P×6：提交轮只有 A 成单，B 的单库存不足停在 PENDING；回滚轮 A 全撤、B 继续后自行回滚。"""
     for end in ("commit", "rollback"):
         record(log, f"⑤ P=10 时两个会话各购 P×6，A {end}")
         reset(args, log)
         with sessions(args, "purchase", log) as (a, _, a_id, b_id, run_a, run_b):
+            expect(run_b("B0"), [{"order_id": "209912130012", "order_status": "PENDING"}])
+            record(log, "B 已建自己的待支付单 209912130012（尚未预占、未扣料）")
             expect(run_a("A1"), [{
                 "spid": a_id, "stock_qty": 10, "reserved_qty": 6, "trancount": 1,
             }])
             with ThreadPoolExecutor(max_workers=1) as pool:
                 pending = pool.submit(run_b, "B1")
-                observe_wait(a, a_id, b_id, log, "⑤ B1 购 P×6 被 A 的预占挡住")
-                expect(run_a("A2"), [{"stock_qty": 4, "reserved_qty": 0}])
-                run_a(f"A3_{end}")
+                try:
+                    observe_wait(a, a_id, b_id, log, "⑤ B1 购 P×6 被 A 的预占挡住")
+                    expect(run_a("A2"), [{"stock_qty": 4, "reserved_qty": 0}])
+                    run_a(f"A3_{end}")
+                finally:
+                    # 断言失败时也要释放 A 的锁，否则线程里的 B1 会一直挂到 LOCK_TIMEOUT。
+                    query(a, "IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;")
                 blocked = pending.result(timeout=20)
             if end == "commit":
-                expect(blocked, [{"reserved": 0, "trancount": 1}])
-                record(log, "A 提交后 B 重新评估可售量，预占 0 行即未成单")
+                expect(blocked, [{"reserved": 0, "moved": 0, "trancount": 1}])
+                record(log, "A 提交后 B 重新评估可售量不足，预占 0 行→支付失败；moved=0 证明订单没被改状态")
                 expect(run_b("B2"), [{
                     "stock_qty": 4, "reserved_qty": 0, "a_orders": 1, "a_sales": 1,
-                    "b_orders": 0, "b_usages": 0,
+                    "b_orders": 1, "b_status": "PENDING", "b_paid_at": None,
+                    "b_pay_method": None, "b_items": 1, "b_usages": 0, "b_logs": 0,
+                    "fixture_orders": 4,
                 }])
                 expect(run_a("A4_repeat"), [{
                     "affected": 0, "stock_qty": 4, "reserved_qty": 0, "sales": 1,
                 }])
             else:
-                expect(blocked, [{"reserved": 1, "trancount": 1}])
-                record(log, "A 回滚后 B 的预占得以继续，B 随后自行回滚")
+                expect(blocked, [{"reserved": 1, "moved": 1, "trancount": 1}])
+                record(log, "A 回滚后 B 的预占得以继续并转 MAKING，B 自行回滚后订单回到 PENDING")
                 expect(run_b("B2"), [{
                     "stock_qty": 10, "reserved_qty": 0, "a_orders": 0, "a_sales": 0,
-                    "b_orders": 0, "b_usages": 0,
+                    "b_orders": 1, "b_status": "PENDING", "b_paid_at": None,
+                    "b_pay_method": None, "b_items": 1, "b_usages": 0, "b_logs": 0,
+                    "fixture_orders": 3,
                 }])
                 expect(run_a("A4_check"), [{
                     "stock_qty": 10, "reserved_qty": 0, "orders": 0, "usages": 0, "logs": 0,
