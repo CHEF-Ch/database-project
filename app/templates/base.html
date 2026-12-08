@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}MilkTeaShop v1.0{% endblock %}</title>
+  <title>{% block title %}MilkTeaShop{% if db_version %} v{{ db_version }}{% endif %}{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('main.index') }}">MilkTeaShop <span>v1.0</span></a>
+    <a class="brand" href="{{ url_for('main.index') }}">MilkTeaShop{% if db_version %} <span>v{{ db_version }}</span>{% endif %}</a>
     {# 主导航：按权限点显隐（隐藏只是体验控制，后端每个路由仍各自校验）。
        顾客不渲染「库存/订单」，PERM-15 断言的"顾客页不出现库存入口"因此仍成立。 #}
     <nav class="mainnav" aria-label="主导航">

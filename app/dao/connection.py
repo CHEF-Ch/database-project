@@ -33,6 +33,17 @@ V22_SCHEMA_PARTS = {**V21_SCHEMA_PARTS, "columns": 121, "pk": 19, "fk": 29, "che
 V23_SCHEMA_PARTS = {**V22_SCHEMA_PARTS, "columns": 131, "pk": 20, "check": 66, "default": 18}
 V25_SCHEMA_PARTS = {**V23_SCHEMA_PARTS, "columns": 138, "pk": 21, "check": 67, "default": 19}
 
+# 版本 → 期望结构。2.3 与 2.4 结构相同（v2.4 只加过程），2.0 与 1.0 表结构相同。
+EXPECTED_PARTS_BY_VERSION = {
+    "1.0": V1_SCHEMA_PARTS,
+    "2.0": V1_SCHEMA_PARTS,
+    "2.1": V21_SCHEMA_PARTS,
+    "2.2": V22_SCHEMA_PARTS,
+    "2.3": V23_SCHEMA_PARTS,
+    "2.4": V23_SCHEMA_PARTS,
+    "2.5": V25_SCHEMA_PARTS,
+}
+
 _FINGERPRINT_SQL = """
 SELECT
       (SELECT COUNT(*) FROM sys.columns c
@@ -215,14 +226,19 @@ def probe_database() -> dict:
             and (schema_version == "2.3" or meta.transaction_objects == 1)
             and (schema_version != "2.5" or meta.integrity_objects == 1))
     )
+    expected_parts = EXPECTED_PARTS_BY_VERSION.get(schema_version, {})
     return {
-        "ok": True,
+        # ok 与指纹一致：结构对不上时客户端/验收脚本能直接看出来，而不是只藏在 fingerprint.match 里。
+        "ok": matches,
         "database": meta.database_name,
         "server_version": meta.product_version,
         "auth_mode": Config.DB_AUTH,
         "schema_version": schema_version,
         "fingerprint": {
             "total": total,
+            "expected": sum(expected_parts.values()),
+            "expected_parts": expected_parts,
+            # 保留旧字段，兼容既有脚本/文档；新代码请用 expected（随版本变化）。
             "expected_v1_0": V1_FINGERPRINT,
             "match": matches,
             **parts,

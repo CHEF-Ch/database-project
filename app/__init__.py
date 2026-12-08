@@ -55,6 +55,23 @@ def create_app() -> Flask:
         role = current_role()
         return {"perms": PERMISSIONS.get(role or "", set()), "role": role}
 
+    # 顶栏版本号取数据库的实际 schema 版本（v1.0—v2.5），不再写死。
+    # 只成功时缓存：数据库暂时不可用时下次请求重试，不把 "unknown" 永久钉住。
+    @app.context_processor
+    def _inject_db_version():
+        from app.dao.connection import db_cursor, schema_version
+
+        version = app.extensions.get("db_schema_version")
+        if not version:
+            try:
+                with db_cursor(None) as cur:
+                    version = schema_version(cur)
+            except Exception:      # 库不可用不应让页面渲染变 500；版本留空即可
+                version = ""
+            else:
+                app.extensions["db_schema_version"] = version
+        return {"db_version": version}
+
     app.logger.info(
         "应用启动 db=%s auth=%s user_store=%s",
         Config.DB_NAME,
