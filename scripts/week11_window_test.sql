@@ -34,6 +34,11 @@ IF OBJECT_ID('dbo.fn_product_sales_rank', 'IF') IS NULL
     THROW 51951, N'窗口查询函数未部署：请先执行 sql/migration_v2_3_audit.sql。', 1;
 GO
 
+PRINT N'第十一周⑥ 窗口查询验证';
+PRINT N'库：' + DB_NAME() + N'；执行时间：' + CONVERT(nvarchar(19), SYSDATETIME(), 120);
+PRINT N'命令：sqlcmd -S ''.\SQLEXPRESS'' -E -C -b -f 65001 -d <v2.3 验收库> -i scripts/week11_window_test.sql';
+GO
+
 CREATE PROCEDURE #w11_sale
     @order_id CHAR(12),
     @day      DATE,
@@ -104,7 +109,7 @@ IF NOT EXISTS (
 )
     THROW 51956, N'P0000002 金额 15 应排第 3。', 1;
 PRINT N'-- W1 结果集（按销量排名） --';
-SELECT product_id, sold_qty, sales_amount, qty_rank, amount_rank
+SELECT product_id, sold_qty, CAST(sales_amount AS DECIMAL(12,2)) AS sales_amount, qty_rank, amount_rank
 FROM dbo.fn_product_sales_rank('2099-01-01', '2099-01-05')
 ORDER BY qty_rank, product_id;
 PRINT N'PASS 1 W1：销量/金额排名、并列与 REFUNDED/PENDING 排除均正确';
@@ -127,7 +132,8 @@ IF NOT EXISTS (
 )
     THROW 51959, N'01-05 累计应为 11 件/95 元。', 1;
 PRINT N'-- W2 结果集（逐日销量与累计） --';
-SELECT sale_date, sold_qty, sales_amount, cumulative_qty, cumulative_amount
+SELECT sale_date, sold_qty, CAST(sales_amount AS DECIMAL(12,2)) AS sales_amount,
+       cumulative_qty, CAST(cumulative_amount AS DECIMAL(12,2)) AS cumulative_amount
 FROM dbo.fn_daily_sales_cumulative('2099-01-01', '2099-01-05')
 ORDER BY sale_date;
 PRINT N'PASS 2 W2：5 个自然日、无销售日补 0、累计值手算一致';
@@ -158,7 +164,7 @@ IF NOT EXISTS (
 )
     THROW 51963, N'01-05 移动平均应为 (0+5+0)/3 = 1.6667（旧数据滑出窗口）。', 1;
 PRINT N'-- W3 结果集（3 日移动平均） --';
-SELECT sale_date, sold_qty, moving_avg_qty, moving_avg_amount
+SELECT sale_date, sold_qty, moving_avg_qty, CAST(moving_avg_amount AS DECIMAL(12,4)) AS moving_avg_amount
 FROM dbo.fn_daily_sales_moving_avg('2099-01-01', '2099-01-05')
 ORDER BY sale_date;
 PRINT N'PASS 3 W3：3 日窗口、含 0 销售日、窗口滑动后旧值退出';
@@ -179,7 +185,8 @@ IF EXISTS (SELECT 1 FROM dbo.fn_daily_sales_cumulative('2099-01-05', '2099-01-01
 IF EXISTS (SELECT 1 FROM dbo.fn_daily_sales_moving_avg('2099-01-05', '2099-01-01'))
     THROW 51967, N'W3 非法区间应返回空结果集。', 1;
 PRINT N'-- 边界结果集（起止同日 01-04） --';
-SELECT sale_date, sold_qty, sales_amount, cumulative_qty, cumulative_amount
+SELECT sale_date, sold_qty, CAST(sales_amount AS DECIMAL(12,2)) AS sales_amount,
+       cumulative_qty, CAST(cumulative_amount AS DECIMAL(12,2)) AS cumulative_amount
 FROM dbo.fn_daily_sales_cumulative('2099-01-04', '2099-01-04')
 ORDER BY sale_date;
 PRINT N'PASS 4 边界：起止同日含当日；起 > 止返回空';
@@ -196,10 +203,10 @@ IF (SELECT COALESCE(SUM(sold_qty), 0) FROM dbo.fn_product_sales_rank('2099-01-01
    OR (SELECT COALESCE(SUM(sales_amount), 0) FROM dbo.fn_product_sales_rank('2099-01-01', '2099-01-05')) <> 95
     THROW 51969, N'W1 合计与 fn_sales_summary 不一致。', 1;
 PRINT N'-- 口径对照结果集（汇总合计） --';
-SELECT 'fn_sales_summary' AS source, SUM(sold_qty) AS sold_qty, SUM(gross_amount) AS sales_amount
+SELECT 'fn_sales_summary' AS source, SUM(sold_qty) AS sold_qty, CAST(SUM(gross_amount) AS DECIMAL(12,2)) AS sales_amount
 FROM dbo.fn_sales_summary('2099-01-01', '2099-01-05')
 UNION ALL
-SELECT 'fn_product_sales_rank', SUM(sold_qty), SUM(sales_amount)
+SELECT 'fn_product_sales_rank', SUM(sold_qty), CAST(SUM(sales_amount) AS DECIMAL(12,2))
 FROM dbo.fn_product_sales_rank('2099-01-01', '2099-01-05');
 PRINT N'PASS 5 W1/W2/W3 与 fn_sales_summary 同为 11 件 / 95 元';
 

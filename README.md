@@ -18,7 +18,7 @@
 | 第三阶段 v2.0 | 第 10—13 周 | 存储过程 / 触发器 / 事务 |
 | 第四阶段 v3.0 | 第 14—17 周 | 自然语言转 SQL / 预测 / 补货 |
 
-> **版本口径**：第三阶段的任务版本是 v2.0；本仓库在 v2.0 上按结构增量一路升到 **v2.5**（v2.0→v2.1→v2.2→v2.3→v2.4→v2.5），提交形态为 v2.5，`/health` 报 `schema_version=2.5`、结构指纹 **281**、20 张表。
+> **版本口径**：第三阶段的任务版本是 v2.0；本仓库在 v2.0 上按结构增量一路升到 **v2.5**（v2.0→v2.1→v2.2→v2.3→v2.4→v2.5），提交形态为 v2.5，`/health` 报 `schema_version=2.5`、结构指纹 **281**；库内 **21 张表**（v1.0 的 17 张 + 耗用快照、账号表、审计表、用券事件表）。
 
 ## 目录结构
 
@@ -87,6 +87,7 @@
 │   ├── week13_purchase_{A,B}.sql       # 第十三周⑤：并发购买（B 先建待支付单）
 │   └── week13_concurrency_test.py      # 第十三周②—⑤：双 ODBC 会话自动验收
 ├── sql/
+│   ├── README.md              # SQL 运行说明（建库链、迁移、验收命令）
 │   ├── 00-create.sql          # 删库重建（先 DROP 后 CREATE），使脚本回到空库起点
 │   ├── 01-schema.sql          # 建表（字段/非空/默认值）
 │   ├── 02-seed.sql            # 样例数据
@@ -104,9 +105,10 @@
 │   ├── function.sql           # 第十周：补货量、销售汇总、折扣三个函数
 │   ├── trigger.sql            # 第十一周：库存审计、订单完成规则两个触发器
 │   ├── window_query.sql       # 第十一周：排名 / 累计 / 3 日移动平均
-│   ├── migration_v2_3_audit.sql # 第十一周：v2.2 → v2.3（审计表 + 触发器 + 窗口函数）
+│   ├── migration_v2_0.sql     # 第十周：v1.0 → v2.0（两过程三函数）
 │   ├── migration_v2_1_usage.sql # 第十周：v2.0 → v2.1（耗用快照）
 │   ├── migration_v2_2_app_user.sql # 第十周：v2.1 → v2.2（账号表与只读凭据过程）
+│   ├── migration_v2_3_audit.sql # 第十一周：v2.2 → v2.3（审计表 + 触发器 + 窗口函数）
 │   ├── recursive_query.sql    # 第十二周：分类层级递归查询
 │   ├── order_transaction.sql  # 第十二周：订单完成事务过程
 │   ├── restock_transaction.sql # 第十二周：模拟补货入库事务过程（内部按原料号排序）
@@ -277,8 +279,8 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -W -d $testDb -i scripts/week12_trans
 | 第五周：ER 模型（ER 图、映射清单、问题清单） | `docs/07-ER模型/` |
 | 第六周：范式化与迁移 / 回归 | `docs/08-规范化/`、`sql/migration.sql`、`sql/regression.sql` |
 | 第七至九周：Web 应用（分层、登录、角色权限） | `app/`、`run.py`、`requirements.txt`、`scripts/`、`sql/app_login.sql`、`docs/09-应用开发/`（结构与运行、操作手册、测试用例） |
-| 第十周：过程与函数 | `sql/procedure.sql`、`sql/function.sql`、`sql/migration_v2_0.sql`、`sql/migration_v2_1_usage.sql`、`sql/migration_v2_2_app_user.sql`、`sql/account_read.sql`、`scripts/week10_*`、`docs/10-数据库编程/过程与函数设计.md`、`result/第10周-*` |
-| 第十一周：触发器与窗口查询 | `sql/trigger.sql`、`sql/window_query.sql`、`sql/migration_v2_3_audit.sql`、`docs/10-数据库编程/触发器与窗口查询设计.md`、`scripts/week11_*`、`scripts/v2_*.py`、`scripts/v2_*.sql`、`result/第11周-*` |
+| 第十周：过程与函数 | `sql/procedure.sql`、`sql/function.sql`、`sql/migration_v2_0.sql`、`sql/migration_v2_1_usage.sql`、`sql/migration_v2_2_app_user.sql`、`sql/account_read.sql`、`sql/02-seed-v2-usage.sql`、`scripts/week10_*`、`scripts/create_week10_acceptance_db.ps1`、`docs/10-数据库编程/过程与函数设计.md`、`result/第10周-*` |
+| 第十一周：触发器与窗口查询 | `sql/trigger.sql`、`sql/window_query.sql`、`sql/migration_v2_3_audit.sql`、`docs/10-数据库编程/触发器与窗口查询设计.md`、`scripts/week11_*`、`scripts/create_week11_acceptance_db.ps1`、`scripts/v2_*.py`、`scripts/v2_*.sql`、`result/第11周-*` |
 | 第十二周：递归查询与业务事务 | `sql/recursive_query.sql`、`sql/order_transaction.sql`、`sql/restock_transaction.sql`、`sql/migration_v2_4_transactions.sql`、`scripts/week12_*`、`result/第12周-*` |
 | 第十三周：并发控制（锁等待、隔离级别、死锁、并发业务） | `scripts/week13_*.sql`、`scripts/week13_concurrency_test.py`、`sql/README.md`（第十三周小节）、`result/第13周-*` |
 | v2.5：跨表规则、用券历史、报表与报价 | `sql/migration_v2_5_integrity.sql`、`sql/coupon_grants.sql`、`scripts/v2_5_integrity_test.sql`、`scripts/v2_5_app_test.py`、`scripts/coupon_pages_test.py`、`scripts/account_pages_test.py`、`scripts/account_db_check.py`、`scripts/seed_app_users.py`、`docs/10-数据库编程/功能补全与重构设计.md`、`result/v2.5-独立重构验收.txt`、`result/v2-*.txt` |
