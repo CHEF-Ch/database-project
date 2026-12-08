@@ -336,7 +336,11 @@ def deadlock(args, log):
             "stock_qty": survivor_stock[0]["stock_qty"],
         }])
         locks = record(log, "死锁后锁快照", query(conns[survivor], LOCKS, a_id, b_id))
-        expect([row for row in locks if row["spid"] == (a_id if victim == "A" else b_id)], [])
+        survivor_spid = b_id if victim == "A" else a_id
+        victim_spid = a_id if victim == "A" else b_id
+        # 正向对照：幸存方仍有锁行，证明 LOCKS 查询没有返回空集（空集时下面的“受害方无锁”会空转通过）。
+        expect(len([row for row in locks if row["spid"] == survivor_spid]) > 0, True)
+        expect([row for row in locks if row["spid"] == victim_spid], [])
 
         (run_a if survivor == "A" else run_b)(f"{survivor}3_rollback")
         # 幸存者回滚后，受害方读到的仍是基线值：其未提交的扣料已被 1205 撤销。
@@ -402,7 +406,7 @@ def purchase(args, log):
                 expect(blocked, [{"reserved": 0, "moved": 0, "trancount": 1}])
                 record(log, "A 提交后 B 重新评估可售量不足，预占 0 行→支付失败；moved=0 证明订单没被改状态")
                 expect(run_b("B2"), [{
-                    "stock_qty": 4, "reserved_qty": 0, "a_orders": 1, "a_sales": 1,
+                    "stock_qty": 4, "reserved_qty": 0, "a_orders": 1, "a_sales": 1, "a_usages": 1,
                     "b_orders": 1, "b_status": "PENDING", "b_paid_at": None,
                     "b_pay_method": None, "b_items": 1, "b_usages": 0, "b_logs": 0,
                     "fixture_orders": 4,
@@ -414,7 +418,7 @@ def purchase(args, log):
                 expect(blocked, [{"reserved": 1, "moved": 1, "trancount": 1}])
                 record(log, "A 回滚后 B 的预占得以继续并转 MAKING，B 自行回滚后订单回到 PENDING")
                 expect(run_b("B2"), [{
-                    "stock_qty": 10, "reserved_qty": 0, "a_orders": 0, "a_sales": 0,
+                    "stock_qty": 10, "reserved_qty": 0, "a_orders": 0, "a_sales": 0, "a_usages": 0,
                     "b_orders": 1, "b_status": "PENDING", "b_paid_at": None,
                     "b_pay_method": None, "b_items": 1, "b_usages": 0, "b_logs": 0,
                     "fixture_orders": 3,
@@ -480,9 +484,11 @@ def main():
             rcsi(args, logs["purchase"])
             purchase(args, logs["purchase"])
     finally:
+        # 收尾也要落盘：否则“结束已恢复 RCSI”只是代码行为，证据里看不到（旧版写入字面量 [] 被丢弃）。
+        tail = logs["isolation"] if "isolation" in wanted else logs[sorted(wanted)[0]]
         if rcsi(args, []) != original_rcsi:
-            rcsi(args, [], original_rcsi)
-        reset(args, [])
+            rcsi(args, tail, original_rcsi)
+        reset(args, tail)
 
     if args.write:
         date = datetime.now(SHANGHAI).strftime("%Y%m%d")

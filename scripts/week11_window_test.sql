@@ -103,6 +103,10 @@ IF NOT EXISTS (
     WHERE product_id = 'P0000002' AND amount_rank = 3
 )
     THROW 51956, N'P0000002 金额 15 应排第 3。', 1;
+PRINT N'-- W1 结果集（按销量排名） --';
+SELECT product_id, sold_qty, sales_amount, qty_rank, amount_rank
+FROM dbo.fn_product_sales_rank('2099-01-01', '2099-01-05')
+ORDER BY qty_rank, product_id;
 PRINT N'PASS 1 W1：销量/金额排名、并列与 REFUNDED/PENDING 排除均正确';
 
 /* ---------------------------------------------------------------------------
@@ -122,6 +126,10 @@ IF NOT EXISTS (
     WHERE sale_date = '2099-01-05' AND cumulative_qty = 11 AND cumulative_amount = 95
 )
     THROW 51959, N'01-05 累计应为 11 件/95 元。', 1;
+PRINT N'-- W2 结果集（逐日销量与累计） --';
+SELECT sale_date, sold_qty, sales_amount, cumulative_qty, cumulative_amount
+FROM dbo.fn_daily_sales_cumulative('2099-01-01', '2099-01-05')
+ORDER BY sale_date;
 PRINT N'PASS 2 W2：5 个自然日、无销售日补 0、累计值手算一致';
 
 /* ---------------------------------------------------------------------------
@@ -149,6 +157,10 @@ IF NOT EXISTS (
     WHERE sale_date = '2099-01-05' AND ABS(moving_avg_qty - 1.6667) < 0.0001
 )
     THROW 51963, N'01-05 移动平均应为 (0+5+0)/3 = 1.6667（旧数据滑出窗口）。', 1;
+PRINT N'-- W3 结果集（3 日移动平均） --';
+SELECT sale_date, sold_qty, moving_avg_qty, moving_avg_amount
+FROM dbo.fn_daily_sales_moving_avg('2099-01-01', '2099-01-05')
+ORDER BY sale_date;
 PRINT N'PASS 3 W3：3 日窗口、含 0 销售日、窗口滑动后旧值退出';
 
 /* ---------------------------------------------------------------------------
@@ -166,6 +178,10 @@ IF EXISTS (SELECT 1 FROM dbo.fn_daily_sales_cumulative('2099-01-05', '2099-01-01
     THROW 51966, N'非法区间（起 > 止）应返回空结果集。', 1;
 IF EXISTS (SELECT 1 FROM dbo.fn_daily_sales_moving_avg('2099-01-05', '2099-01-01'))
     THROW 51967, N'W3 非法区间应返回空结果集。', 1;
+PRINT N'-- 边界结果集（起止同日 01-04） --';
+SELECT sale_date, sold_qty, sales_amount, cumulative_qty, cumulative_amount
+FROM dbo.fn_daily_sales_cumulative('2099-01-04', '2099-01-04')
+ORDER BY sale_date;
 PRINT N'PASS 4 边界：起止同日含当日；起 > 止返回空';
 
 IF EXISTS (SELECT 1 FROM dbo.fn_daily_sales_cumulative(NULL, '2099-01-05'))
@@ -179,6 +195,12 @@ IF (SELECT COALESCE(SUM(sold_qty), 0) FROM dbo.fn_sales_summary('2099-01-01', '2
 IF (SELECT COALESCE(SUM(sold_qty), 0) FROM dbo.fn_product_sales_rank('2099-01-01', '2099-01-05')) <> 11
    OR (SELECT COALESCE(SUM(sales_amount), 0) FROM dbo.fn_product_sales_rank('2099-01-01', '2099-01-05')) <> 95
     THROW 51969, N'W1 合计与 fn_sales_summary 不一致。', 1;
+PRINT N'-- 口径对照结果集（汇总合计） --';
+SELECT 'fn_sales_summary' AS source, SUM(sold_qty) AS sold_qty, SUM(gross_amount) AS sales_amount
+FROM dbo.fn_sales_summary('2099-01-01', '2099-01-05')
+UNION ALL
+SELECT 'fn_product_sales_rank', SUM(sold_qty), SUM(sales_amount)
+FROM dbo.fn_product_sales_rank('2099-01-01', '2099-01-05');
 PRINT N'PASS 5 W1/W2/W3 与 fn_sales_summary 同为 11 件 / 95 元';
 
 ROLLBACK TRANSACTION;

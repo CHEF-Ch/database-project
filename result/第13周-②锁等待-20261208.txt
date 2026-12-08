@@ -1,0 +1,64 @@
+2026-12-08T18:03:10.657+08:00 SQL Server / schema → engine=17.0.1000.7, schema_version=2.5
+2026-12-08T18:03:10.776+08:00 数据库隔离设置 → name=MilkTeaShop_week11_week13_chen, rcsi=False, snapshot_isolation=OFF
+2026-12-08T18:03:10.777+08:00 ② 普通写入等待，A commit
+2026-12-08T18:03:11.267+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
+2026-12-08T18:03:11.302+08:00 连接 A（isolation_level=2 表示 READ COMMITTED） → spid=51, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-08T18:03:11.303+08:00 连接 B → spid=52, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-08T18:03:11.304+08:00 A A1 开始
+2026-12-08T18:03:11.305+08:00 A A1 完成 → spid=51, trancount=0
+2026-12-08T18:03:11.305+08:00 B B1 开始
+2026-12-08T18:03:11.307+08:00 B B1 完成 → spid=52, trancount=0
+2026-12-08T18:03:11.307+08:00 A A2 开始
+2026-12-08T18:03:11.416+08:00 A A2 完成 → order_status=PENDING, qty=2.00, stock_qty=10.00, reserved_qty=0.00
+2026-12-08T18:03:11.416+08:00 A A3 开始
+2026-12-08T18:03:11.452+08:00 A A3 完成 → stock_qty=8.00, trancount=1
+2026-12-08T18:03:11.455+08:00 B B2 开始
+2026-12-08T18:03:11.529+08:00 B(52) 等待 A(51)，原料 P=M9900001 → wait_type=LCK_M_X, wait_resource=KEY: 16:72057594048413696 (3d2dd428b542), blocking_session_id=51
+2026-12-08T18:03:11.670+08:00 dbo.item_material 锁快照 → spid=51, table_name=item_material, resource_type=KEY, request_mode=X, request_status=GRANT, resource_description=(3d2dd428b542) | spid=51, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:408 | spid=52, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:408 | spid=52, table_name=item_material, resource_type=KEY, request_mode=X, request_status=WAIT, resource_description=(3d2dd428b542)
+2026-12-08T18:03:11.670+08:00 A A4 开始
+2026-12-08T18:03:11.698+08:00 A A4 完成 → affected=1
+2026-12-08T18:03:11.698+08:00 A A5_commit 开始
+2026-12-08T18:03:11.700+08:00 A A5_commit 完成
+2026-12-08T18:03:11.703+08:00 B B2 完成 → affected=1
+2026-12-08T18:03:11.704+08:00 B B3 开始
+2026-12-08T18:03:11.723+08:00 B B3 完成 → stock_qty=13.00, reserved_qty=0.00, order_status=COMPLETED, paid_and_completed=True, restock_status=RECEIVED, sales=1, receipts=1, updates=2
+2026-12-08T18:03:11.723+08:00 A A6_repeat 开始
+2026-12-08T18:03:11.725+08:00 A A6_repeat 完成 → affected=0
+2026-12-08T18:03:11.725+08:00 A 重复调用 usp_complete_order：affected=0，未重复完成
+2026-12-08T18:03:11.725+08:00 B B4_repeat 开始
+2026-12-08T18:03:11.727+08:00 B B4_repeat 完成 → affected=0
+2026-12-08T18:03:11.727+08:00 B 重复调用 usp_receive_restock：affected=0，未重复入库
+2026-12-08T18:03:11.729+08:00 A 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-08T18:03:11.730+08:00 B 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-08T18:03:11.732+08:00 PASS ② A commit
+2026-12-08T18:03:11.732+08:00 ② 普通写入等待，A rollback
+2026-12-08T18:03:11.764+08:00 重置基线 → material_id=M9900001, stock_qty=10.00 | material_id=M9900002, stock_qty=8.00
+2026-12-08T18:03:11.790+08:00 连接 A（isolation_level=2 表示 READ COMMITTED） → spid=51, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-08T18:03:11.790+08:00 连接 B → spid=52, database_name=MilkTeaShop_week11_week13_chen, isolation_level=2
+2026-12-08T18:03:11.791+08:00 A A1 开始
+2026-12-08T18:03:11.792+08:00 A A1 完成 → spid=51, trancount=0
+2026-12-08T18:03:11.792+08:00 B B1 开始
+2026-12-08T18:03:11.793+08:00 B B1 完成 → spid=52, trancount=0
+2026-12-08T18:03:11.793+08:00 A A2 开始
+2026-12-08T18:03:11.795+08:00 A A2 完成 → order_status=PENDING, qty=2.00, stock_qty=10.00, reserved_qty=0.00
+2026-12-08T18:03:11.795+08:00 A A3 开始
+2026-12-08T18:03:11.796+08:00 A A3 完成 → stock_qty=8.00, trancount=1
+2026-12-08T18:03:11.796+08:00 B B2 开始
+2026-12-08T18:03:11.797+08:00 B(52) 等待 A(51)，原料 P=M9900001 → wait_type=LCK_M_X, wait_resource=KEY: 16:72057594048413696 (3d2dd428b542), blocking_session_id=51
+2026-12-08T18:03:11.879+08:00 dbo.item_material 锁快照 → spid=51, table_name=item_material, resource_type=KEY, request_mode=X, request_status=GRANT, resource_description=(3d2dd428b542) | spid=51, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:408 | spid=52, table_name=item_material, resource_type=PAGE, request_mode=IX, request_status=GRANT, resource_description=1:408 | spid=52, table_name=item_material, resource_type=KEY, request_mode=X, request_status=WAIT, resource_description=(3d2dd428b542)
+2026-12-08T18:03:11.879+08:00 A A4 开始
+2026-12-08T18:03:11.881+08:00 A A4 完成 → affected=1
+2026-12-08T18:03:11.881+08:00 A A5_rollback 开始
+2026-12-08T18:03:11.882+08:00 A A5_rollback 完成
+2026-12-08T18:03:11.883+08:00 B B2 完成 → affected=1
+2026-12-08T18:03:11.884+08:00 B B3 开始
+2026-12-08T18:03:11.885+08:00 B B3 完成 → stock_qty=15.00, reserved_qty=0.00, order_status=PENDING, paid_and_completed=False, restock_status=RECEIVED, sales=0, receipts=1, updates=1
+2026-12-08T18:03:11.885+08:00 A A6_repeat 开始
+2026-12-08T18:03:11.886+08:00 A A6_repeat 完成 → affected=0
+2026-12-08T18:03:11.886+08:00 A 重复调用 usp_complete_order：affected=0，未重复完成
+2026-12-08T18:03:11.886+08:00 B B4_repeat 开始
+2026-12-08T18:03:11.887+08:00 B B4_repeat 完成 → affected=0
+2026-12-08T18:03:11.887+08:00 B 重复调用 usp_receive_restock：affected=0，未重复入库
+2026-12-08T18:03:11.888+08:00 A 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-08T18:03:11.889+08:00 B 结束（隔离级别已恢复） → trancount=0, isolation_level=2
+2026-12-08T18:03:11.890+08:00 PASS ② A rollback

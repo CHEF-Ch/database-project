@@ -1,6 +1,6 @@
 # 数据库大作业
 
-> 一个真实经营场景贯穿 17 周的关系数据库项目。当前阶段为第三阶段 v2.5（第 10—13 周）。第 10—13 周已完成验收。
+> 一个真实经营场景贯穿 17 周的关系数据库项目。当前阶段为第三阶段（任务书代号 v2.0，交付形态 v2.5，第 10—13 周）。第 10—13 周已完成验收。
 
 ## 项目简介
 
@@ -18,6 +18,8 @@
 | 第三阶段 v2.0 | 第 10—13 周 | 存储过程 / 触发器 / 事务 |
 | 第四阶段 v3.0 | 第 14—17 周 | 自然语言转 SQL / 预测 / 补货 |
 
+> **版本口径**：第三阶段的任务版本是 v2.0；本仓库在 v2.0 上按结构增量一路升到 **v2.5**（v2.0→v2.1→v2.2→v2.3→v2.4→v2.5），提交形态为 v2.5，`/health` 报 `schema_version=2.5`、结构指纹 **281**、20 张表。
+
 ## 目录结构
 
 ```
@@ -34,7 +36,8 @@
 │   ├── 06-进度/                  # 按周记录任务流程与完成状态
 │   ├── 07-ER模型/                # 第五周：ER 图（每人一份）+ 映射清单、问题清单
 │   ├── 08-规范化/                # 第六周：依赖与范式分析、重构方案
-│   └── 09-应用开发/              # 第七至九周：应用分层结构、运行与复现、操作手册、测试用例
+│   ├── 09-应用开发/              # 第七至九周：应用分层结构、运行与复现、操作手册、测试用例
+│   └── 10-数据库编程/            # 第十至十三周：过程/函数、触发器/窗口、订单写权限、功能补全设计
 ├── app/                       # 第七至九周：Web 应用（分层）
 │   ├── pages/                 #   页面层：蓝图/路由，只接参、校验、渲染
 │   ├── services/              #   业务层：认证、权限矩阵、业务规则、事务边界
@@ -51,13 +54,23 @@
 │   ├── dao_roles_test.py      # ③ DAO 角色自检：DB_AUTH=sql 下 7 条角色路径（含 role_app 两条）
 │   ├── order_service_test.py  # ④ 订单业务层自检：29 项下单/支付/取消/退款/状态（事务回滚）
 │   ├── order_pages_test.py    # ⑤ 订单页面自检：147 项（含 --sql-auth 受限登录轮）
-│   ├── permission_matrix_test.py # ⑥ 权限矩阵：静态收口 4 项 + 行为收口 47 项（拒绝 30 / 放行 17）
+│   ├── permission_matrix_test.py # ⑥ 权限矩阵：静态收口 4 项 + 行为收口 52 项（拒绝 33 / 放行 19）
 │   ├── integration_test.py    # ⑦ 集成测试：132 条用例按 ID 逐条断言（A–J 十组）
 │   ├── _csrf_client.py        # 测试侧：客户端自动补 CSRF 令牌（make_client / raw_client）
 │   ├── create_test_db.sql     # ⑦ I 组并发沙箱 MilkTeaShop_test（COPY_ONLY 还原，源库只读）
 │   ├── smoke_test.py          # ⑦的雏形：骨架用例 + 错误分类 + 真实启动，可写证据
 │   ├── verify_db_logins.py    # ⑦的雏形：5 个业务登录（不含 login_app）的数据库级权限正/反例
+│   ├── create_week10_acceptance_db.ps1 # 第十周：从种子建 v2.1 验收库
+│   ├── week10_baseline_check.py        # 第十周①：基线核对
+│   ├── week10_objects_test.sql         # 第十周④：四个对象正常/异常调用
+│   ├── week10_app_test.py              # 第十周⑥：应用专项回归
 │   ├── create_week11_acceptance_db.ps1 # 第十一周：从种子建 v2.3 验收库（可 -StopBeforeAudit）
+│   ├── v2_migration_test.sql           # v2.0/v2.1 迁移框架回归
+│   ├── v2_usage_test.py                # v2.1 耗用快照回归
+│   ├── v2_app_user_test.py             # v2.2 账号表回归
+│   ├── v2_5_integrity_test.sql / v2_5_app_test.py # v2.5 跨表规则、报表与报价
+│   ├── coupon_pages_test.py / account_pages_test.py / account_db_check.py # v2.5 券、账户页与账号核对
+│   ├── seed_app_users.py               # v2.2 演示账号导入
 │   ├── week11_baseline_check.py        # 第十一周①：v2.2 基线与对象清单（只读）
 │   ├── week11_trigger_test.sql         # 第十一周⑤：审计/完成触发器 18 组
 │   ├── week11_window_test.sql          # 第十一周⑥：窗口查询 5 组
@@ -77,6 +90,9 @@
 │   ├── 00-create.sql          # 删库重建（先 DROP 后 CREATE），使脚本回到空库起点
 │   ├── 01-schema.sql          # 建表（字段/非空/默认值）
 │   ├── 02-seed.sql            # 样例数据
+│   ├── 02-seed-v2-usage.sql   # v2.1：历史单耗用快照补齐
+│   ├── account_read.sql       # v2.2：只读凭据查询过程
+│   ├── coupon_grants.sql      # v2.5：券规则/发券授权
 │   ├── constraint.sql         # 主码/候选码/外码/检查约束
 │   ├── crud.sql               # 增删改查
 │   ├── query.sql              # 多表连接查询
@@ -89,6 +105,8 @@
 │   ├── trigger.sql            # 第十一周：库存审计、订单完成规则两个触发器
 │   ├── window_query.sql       # 第十一周：排名 / 累计 / 3 日移动平均
 │   ├── migration_v2_3_audit.sql # 第十一周：v2.2 → v2.3（审计表 + 触发器 + 窗口函数）
+│   ├── migration_v2_1_usage.sql # 第十周：v2.0 → v2.1（耗用快照）
+│   ├── migration_v2_2_app_user.sql # 第十周：v2.1 → v2.2（账号表与只读凭据过程）
 │   ├── recursive_query.sql    # 第十二周：分类层级递归查询
 │   ├── order_transaction.sql  # 第十二周：订单完成事务过程
 │   ├── restock_transaction.sql # 第十二周：模拟补货入库事务过程（内部按原料号排序）
@@ -193,8 +211,8 @@ python scripts/integration_test.py --write --concurrency --real-server --repro  
 
 ### 第十周 v2 对象与第十一周 v2.3 触发器
 
-第十周在 v1.0 副本上部署两过程三函数（`sql/migration_v2_0.sql`），第十一周在其上继续 v2.1 耗用快照、
-v2.2 账号表与 v2.3 审计/触发器。一键建验收库（从种子建到 v2.3）：
+第十周在 v1.0 副本上部署两过程三函数（`sql/migration_v2_0.sql`）并继续 v2.1 耗用快照、
+v2.2 账号表；第十一周在其上部署 v2.3 审计/触发器。一键建验收库（从种子建到 v2.3）：
 
 ```powershell
 .\scripts\create_week11_acceptance_db.ps1 -Database MilkTeaShop_week11_acceptance
@@ -244,7 +262,7 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -W -d $testDb -i scripts/week12_trans
 ### 第十三周锁等待与隔离级别
 
 在独立 v2.5 验收库中使用两个 SQL Server 会话。② 验证订单事务提交或回滚后补货如何继续，③ 对照脏读、锁式与版本化的已提交读、不可重复读和可重复读，
-④ 用交叉顺序复现死锁并保存 `1205` 与受害方回滚证据、再按原料编号同序消除死锁，⑤ 则让两个会话在 P=10 时各购 P×6（B 先建自己的待支付单）：只有一单成单、P 最终为 4，另一单因库存不足停在 `PENDING`、未被标为完成；② 与 ⑤ 之后各重复调用一次真实过程，验证 `affected=0` 的幂等。
+④ 用交叉顺序复现死锁并保存 `1205` 与受害方回滚证据、再按原料编号同序消除死锁，⑤ 则让两个会话在 P=10 时各购 P×6（B 先建自己的待支付单）：只有一单成单、P 最终为 4，另一单因库存不足停在 `PENDING`、未被标为完成；② 之后重复调用真实过程、⑤ 之后重放条件更新，均验证 `affected=0` 的幂等。
 自动验收和手工分步命令见 [SQL 运行说明](sql/README.md#第十三周锁等待与隔离级别)，实测证据见 [结果索引](result/README.md#第十三周并发控制)。
 
 ## 提交入口
@@ -259,10 +277,11 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -W -d $testDb -i scripts/week12_trans
 | 第五周：ER 模型（ER 图、映射清单、问题清单） | `docs/07-ER模型/` |
 | 第六周：范式化与迁移 / 回归 | `docs/08-规范化/`、`sql/migration.sql`、`sql/regression.sql` |
 | 第七至九周：Web 应用（分层、登录、角色权限） | `app/`、`run.py`、`requirements.txt`、`scripts/`、`sql/app_login.sql`、`docs/09-应用开发/`（结构与运行、操作手册、测试用例） |
-| 第十周：过程与函数 | `sql/procedure.sql`、`sql/function.sql`、`sql/migration_v2_0.sql`、`docs/10-数据库编程/过程与函数设计.md`、`result/第10周-*` |
-| 第十一周：触发器与窗口查询 | `sql/trigger.sql`、`sql/window_query.sql`、`sql/migration_v2_3_audit.sql`、`docs/10-数据库编程/触发器与窗口查询设计.md`、`scripts/week11_*`、`result/第11周-*` |
+| 第十周：过程与函数 | `sql/procedure.sql`、`sql/function.sql`、`sql/migration_v2_0.sql`、`sql/migration_v2_1_usage.sql`、`sql/migration_v2_2_app_user.sql`、`sql/account_read.sql`、`scripts/week10_*`、`docs/10-数据库编程/过程与函数设计.md`、`result/第10周-*` |
+| 第十一周：触发器与窗口查询 | `sql/trigger.sql`、`sql/window_query.sql`、`sql/migration_v2_3_audit.sql`、`docs/10-数据库编程/触发器与窗口查询设计.md`、`scripts/week11_*`、`scripts/v2_*.py`、`scripts/v2_*.sql`、`result/第11周-*` |
 | 第十二周：递归查询与业务事务 | `sql/recursive_query.sql`、`sql/order_transaction.sql`、`sql/restock_transaction.sql`、`sql/migration_v2_4_transactions.sql`、`scripts/week12_*`、`result/第12周-*` |
 | 第十三周：并发控制（锁等待、隔离级别、死锁、并发业务） | `scripts/week13_*.sql`、`scripts/week13_concurrency_test.py`、`sql/README.md`（第十三周小节）、`result/第13周-*` |
+| v2.5：跨表规则、用券历史、报表与报价 | `sql/migration_v2_5_integrity.sql`、`sql/coupon_grants.sql`、`scripts/v2_5_integrity_test.sql`、`scripts/v2_5_app_test.py`、`scripts/coupon_pages_test.py`、`scripts/account_pages_test.py`、`scripts/account_db_check.py`、`scripts/seed_app_users.py`、`docs/10-数据库编程/功能补全与重构设计.md`、`result/v2.5-独立重构验收.txt`、`result/v2-*.txt` |
 | 结果目录（证据与截图） | `result/`（索引：`result/README.md`；界面截图 `result/fig/web-01 … web-15`） |
 | 阶段报告 | `docs/03-阶段报告.md` |
 | AI 使用记录 | `docs/04-AI使用记录/`（按成员分子目录） |

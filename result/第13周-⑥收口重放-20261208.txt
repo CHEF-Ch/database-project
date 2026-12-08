@@ -1,0 +1,58 @@
+第十三周⑥ 第三阶段收口重放（2026-12-08，收尾日志补齐 + 弱断言加固后全量）
+=========================================================
+
+重放时间：2026-12-08 18:03:10—18:03:19（+08:00）
+环境：SQL Server 2025 Express 17.0.1000.7，实例 .\SQLEXPRESS，ODBC Driver 18
+验收库：MilkTeaShop_week11_week13_chen（schema_version=2.5）
+基线：RCSI OFF、快照隔离 OFF、默认 read committed；P=M9900001(10)、Q=M9900002(8)
+会话：A/B 两个独立 ODBC 连接（本轮 SPID 51/52），每轮结束双方 @@TRANCOUNT 归零、隔离级别恢复
+命令（全量写盘，②③④⑤ 均有本日原始日志）：
+  python scripts/week13_concurrency_test.py --database MilkTeaShop_week11_week13_chen --write
+说明：每轮开始前由 scripts/week13_reset.sql 重置基线（P=10、Q=8）；
+      本轮重放范围为第十三周 ②—⑤；第 10—12 周沿用各自验收证据（result/第10周-*、第11周-*、第12周-*），
+      未在本轮重新执行。
+
+重放结果（4 场景 12 轮，全部 PASS）：
+
+② 锁等待（2 轮）
+  - A 提交轮：B(52) 等待 A(51) 的 LCK_M_X（P 的 KEY），A 提交后 B 继续，P=13、订单 COMPLETED、
+    SALE=1、IN=1、P 的审计 2 条
+  - A 回滚轮：P=15、订单恢复 PENDING、SALE=0、审计撤回、补货仍入库
+  - 两轮均重复调用第 12 周过程：usp_complete_order 与 usp_receive_restock 各返回 affected=0，
+    未重复完成、未重复入库
+
+③ 隔离级别（6 轮）
+  - READ UNCOMMITTED（RCSI OFF）读到未提交 15，A 回滚后恢复 10
+  - READ COMMITTED（RCSI OFF）B 等 LCK_M_S，A 回滚后读 10
+  - 同一事务两次读：RC 为 10→15；RR 为 10→10（B 的写入被 S 锁挡到 A 提交后）
+  - READ COMMITTED（RCSI ON）直接读已提交 10；READCOMMITTEDLOCK 重新观察到 LCK_M_S 等待
+  - 第 5 轮起 RCSI 置 ON，第 6 轮与随后的 ④⑤ 沿该状态运行；④ 是写锁/死锁实验、⑤ 的阻塞来自
+    UPDATE 的 U/X 锁，二者不受 RCSI 开关影响。收尾日志（③ 文件末尾两行）先记 `rcsi=False`、
+    再记「重置基线」，证明结束已恢复原设置并回到 P=10、Q=8。
+
+④ 死锁与同序改进（2 轮）
+  - 交叉顺序：A 持 P、B 持 Q，B 请求 P 出现 LCK_M_U 等待，A 请求 Q 触发 1205（本次受害方为 A）；
+    受害方 @@TRANCOUNT=0、不再持有库存锁；B 幸存持 Q=6，回滚后双方回到 P=10、Q=8
+  - 同序改进：B 走真实补货过程（内部 ORDER BY material_id），只出现 LCK_M_X 普通等待，
+    A 提交后 B 继续完成，P=10、Q=8、单据 RECEIVED、2 条 IN、无 1205
+
+⑤ 并发业务（2 轮，含「失败订单未被标为完成」检查点）
+  - 提交轮：A 预占 P×6、B 先建自己的待支付单 209912130012 后被 A 的行锁挡住；A 支付提交后
+    P=4、reserved=0；B 重新评估可售量不足，B1 返回 reserved=0 且 moved=0——只有预占到料才允许
+    改状态，因此订单没被改状态；订单 209912130012 仍在且 b_status=PENDING、b_paid_at/b_pay_method
+    均为空、b_items=1、b_usages=0、b_logs=0，仓内 20991213* 单据共 4 张（基线 2 + A 的 011 + B 的 012）；
+    同一查询对 A 的订单返回 a_usages=1、a_sales=1，证明「B 无耗用」不是空查询；
+    A 重复支付 0 行受影响、SALE 仅 1 条
+  - 回滚轮：A 支付后回滚，P 恢复 10，A 的订单/明细/预占/流水全撤（a_usages=0）；B 的预占在 A 回滚后
+    继续（reserved=1、moved=1 转 MAKING），B 再自行回滚，订单回到 PENDING、无支付痕迹，仓内 20991213* 共 3 张
+
+结束：RCSI 恢复 OFF（③ 日志末尾两行）、基线重置 P=10、Q=8，两边 @@TRANCOUNT 均归零。
+
+本轮脚本加固：① 收尾的 RCSI 恢复与基线重置改为写入 ③ 日志（旧版写进字面量 [] 被丢弃，导致
+「结束已恢复 OFF」在证据里不可见）；② ⑤ 的耗用检查加正向对照 a_usages，避免 b_usages=0 空转；
+③ ④ 的「受害方无锁」前先断言幸存方锁快照非空，避免 DMV 返回空集时空转通过。
+
+与已有证据的一致性：②③④ 的结论与 2026-12-02/12-03/12-07 的历史证据一致（④ 受害方由 SQL Server
+选择，本次仍为 A）；⑤ 保留 12-07 的「B 先建待支付单、支付时库存不足、订单留在 PENDING 且未被改状态」
+检查点，② 保留「重复调用真实过程返回 affected=0」。因此第十三周现口径以 result/第13周-②③④⑤ 的
+-20261208.txt 四份为准，12-02/12-03/12-07 的文件保留为历史记录。

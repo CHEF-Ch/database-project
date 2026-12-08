@@ -47,6 +47,7 @@ SELECT m.stock_qty, m.reserved_qty,
        (SELECT COUNT(*) FROM dbo.shop_order WHERE order_id = '209912130011') AS a_orders,
        (SELECT COUNT(*) FROM dbo.inv_stock_log
         WHERE order_id = '209912130011' AND log_type = 'SALE' AND qty = 6) AS a_sales,
+       (SELECT COUNT(*) FROM dbo.order_material_usage WHERE order_id = '209912130011') AS a_usages,
        (SELECT COUNT(*) FROM dbo.shop_order WHERE order_id = '209912130012') AS b_orders,
        (SELECT order_status FROM dbo.shop_order WHERE order_id = '209912130012') AS b_status,
        (SELECT paid_at FROM dbo.shop_order WHERE order_id = '209912130012') AS b_paid_at,
