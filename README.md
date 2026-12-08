@@ -73,7 +73,7 @@
 │   ├── seed_app_users.py               # v2.2 演示账号导入
 │   ├── week11_baseline_check.py        # 第十一周①：v2.2 基线与对象清单（只读）
 │   ├── week11_trigger_test.sql         # 第十一周⑤：审计/完成触发器 18 组
-│   ├── week11_window_test.sql          # 第十一周⑥：窗口查询 5 组
+│   ├── week11_window_test.sql          # 第十一周⑥：窗口查询 6 组（含并列跳号）
 │   ├── week11_app_test.py              # 第十一周⑦：应用链路 + 触发器 + 窗口口径
 │   ├── week12_transaction_test.sql     # 第十二周：递归 + 两事务提交/回滚/重复调用
 │   ├── week12_app_test.py              # 第十二周：应用链条与事务边界

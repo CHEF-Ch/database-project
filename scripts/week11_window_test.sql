@@ -115,6 +115,30 @@ ORDER BY qty_rank, product_id;
 PRINT N'PASS 1 W1：销量/金额排名、并列与 REFUNDED/PENDING 排除均正确';
 
 /* ---------------------------------------------------------------------------
+   W1b 并列跳号：4 个商品，让 RANK 与 DENSE_RANK 输出可区分
+   （01-01..05 只有 3 个商品且并列在末位，两种排名结果相同，无法证明“跳号”）
+   2099-02-01：P1 5、P2 3、P3 3、P4 1  ->  销量 RANK = 1,2,2,4；金额 DENSE_RANK = 1,2,2,3
+   --------------------------------------------------------------------------- */
+PRINT N'== 1b. W1 并列跳号：RANK vs DENSE_RANK ==';
+EXEC #w11_sale '209902010001', '2099-02-01', 'P0000001', 5, 10.00;
+EXEC #w11_sale '209902010002', '2099-02-01', 'P0000002', 3, 10.00;
+EXEC #w11_sale '209902010003', '2099-02-01', 'P0000003', 3, 10.00;
+EXEC #w11_sale '209902010004', '2099-02-01', 'P0000004', 1, 10.00;
+IF (SELECT COUNT(*) FROM dbo.fn_product_sales_rank('2099-02-01', '2099-02-01')) <> 4
+    THROW 51971, N'W1b 应返回 4 个商品。', 1;
+IF NOT EXISTS (SELECT 1 FROM dbo.fn_product_sales_rank('2099-02-01', '2099-02-01')
+               WHERE product_id = 'P0000004' AND qty_rank = 4)
+    THROW 51972, N'W1b：末位商品销量排名应为 4（RANK 跳号），若为 3 则实现是 DENSE_RANK。', 1;
+IF NOT EXISTS (SELECT 1 FROM dbo.fn_product_sales_rank('2099-02-01', '2099-02-01')
+               WHERE product_id = 'P0000004' AND amount_rank = 3)
+    THROW 51973, N'W1b：末位商品金额排名应为 3（DENSE_RANK 不跳号），若为 4 则实现是 RANK。', 1;
+PRINT N'-- W1b 结果集（RANK 跳号 / DENSE_RANK 不跳号） --';
+SELECT product_id, sold_qty, CAST(sales_amount AS DECIMAL(12,2)) AS sales_amount, qty_rank, amount_rank
+FROM dbo.fn_product_sales_rank('2099-02-01', '2099-02-01')
+ORDER BY qty_rank, product_id;
+PRINT N'PASS 1b W1：RANK 跳号（1,2,2,4）与 DENSE_RANK 不跳号（1,2,2,3）均可区分';
+
+/* ---------------------------------------------------------------------------
    W2 按自然日累计
    --------------------------------------------------------------------------- */
 PRINT N'== 2. W2 自然日累计（含无销售日补 0） ==';
@@ -212,4 +236,4 @@ PRINT N'PASS 5 W1/W2/W3 与 fn_sales_summary 同为 11 件 / 95 元';
 
 ROLLBACK TRANSACTION;
 PRINT N'';
-PRINT N'ALL WINDOW TESTS PASSED（5 组：排名 / 累计 / 移动平均 / 边界 / 跨函数一致）';
+PRINT N'ALL WINDOW TESTS PASSED（6 组：排名 / 并列跳号 / 累计 / 移动平均 / 边界 / 跨函数一致）';

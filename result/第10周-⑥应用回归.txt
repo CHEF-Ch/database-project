@@ -1,4 +1,4 @@
-﻿第十周⑥ 应用回归（实现者自测）
+第十周⑥ 应用回归（实现者自测）
 日期：2026-11-23
 验收库：MilkTeaShop_week10_acceptance_20261123；建库脚本复跑库：MilkTeaShop_week10_replay_20261123。
 
@@ -12,3 +12,26 @@
 交叉复核修订：MilkTeaShop_week10_reviewfix_20261123 的 SQL 认证订单页面 147/147；真实角色权限矩阵通过拒绝 37 项、放行 20 项。
 week10_app_test.py --sql-roles：真实店长、库存员、应用写账号均通过；正常调整回滚，超长编号 400、未知原料 404、库存不足 409。
 v2_usage_test.py：独立断言两单的完整原料清单、全库存预占、原成交价；固定缺快照样例的支付与取消都被拒绝。
+
+---- 2026-12-08 干净 v2.1 验收库重跑（原始输出，供复算） ----
+库：MilkTeaShop_week10_acceptance_20261208（schema 2.1）
+命令：DB_NAME=MilkTeaShop_week10_acceptance_20261208 python scripts/week10_app_test.py
+
+[2026-12-08 18:51:55,004] INFO in __init__: 应用启动 db=MilkTeaShop_week10_acceptance_20261208 auth=trusted user_store=config
+[2026-12-08 18:51:55,113] INFO in errors: rid=801047dbff4d role=customer POST /login -> 302
+[2026-12-08 18:51:55,114] WARNING in errors: rid=a3fc7334de93 code=E2003 status=403 path=/api/reports/sales detail=role=customer lacks report.sales.read
+[2026-12-08 18:51:55,115] INFO in errors: rid=a3fc7334de93 role=customer GET /api/reports/sales -> 403
+[2026-12-08 18:51:55,116] INFO in errors: rid=11023ecae0d8 role=anonymous POST /logout -> 302
+[2026-12-08 18:51:55,227] INFO in errors: rid=17b768ff0b69 role=manager POST /login -> 302
+[2026-12-08 18:51:55,314] INFO in errors: rid=49233c3b580b role=manager GET /api/reports/sales -> 200
+[2026-12-08 18:51:55,315] WARNING in errors: rid=fb508174416c code=E1001 status=400 path=/api/reports/sales detail=-
+[2026-12-08 18:51:55,315] INFO in errors: rid=fb508174416c role=manager GET /api/reports/sales -> 400
+[2026-12-08 18:51:55,317] INFO in errors: rid=98e03f020415 role=anonymous POST /logout -> 302
+[2026-12-08 18:51:55,422] INFO in errors: rid=e09ecc5fab4d role=stock POST /login -> 302
+[2026-12-08 18:51:55,472] INFO in errors: rid=f91b09c108b3 role=stock POST /inventory/adjust -> 302
+[2026-12-08 18:51:55,479] WARNING in errors: rid=dedecbcafbfa code=E2003 status=403 path=/api/reports/sales detail=role=stock lacks report.sales.read
+[2026-12-08 18:51:55,479] INFO in errors: rid=dedecbcafbfa role=stock GET /api/reports/sales -> 403
+[2026-12-08 18:51:55,480] INFO in errors: rid=755f294652cc role=anonymous POST /logout -> 302
+[2026-12-08 18:51:55,620] INFO in errors: rid=cc896737e44d role=customer POST /login -> 302
+[2026-12-08 18:51:55,851] INFO in errors: rid=f5ac28238b3b role=customer POST /orders/ -> 302
+PASS: sales reporting and permissions, stock adjustment, coupon calculation and locking

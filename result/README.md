@@ -22,7 +22,7 @@
 | ③ | `第7周-③DAO角色自检-20261021.txt` | `python scripts/dao_roles_test.py` | 7 条路径 7/7（2026-11-11 复跑仍 7/7） |
 | ④ | `第7周-④订单业务层自检-20261111.txt`（当前口径） | `python scripts/order_service_test.py` | 29/29（顾客不得用现金支付后重跑） |
 | ⑤ | `第7周-⑤订单页面自检-20261111.txt` + `…-20261111-sql认证.txt`（当前口径） | `python scripts/order_pages_test.py [--sql-auth] --write` | **147/147 × 2**（顾客现金拦截 3 + 同款多行 7 + 订单数基线 1 + 失败原因可读 2 + 无操作说明 3 + 顾客菜单合并 6） |
-| ⑥ | `第7周-⑥权限矩阵自检-20261208.txt`（**当前口径**，trusted） | `python scripts/permission_matrix_test.py --write` | 静态 4 + 行为 **72**（拒 48 / 放 24，5 角色 × 15 权限点；v2.5 新增 `recharge`、`coupon.read_own`、`report.sales.read`、`coupon.write` 接线后重跑） |
+| ⑥ | `第7周-⑥权限矩阵自检-20261208.txt` + `…-20261208-sql认证.txt`（**当前口径**） | `python scripts/permission_matrix_test.py --write [--sql-auth]` | 静态 4 + 行为 **72**（拒 48 / 放 24，5 角色 × 15 权限点；trusted 与 sql 各一遍，v2.5 新增 `recharge`、`coupon.read_own`、`report.sales.read`、`coupon.write` 接线后重跑） |
 | ⑥ | `第7周-⑥权限矩阵自检-20261111.txt` + `…-20261111-sql认证.txt`（历史，11 权限点版） | 同上 | 静态 4 + 行为 **52**（拒 33 / 放 19，新增 `inventory.logs.read`）；sql 轮曾抓到“最近流水”区块越权，已修 |
 | ⑦ | `第8周-⑦集成测试-20261111.txt`（**当前口径**，trusted） | `python scripts/integration_test.py --write --concurrency --real-server --repro` | **132 项 / PASS 128 / FAIL 0 / SKIP 4 / REF 0**（全量重跑，含 REPRO-01 真重建；新增 INV-19/20 报损用例） |
 | ⑦ | `第8周-⑦集成测试-20261104.txt`（历史） | 同上（11-04 末带 `--repro`） | 130 项 / PASS 126 / FAIL 0 / SKIP 4 |
@@ -66,7 +66,7 @@
 | 第10周 ⑥ | `第10周-⑥应用回归.txt` | `python scripts/week10_app_test.py` | 应用专项通过 |
 | 第11周 ① | `第11周-①基线核对.txt` | `python scripts/week11_baseline_check.py --write`（`DB_NAME=MilkTeaShop_week11_pre`） | v2.2 指纹 **256**、19 表、触发器 0、审计表不存在 |
 | 第11周 ⑤ | `第11周-⑤触发器测试.txt` | `sqlcmd … -i scripts/week11_trigger_test.sql` | **18 组主用例 PASS**（审计 8 + 完成 10；另有 7b/9b/10b 受限账户与 no-op 子用例） |
-| 第11周 ⑥ | `第11周-⑥窗口查询验证.txt` | `sqlcmd … -i scripts/week11_window_test.sql` | **5 组 PASS**（排名/累计/移动平均/边界/口径） |
+| 第11周 ⑥ | `第11周-⑥窗口查询验证.txt`（12-08 重跑，含库名/时间/命令头） | `sqlcmd … -i scripts/week11_window_test.sql` | **6 组 PASS**（排名/并列跳号/累计/移动平均/边界/口径；并列跳号用 4 商品区分 RANK=4 与 DENSE=3） |
 | 第11周 ⑦ | `第11周-⑦应用回归.txt` | `python scripts/week11_app_test.py --write` | 下单→支付→制作→完成、审计、库存调整、统计口径全 PASS |
 | 第11周 ⑦ | `第11周-⑦订单页面回归.txt` | `python scripts/order_pages_test.py`（v2.3 验收库） | **147/147**，触发器启用后原页面链路无回归 |
 
