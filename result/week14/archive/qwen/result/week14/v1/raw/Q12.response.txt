@@ -1,0 +1,40 @@
+WITH effective_orders AS (
+    SELECT 
+        o.channel,
+        o.order_id,
+        o.total_amount,
+        o.item_subtotal,
+        o.coupon_discount,
+        o.order_status,
+        o.created_at,
+        i.product_id,
+        i.size,
+        i.unit_price,
+        i.qty
+    FROM shop_order o
+    JOIN order_item i ON o.order_id = i.order_id
+    WHERE o.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+        AND o.created_at >= '2026-09-16'
+        AND o.created_at < '2026-09-17'
+)
+SELECT 
+    channel,
+    COUNT(*) AS order_count,
+    SUM(total_amount) AS total_revenue,
+    SUM(i.qty) AS total_cups,
+    SUM(CASE WHEN i.product_id = (SELECT product_id FROM item_product WHERE name = '珍珠奶茶') THEN i.qty ELSE 0 END) AS pearl_milk_cups
+FROM effective_orders
+GROUP BY channel
+ORDER BY channel;
+```
+
+### 表说明：
+- `effective_orders` CTE：筛选出2026年9月16日有效订单（状态为 `PAID`、`MAKING`、`COMPLETED`），并根据 `created_at` 取自然日。
+- `shop_order` 表：包含订单信息，用于筛选有效订单。
+- `order_item` 表：包含订单明细，用于统计销量。
+- `item_product` 表：用于判断是否为珍珠奶茶（`name = '珍珠奶茶'`）。
+
+### 关键条件：
+- `created_at >= '2026-09-16'`：限定日期为2026年9月16日。
+- `order_status IN ('PAID', 'MAKING', 'COMPLETED')`：限定有效订单状态。
+- `channel`：按渠道分组，按升序排列。

@@ -1,0 +1,55 @@
+SELECT 
+    i.material_id AS material_id,
+    p.name AS name,
+    i.stock_qty AS stock_qty,
+    (safety_stock - i.stock_qty) AS gap
+FROM 
+    item_material i
+    LEFT JOIN 
+    product p ON i.material_id = p.material_id
+    LEFT JOIN 
+    order_item o ON i.material_id = o.material_id
+    LEFT JOIN 
+    order_head h ON o.order_id = h.order_id
+    LEFT JOIN 
+    (
+        SELECT 
+            material_id,
+            AVG(stock_qty) AS safety_stock
+        FROM 
+            item_material
+        WHERE 
+            material_kind = 'INGREDIENT'
+        GROUP BY 
+            material_id
+    ) s ON i.material_id = s.material_id
+WHERE 
+    s.safety_stock < i.stock_qty
+ORDER BY 
+    i.material_id;
+```
+
+**表说明：**
+
+- `item_material`：存储原料信息，包含 `material_id`（主键）、`name`、`unit`、`material_kind`、`stock_qty`、`reserved_qty`、`safety_stock`。
+- `order_item`：存储订单明细，包含 `order_id`、`product_id`、`material_id`、`qty`。
+- `order_head`：存储订单头信息，包含 `order_id`、`order_date`、`status`、`channel`。
+- `product`：存储产品信息，包含 `material_id`（与 `item_material` 关联）。
+
+**连接键：**
+
+- `item_material` 与 `order_item` 通过 `material_id` 连接。
+- `order_item` 与 `order_head` 通过 `order_id` 连接。
+- `item_material` 与子查询 `s` 通过 `material_id` 连接，用于获取安全线值。
+
+**关键条件：**
+
+- `s.safety_stock < i.stock_qty`：筛选可用量低于安全线的原料。
+- `ORDER BY i.material_id`：按原料编号排序。
+
+**输出字段：**
+
+- `material_id`：原料编号。
+- `name`：原料名称。
+- `stock_qty`：实存量。
+- `gap`：缺口（安全线 - 实存量）。

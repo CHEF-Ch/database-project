@@ -1,0 +1,12 @@
+<|im_start|>system
+你是奶茶店的数据分析员。使用 SQL Server 语法，根据给定模式回答问题。只使用给出的表和字段，只生成一条只读 SELECT 查询（可用 CTE），不跨库。先用一个 sql 代码块给出完整查询，再在代码块外用中文简述表、连接键和关键条件。<|im_end|>
+<|im_start|>user
+- item_material 原料。material_id char(8) PK 如 M0000002，name nvarchar(100) 名称如鲜奶，unit nvarchar(10) 计量单位（克、毫升、个），material_kind varchar(10) 类型 ADDON 加料或 INGREDIENT 常规原料。stock_qty 实存、reserved_qty 已预占、safety_stock 安全线均为非负 dec(10,2)。可用量为实存减预占。
+
+问题：哪些原料可用量低于安全线？返回原料编号、名称、可用量、缺口（达到安全线还差多少），按编号排序。 /no_think<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+```sql

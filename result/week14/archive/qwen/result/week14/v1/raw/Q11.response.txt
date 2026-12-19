@@ -1,0 +1,62 @@
+WITH order_item_addon_cte AS (
+    SELECT 
+        order_id,
+        item_line,
+        material_id,
+        qty AS addon_qty,
+        SUM(qty) AS total_addon_qty
+    FROM order_item_addon
+    GROUP BY order_id, item_line, material_id
+),
+order_item_cte AS (
+    SELECT 
+        order_id,
+        item_line,
+        product_id,
+        qty AS item_qty
+    FROM order_item
+),
+order_cte AS (
+    SELECT 
+        order_id,
+        channel,
+        created_at,
+        order_status,
+        SUM(CASE WHEN order_status IN ('PAID', 'MAKING', 'COMPLETED') THEN item_qty ELSE 0 END) AS total_sales,
+        SUM(CASE WHEN order_status IN ('PAID', 'MAKING', 'COMPLETED') THEN qty ELSE 0 END) AS total_item_qty
+    FROM order_item
+    GROUP BY order_id, channel, created_at, order_status
+),
+final_cte AS (
+    SELECT 
+        o.order_id,
+        o.channel,
+        o.created_at,
+        o.order_status,
+        oi.item_qty,
+        oi.product_id,
+        oi.qty,
+        oia.material_id,
+        oia.addon_qty
+    FROM order_cte o
+    JOIN order_item_addon_cte oia ON o.order_id = oia.order_id AND o.item_line = oia.item_line
+    JOIN order_item oi ON o.order_id = oi.order_id AND oi.item_line = o.item_line
+)
+SELECT 
+    item_material.material_id,
+    SUM(CASE WHEN item_material.material_id IN (SELECT material_id FROM order_item_addon_cte) THEN oi.qty ELSE 0 END) AS base_usage,
+    SUM(CASE WHEN item_material.material_id IN (SELECT material_id FROM order_item_addon_cte) THEN oia.addon_qty ELSE 0 END) AS extra_addon,
+    item_material.material_id
+FROM item_material
+LEFT JOIN final_cte ON item_material.material_id = final_cte.material_id
+ORDER BY item_material.material_id ASC;
+```
+
+### 表说明：
+- `item_material`：存储原料信息，包括 `material_id`、`name`、`unit`、`material_kind`。
+- `final_cte`：通过连接 `order_cte` 和 `order_item_addon_cte`，获取有效订单的 `item_qty` 和 `addon_qty`。
+- `item_material`：通过 `material_id` 与 `final_cte` 连接，获取各原料的 `base_usage` 和 `extra_addon`。
+
+### 关键条件：
+- `order_status` 为 `PAID`、`MAKING`、`COMPLETED`，表示有效订单。
+- `item_material.material_id` 与 `final_cte.material_id` 连接，统计各原料的使用量

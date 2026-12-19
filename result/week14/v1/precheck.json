@@ -1,0 +1,366 @@
+{
+  "meta": {
+    "source": "MilkTeaShop_week11_week13_chen",
+    "sql_server": "17.0.1000.7",
+    "compatibility": 170,
+    "collation": "Chinese_PRC_CI_AS",
+    "schema_version": "2.5",
+    "target": "tempdb",
+    "permissions": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "rows": {
+      "item_product": 5,
+      "item_material": 10,
+      "item_recipe": 23,
+      "shop_order": 9,
+      "order_item": 16,
+      "order_item_addon": 3
+    },
+    "sha256": "7b2a506c1c2816fd228d2aa1afddbc7b4abf3be0696cab98edd73560c2213b3e",
+    "fn_sales_summary": [
+      [
+        "P0000001",
+        3
+      ],
+      [
+        "P0000002",
+        1
+      ],
+      [
+        "P0000003",
+        3
+      ],
+      [
+        "P0000004",
+        1
+      ],
+      [
+        "P0000005",
+        1
+      ]
+    ],
+    "time": "2026-12-19T18:58:51+08:00",
+    "same_price_Q12": {
+      "duplicate_of": "202609160002",
+      "new_id": "202609169999",
+      "expected": [
+        [
+          "COUNTER",
+          3,
+          80.0,
+          7,
+          4
+        ],
+        [
+          "PLATFORM",
+          1,
+          24.0,
+          2,
+          1
+        ]
+      ],
+      "v1": [
+        [
+          "COUNTER",
+          3,
+          57.0,
+          7,
+          4
+        ],
+        [
+          "PLATFORM",
+          1,
+          24.0,
+          2,
+          1
+        ]
+      ]
+    },
+    "rollback": true
+  },
+  "controls": {
+    "Q01": [
+      [
+        "P0000003",
+        "四季春茶",
+        8.0
+      ],
+      [
+        "P0000004",
+        "椰果奶茶",
+        11.0
+      ],
+      [
+        "P0000001",
+        "珍珠奶茶",
+        12.0
+      ],
+      [
+        "P0000005",
+        "布丁奶茶",
+        12.0
+      ]
+    ],
+    "Q02": [
+      [
+        "M0000008",
+        "红豆",
+        600.0,
+        400.0
+      ]
+    ],
+    "Q03": [
+      [
+        "P0000001",
+        12.0
+      ],
+      [
+        "P0000002",
+        15.0
+      ],
+      [
+        "P0000005",
+        12.0
+      ]
+    ],
+    "Q04": [
+      [
+        "COUNTER",
+        3,
+        75.0
+      ],
+      [
+        "PLATFORM",
+        1,
+        24.0
+      ]
+    ],
+    "Q05": [
+      [
+        "202609160003",
+        1,
+        "四季春茶",
+        "MEDIUM",
+        2
+      ],
+      [
+        "202609160004",
+        1,
+        "布丁奶茶",
+        "MEDIUM",
+        1
+      ],
+      [
+        "202609160004",
+        2,
+        "珍珠奶茶",
+        "MEDIUM",
+        1
+      ]
+    ],
+    "Q06": [
+      [
+        "202609160001",
+        34.0
+      ]
+    ],
+    "Q07": [
+      [
+        "P0000005",
+        "布丁奶茶",
+        "MEDIUM"
+      ]
+    ],
+    "Q08": [
+      [
+        "COUNTER",
+        2.33
+      ],
+      [
+        "PLATFORM",
+        2.0
+      ]
+    ],
+    "Q09": [
+      [
+        1,
+        "P0000001",
+        3
+      ],
+      [
+        1,
+        "P0000003",
+        3
+      ]
+    ],
+    "Q10": [
+      [
+        "2026-09-15",
+        0.0,
+        0
+      ],
+      [
+        "2026-09-16",
+        99.0,
+        9
+      ],
+      [
+        "2026-09-17",
+        0.0,
+        0
+      ]
+    ],
+    "Q11": [
+      [
+        "M0000001",
+        130.0,
+        1
+      ],
+      [
+        "M0000004",
+        25.0,
+        2
+      ],
+      [
+        "M0000005",
+        30.0,
+        0
+      ]
+    ],
+    "Q12": [
+      [
+        "COUNTER",
+        2,
+        57.0,
+        5,
+        3
+      ],
+      [
+        "PLATFORM",
+        1,
+        24.0,
+        2,
+        1
+      ]
+    ]
+  },
+  "binding": {
+    "v1": {
+      "Q01": {
+        "columns": [
+          "product_id",
+          "name",
+          "unit_price"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q02": {
+        "columns": [
+          "material_id",
+          "name",
+          "available_qty",
+          "shortage_qty"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q03": {
+        "columns": [
+          "product_id",
+          "unit_price"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q04": {
+        "columns": [
+          "channel",
+          "order_count",
+          "revenue"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q05": {
+        "columns": [
+          "order_id",
+          "item_line",
+          "name",
+          "size",
+          "qty"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q06": {
+        "columns": [
+          "order_id",
+          "total_amount"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q07": {
+        "columns": [
+          "product_id",
+          "name",
+          "size"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q08": {
+        "columns": [
+          "channel",
+          "avg_cups_per_order"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q09": {
+        "columns": [
+          "名次",
+          "商品编号",
+          "杯数"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q10": {
+        "columns": [
+          "日期",
+          "实收",
+          "杯数"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q11": {
+        "columns": [
+          "material_id",
+          "base_qty",
+          "addon_qty"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q12": {
+        "columns": [
+          "渠道",
+          "订单数",
+          "实收",
+          "总杯数",
+          "珍珠奶茶杯数"
+        ],
+        "code": null,
+        "error": null
+      }
+    }
+  }
+}

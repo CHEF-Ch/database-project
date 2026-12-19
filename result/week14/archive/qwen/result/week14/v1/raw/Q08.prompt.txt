@@ -1,0 +1,14 @@
+<|im_start|>system
+你是奶茶店的数据分析员。使用 SQL Server 语法，根据给定模式回答问题。只使用给出的表和字段，只生成一条只读 SELECT 查询（可用 CTE），不跨库。先用一个 sql 代码块给出完整查询，再在代码块外用中文简述表、连接键和关键条件。<|im_end|>
+<|im_start|>user
+- shop_order 订单。order_id char(12) PK 如 202609160001，channel varchar(10) 柜台 COUNTER / 平台 PLATFORM，created_at datetime2(0) 下单时间，order_status varchar(20) 状态 PENDING 待支付、PAID 已支付、MAKING 制作中、COMPLETED 已完成、CANCELLED 已取消、REFUNDED 已退款。item_subtotal 商品小计含加料，coupon_discount 券优惠，total_amount 优惠后整单金额，三者均为非负 dec(10,2)。
+- order_item 饮品明细。PK (order_id,item_line)，order_id char(12) FK → shop_order.order_id，item_line smallint 单内行号从 1 开始，product_id char(8) FK → item_product.product_id，qty int 购买杯数（正数），unit_price dec(10,2) 下单时每杯基础单价，不含额外加料。
+除非题目另有说明，按下单时间取自然日，有效订单包括 PAID、MAKING、COMPLETED。销量按有效明细杯数统计，实收按有效整单金额统计。
+
+问题：2026年9月16日分渠道统计有效订单的平均每单杯数（保留两位小数），返回渠道、平均每单杯数，按渠道升序。 /no_think<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+```sql

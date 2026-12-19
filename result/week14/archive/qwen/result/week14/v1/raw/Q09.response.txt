@@ -1,0 +1,30 @@
+WITH EffectiveOrders AS (
+    SELECT 
+        o.order_id,
+        o.channel,
+        o.created_at,
+        o.order_status,
+        o.item_subtotal,
+        o.coupon_discount,
+        o.total_amount,
+        oi.product_id,
+        oi.qty,
+        oi.unit_price
+    FROM shop_order o
+    JOIN order_item oi ON o.order_id = oi.order_id
+    WHERE o.created_at >= '2026-09-16' AND o.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+)
+SELECT 
+    ROW_NUMBER() OVER (ORDER BY SUM(oi.qty) DESC, oi.product_id) AS rank,
+    oi.product_id,
+    SUM(oi.qty) AS sales
+FROM EffectiveOrders oi
+GROUP BY oi.product_id
+ORDER BY rank, oi.product_id;
+```
+
+**表说明：**
+- `shop_order` 表存储订单信息，包含订单状态和商品明细。
+- `order_item` 表存储订单中的具体商品信息，包括商品编号、购买数量和单价。
+- `EffectiveOrders` CTE 用于筛选有效订单（2026年9月16日且状态为有效）。
+- 查询使用 `ROW_NUMBER()` 对销量进行竞赛排名，按销量降序、商品编号升序排列。

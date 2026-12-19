@@ -1,0 +1,21 @@
+<|im_start|>system
+你是奶茶店的数据分析员。使用 SQL Server 语法，根据给定模式回答问题。只使用给出的表和字段，只生成一条只读 SELECT 查询（可用 CTE），不跨库。先用一个 sql 代码块给出完整查询，再在代码块外用中文简述表、连接键和关键条件。<|im_end|>
+<|im_start|>user
+- item_product 商品。product_id char(8) PK 如 P0000001，name nvarchar(100) 品名如珍珠奶茶，size varchar(10) 规格 SMALL/MEDIUM/LARGE，unit_price dec(10,2) 现价正数，sale_status varchar(10) 在售 ON_SALE 或下架 OFF_SHELF。同名可以有不同规格。
+
+问题：哪些在售商品单价高于全部在售商品平均单价？返回商品编号、单价，按编号升序。
+
+生成前按下列通用规则检查，只输出最终查询和解释：
+1. 逐个落实所有限定词，包括中杯 size='MEDIUM'、在售 sale_status='ON_SALE'、渠道、状态和时段。只输出题目指定的列，列顺序不变。逐字使用给定的字段名，例如安全线是 safety_stock。
+2. 简单筛选直接 SELECT ... FROM ... WHERE ... ORDER BY ...，避免多余的 WITH。与全体均值比较用不带 GROUP BY 的标量子查询 (SELECT AVG(列) FROM 表 WHERE ...)，内外均保留范围。
+3. 时间戳用 >= 起始时刻 AND < 结束时刻，整天的结束时刻为次日零点，不能直接等于日期。有效订单必须筛选三种有效状态。
+4. 只用外键连接，订单头 o JOIN order_item i ON o.order_id=i.order_id，商品 p 用 i.product_id=p.product_id。未售出使用相关 NOT EXISTS。不要引用未引入的表或 CTE 内部的别名。
+5. 订单金额只按订单统计一次。杯数来自明细 SUM(i.qty)，先按订单号汇总再做渠道 AVG，转 decimal 防止整数截断。含某品名的整单用条件聚合保留其他明细。配方耗用与额外加料分别汇总再左连，补零使用 COALESCE。
+6. GROUP BY 包含全部非聚合输出列。竞赛排名使用 RANK() OVER (ORDER BY 销量 DESC)，外层筛名次，日期补零用完整日期表左连接。
+再次检查题目：哪些在售商品单价高于全部在售商品平均单价？返回商品编号、单价，按编号升序。 /no_think<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+```sql

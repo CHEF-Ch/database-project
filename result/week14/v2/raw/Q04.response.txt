@@ -1,0 +1,17 @@
+```sql
+WITH valid_orders AS (
+    SELECT order_id, channel, total_amount
+    FROM shop_order
+    WHERE order_status IN ('PAID', 'MAKING', 'COMPLETED')
+      AND created_at >= '2026-09-16'
+      AND created_at < '2026-09-17'
+)
+SELECT channel,
+       COUNT(*) AS order_count,
+       SUM(total_amount) AS revenue
+FROM valid_orders
+GROUP BY channel
+ORDER BY channel ASC;
+```
+
+说明：查询以 `shop_order` 为唯一数据源，按 `order_id` 主键保证每单一行；通过 `order_status` 限定有效订单（PAID、MAKING、COMPLETED），通过 `created_at` 限定 2026-09-16 自然日（左闭右开区间），再按 `channel` 分组统计订单数与 `total_amount` 实收合计，并按渠道升序返回。

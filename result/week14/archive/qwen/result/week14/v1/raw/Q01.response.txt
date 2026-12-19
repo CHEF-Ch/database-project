@@ -1,0 +1,23 @@
+WITH item_cte AS (
+    SELECT 
+        product_id AS item_number,
+        name AS item_name,
+        size,
+        unit_price
+    FROM item_product
+    WHERE sale_status = 'ON_SALE'
+        AND unit_price <= 12.00
+)
+SELECT 
+    item_number,
+    item_name,
+    unit_price
+FROM item_cte
+ORDER BY unit_price ASC, item_number ASC;
+```
+
+**表说明：**
+- `item_product` 表存储商品信息，包含商品编号、品名、规格、现价和是否在售。
+- `sale_status` 为 'ON_SALE' 时表示在售，`unit_price` 为现价。
+- 查询条件：`sale_status = 'ON_SALE'` 且 `unit_price <= 12.00`。
+- 结果按现价升序、商品编号升序排列。

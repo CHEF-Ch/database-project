@@ -1,0 +1,33 @@
+```sql
+WITH valid_orders AS (
+    SELECT o.order_id, o.channel, o.total_amount
+    FROM shop_order o
+    WHERE o.created_at >= '2026-09-16'
+      AND o.created_at < '2026-09-17'
+      AND o.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+),
+orders_with_pearl AS (
+    SELECT DISTINCT oi.order_id
+    FROM order_item oi
+    JOIN item_product p ON p.product_id = oi.product_id
+    WHERE p.name = N'珍珠奶茶'
+),
+target_orders AS (
+    SELECT vo.order_id, vo.channel, vo.total_amount
+    FROM valid_orders vo
+    JOIN orders_with_pearl op ON op.order_id = vo.order_id
+)
+SELECT
+    t.channel AS 渠道,
+    COUNT(DISTINCT t.order_id) AS 订单数,
+    SUM(DISTINCT t.total_amount) AS 实收,
+    SUM(oi.qty) AS 总杯数,
+    SUM(CASE WHEN p.name = N'珍珠奶茶' THEN oi.qty ELSE 0 END) AS 珍珠奶茶杯数
+FROM target_orders t
+JOIN order_item oi ON oi.order_id = t.order_id
+JOIN item_product p ON p.product_id = oi.product_id
+GROUP BY t.channel
+ORDER BY t.channel ASC;
+```
+
+说明：`shop_order` 按下单时间限定在 2026-09-16 且状态为 PAID/MAKING/COMPLETED 得到有效订单；`order_item` 通过 `order_id` 关联，`item_product` 通过 `product_id` 关联以识别品名。先用 `orders_with_pearl` 找出包含任意规格“珍珠奶茶”的订单，再将这些订单的全部明细汇总，因此总杯数包含其他品名，珍珠奶茶杯数仅统计品名为“珍珠奶茶”的明细。实收按整单 `total_amount` 汇总，并按渠道升序返回。

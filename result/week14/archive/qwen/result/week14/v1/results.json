@@ -1,0 +1,375 @@
+[
+  {
+    "id": "Q01",
+    "question": "在售且现价不超过12元的中杯有哪些？返回商品编号、品名、现价，按现价升序再按编号升序。",
+    "sql": "WITH item_cte AS (\n    SELECT \n        product_id AS item_number,\n        name AS item_name,\n        size,\n        unit_price\n    FROM item_product\n    WHERE sale_status = 'ON_SALE'\n        AND unit_price <= 12.00\n)\nSELECT \n    item_number,\n    item_name,\n    unit_price\nFROM item_cte\nORDER BY unit_price ASC, item_number ASC;",
+    "columns": [
+      "item_number",
+      "item_name",
+      "unit_price"
+    ],
+    "rows": [
+      [
+        "P0000003",
+        "四季春茶",
+        8.0
+      ],
+      [
+        "P0000004",
+        "椰果奶茶",
+        11.0
+      ],
+      [
+        "P0000001",
+        "珍珠奶茶",
+        12.0
+      ],
+      [
+        "P0000005",
+        "布丁奶茶",
+        12.0
+      ]
+    ],
+    "expected": [
+      [
+        "P0000003",
+        "四季春茶",
+        8
+      ],
+      [
+        "P0000004",
+        "椰果奶茶",
+        11
+      ],
+      [
+        "P0000001",
+        "珍珠奶茶",
+        12
+      ],
+      [
+        "P0000005",
+        "布丁奶茶",
+        12
+      ]
+    ],
+    "error": "",
+    "match": true,
+    "correct": false,
+    "note": "漏筛 size='MEDIUM'。高价大杯被价格条件碰巧排除，样本一致仍判错。"
+  },
+  {
+    "id": "Q02",
+    "question": "哪些原料可用量低于安全线？返回原料编号、名称、可用量、缺口（达到安全线还差多少），按编号排序。",
+    "sql": "WITH MaterialCTE AS (\n    SELECT \n        material_id,\n        name,\n        unit,\n        material_kind,\n        stock_qty,\n        reserved_qty\n    FROM item_material\n)\nSELECT \n    material_id,\n    name,\n    stock_qty,\n    reserved_qty,\n    stock_qty - reserved_qty AS available_qty,\n    (SAFE_STOCK - (stock_qty - reserved_qty)) AS gap\nFROM MaterialCTE\nWHERE (stock_qty - reserved_qty) < SAFE_STOCK\nORDER BY material_id;",
+    "columns": [],
+    "rows": [],
+    "expected": [
+      [
+        "M0000008",
+        "红豆",
+        600,
+        400
+      ]
+    ],
+    "error": "列名 'SAFE_STOCK' 无效。 (207)",
+    "match": false,
+    "correct": false,
+    "note": "误写 SAFE_STOCK，CTE 也未投影 safety_stock，还多输出实存和预占。"
+  },
+  {
+    "id": "Q03",
+    "question": "哪些在售商品单价高于全部在售商品平均单价？返回商品编号、单价，按编号升序。",
+    "sql": "WITH AvgPriceCTE AS (\n    SELECT \n        product_id, \n        AVG(unit_price) AS avg_unit_price\n    FROM item_product\n    WHERE sale_status = 'ON_SALE'\n    GROUP BY product_id\n)\nSELECT \n    ip.product_id, \n    ip.unit_price\nFROM item_product ip\nJOIN AvgPriceCTE avg_cte ON ip.product_id = avg_cte.product_id\nWHERE ip.unit_price > (SELECT avg_unit_price FROM AvgPriceCTE)\nORDER BY ip.product_id ASC;",
+    "columns": [],
+    "rows": [],
+    "expected": [
+      [
+        "P0000001",
+        12
+      ],
+      [
+        "P0000002",
+        15
+      ],
+      [
+        "P0000005",
+        12
+      ]
+    ],
+    "error": "子查询返回的值不止一个。当子查询跟随在 =、!=、<、<=、>、>= 之后，或子查询用作表达式时，这种情况是不允许的。 (512)",
+    "match": false,
+    "correct": false,
+    "note": "按商品编号分组求均价导致标量子查询多行，应求全体在售商品的单一均价。"
+  },
+  {
+    "id": "Q04",
+    "question": "2026年9月16日各渠道分别有多少有效订单、实收多少元？返回渠道、订单数、实收，按渠道升序。",
+    "sql": "WITH effective_orders AS (\n    SELECT \n        channel,\n        COUNT(*) AS order_count,\n        SUM(total_amount) AS total_revenue\n    FROM shop_order\n    WHERE created_at >= '2026-09-16' AND created_at < '2026-09-17'\n    AND order_status IN ('PAID', 'MAKING', 'COMPLETED')\n    GROUP BY channel\n)\nSELECT \n    channel,\n    order_count,\n    total_revenue\nFROM effective_orders\nORDER BY channel ASC;",
+    "columns": [
+      "channel",
+      "order_count",
+      "total_revenue"
+    ],
+    "rows": [
+      [
+        "COUNTER",
+        3,
+        75.0
+      ],
+      [
+        "PLATFORM",
+        1,
+        24.0
+      ]
+    ],
+    "expected": [
+      [
+        "COUNTER",
+        3,
+        75
+      ],
+      [
+        "PLATFORM",
+        1,
+        24
+      ]
+    ],
+    "error": "",
+    "match": true,
+    "correct": true,
+    "note": "订单头按渠道分组，状态、日期半开区间和整单金额正确。"
+  },
+  {
+    "id": "Q05",
+    "question": "2026年9月16日中午12点起至14点前的有效订单买了哪些商品？返回订单号、行号、品名、规格、杯数，按单号及行号升序。",
+    "sql": "WITH EffectiveOrders AS (\n    SELECT \n        o.order_id,\n        o.channel,\n        o.created_at,\n        o.order_status,\n        oi.item_line,\n        ip.product_id,\n        ip.name AS item_name,\n        ip.size AS size,\n        oi.qty AS cup_count\n    FROM shop_order o\n    JOIN order_item oi ON o.order_id = oi.order_id\n    JOIN item_product ip ON oi.product_id = ip.product_id\n    WHERE o.created_at >= '2026-09-16' AND o.created_at < '2026-09-17'  -- 2026年9月16日中午12点起至14点前\n      AND o.order_status IN ('PAID', 'MAKING', 'COMPLETED')\n    AND oi.item_line > 0\n)\nSELECT \n    order_id,\n    item_line,\n    product_id,\n    name,\n    size,\n    cup_count\nFROM EffectiveOrders\nORDER BY order_id, item_line;",
+    "columns": [],
+    "rows": [],
+    "expected": [
+      [
+        "202609160003",
+        1,
+        "四季春茶",
+        "MEDIUM",
+        2
+      ],
+      [
+        "202609160004",
+        1,
+        "布丁奶茶",
+        "MEDIUM",
+        1
+      ],
+      [
+        "202609160004",
+        2,
+        "珍珠奶茶",
+        "MEDIUM",
+        1
+      ]
+    ],
+    "error": "列名 'name' 无效。 (207)",
+    "match": false,
+    "correct": false,
+    "note": "CTE 将 name 改名后外层仍引用 name，多选商品编号，实际日期筛了全天。"
+  },
+  {
+    "id": "Q06",
+    "question": "2026年9月16日当天所有有效订单中，单笔实收严格高于当天有效订单平均实收的订单有哪些？返回订单号、实收，按单号升序。",
+    "sql": "WITH EffectiveOrders AS (\n    SELECT \n        order_id,\n        total_amount AS real_revenue,\n        created_at\n    FROM shop_order\n    WHERE created_at = '2026-09-16' AND \n          order_status IN ('PAID', 'MAKING', 'COMPLETED')\n)\nSELECT \n    order_id,\n    real_revenue\nFROM EffectiveOrders\nWHERE real_revenue > (\n    SELECT AVG(real_revenue) \n    FROM EffectiveOrders\n)\nORDER BY order_id ASC",
+    "columns": [
+      "order_id",
+      "real_revenue"
+    ],
+    "rows": [],
+    "expected": [
+      [
+        "202609160001",
+        34
+      ]
+    ],
+    "error": "",
+    "match": false,
+    "correct": false,
+    "note": "datetime2 等于日期只命中零点，漏掉当天全部有效单。"
+  },
+  {
+    "id": "Q07",
+    "question": "2026年9月16日上午（12点前）柜台未售出的在售商品有哪些？只算有效订单。返回商品编号、品名、规格，按编号升序。",
+    "sql": "WITH EffectiveOrders AS (\n    SELECT \n        o.order_id,\n        o.channel,\n        o.created_at,\n        o.order_status,\n        o.item_subtotal,\n        o.coupon_discount,\n        o.total_amount\n    FROM shop_order o\n    WHERE o.order_status IN ('PAID', 'MAKING', 'COMPLETED')\n        AND o.created_at < '2026-09-16T12:00:00'\n)\nSELECT \n    ip.product_id AS 商品编号,\n    ip.name AS 品名,\n    ip.size AS 规格\nFROM item_product ip\nJOIN EffectiveOrders eo ON ip.product_id = eo.order_id\nWHERE eo.order_id IN (\n    SELECT order_id FROM EffectiveOrders\n)\nORDER BY 商品编号 ASC",
+    "columns": [
+      "商品编号",
+      "品名",
+      "规格"
+    ],
+    "rows": [],
+    "expected": [
+      [
+        "P0000005",
+        "布丁奶茶",
+        "MEDIUM"
+      ]
+    ],
+    "error": "",
+    "match": false,
+    "correct": false,
+    "note": "商品编号误连订单号，缺明细、在售、渠道和当日下限，IN 不能表达未售出。"
+  },
+  {
+    "id": "Q08",
+    "question": "2026年9月16日分渠道统计有效订单的平均每单杯数（保留两位小数），返回渠道、平均每单杯数，按渠道升序。",
+    "sql": "WITH EffectiveOrders AS (\n    SELECT \n        shop_order.channel,\n        shop_order.order_id,\n        shop_order.order_status,\n        shop_order.total_amount\n    FROM shop_order\n    WHERE shop_order.created_at >= '2026-09-16' AND shop_order.created_at < '2026-09-17'\n      AND shop_order.order_status IN ('PAID', 'MAKING', 'COMPLETED')\n)\nSELECT \n    channel,\n    AVG(qty) AS avg_per_order\nFROM (\n    SELECT \n        channel,\n        SUM(qty) AS qty\n    FROM EffectiveOrders\n    GROUP BY channel\n) AS grouped_orders\nORDER BY channel;",
+    "columns": [],
+    "rows": [],
+    "expected": [
+      [
+        "COUNTER",
+        2.33
+      ],
+      [
+        "PLATFORM",
+        2
+      ]
+    ],
+    "error": "列名 'qty' 无效。 (207)",
+    "match": false,
+    "correct": false,
+    "note": "未连接明细就访问 qty，缺订单级聚合、外层分组和小数转换。"
+  },
+  {
+    "id": "Q09",
+    "question": "2026年9月16日按商品统计有效销量，列出销量排名前两名的商品，采用竞赛排名（并列跳号），保留并列。返回名次、商品编号、杯数，按名次和商品编号升序。",
+    "sql": "WITH EffectiveOrders AS (\n    SELECT \n        o.order_id,\n        o.channel,\n        o.created_at,\n        o.order_status,\n        o.item_subtotal,\n        o.coupon_discount,\n        o.total_amount,\n        oi.product_id,\n        oi.qty,\n        oi.unit_price\n    FROM shop_order o\n    JOIN order_item oi ON o.order_id = oi.order_id\n    WHERE o.created_at >= '2026-09-16' AND o.order_status IN ('PAID', 'MAKING', 'COMPLETED')\n)\nSELECT \n    ROW_NUMBER() OVER (ORDER BY SUM(oi.qty) DESC, oi.product_id) AS rank,\n    oi.product_id,\n    SUM(oi.qty) AS sales\nFROM EffectiveOrders oi\nGROUP BY oi.product_id\nORDER BY rank, oi.product_id;",
+    "columns": [
+      "rank",
+      "product_id",
+      "sales"
+    ],
+    "rows": [
+      [
+        1,
+        "P0000001",
+        5
+      ],
+      [
+        2,
+        "P0000003",
+        5
+      ],
+      [
+        3,
+        "P0000002",
+        1
+      ],
+      [
+        4,
+        "P0000004",
+        1
+      ],
+      [
+        5,
+        "P0000005",
+        1
+      ]
+    ],
+    "expected": [
+      [
+        1,
+        "P0000001",
+        3
+      ],
+      [
+        1,
+        "P0000003",
+        3
+      ]
+    ],
+    "error": "",
+    "match": false,
+    "correct": false,
+    "note": "ROW_NUMBER 拆散并列，缺日期上限和前两名过滤，跨入 2099 年测试单。"
+  },
+  {
+    "id": "Q10",
+    "question": "2026年9月15日至17日每天有效订单的实收和杯数分别是多少？没生意的日期也显示零。返回日期、实收、杯数，按日期升序。",
+    "sql": "WITH EffectiveOrders AS (\n    SELECT \n        created_at,\n        SUM(CASE WHEN order_status IN ('PAID', 'MAKING', 'COMPLETED') THEN qty ELSE 0 END) AS total_cup,\n        SUM(CASE WHEN order_status IN ('PAID', 'MAKING', 'COMPLETED') THEN total_amount ELSE 0 END) AS total_revenue\n    FROM shop_order\n    WHERE created_at BETWEEN '2026-09-15' AND '2026-09-17'\n    GROUP BY created_at\n)\nSELECT \n    created_at,\n    total_revenue,\n    total_cup\nFROM EffectiveOrders\nORDER BY created_at ASC;",
+    "columns": [],
+    "rows": [],
+    "expected": [
+      [
+        "2026-09-15",
+        0,
+        0
+      ],
+      [
+        "2026-09-16",
+        99,
+        9
+      ],
+      [
+        "2026-09-17",
+        0,
+        0
+      ]
+    ],
+    "error": "列名 'qty' 无效。 (207)",
+    "match": false,
+    "correct": false,
+    "note": "订单头没有 qty，按时刻聚合且缺日期骨架，末日日间也被排除。"
+  },
+  {
+    "id": "Q11",
+    "question": "按2026年9月16日有效订单的基础配方估算各加料类原料的耗用量，另列顾客额外点选的加料份数。所有加料类原料都列出，没有的记零。返回原料编号、基础用量、额外份数，按编号升序。",
+    "sql": "WITH order_item_addon_cte AS (\n    SELECT \n        order_id,\n        item_line,\n        material_id,\n        qty AS addon_qty,\n        SUM(qty) AS total_addon_qty\n    FROM order_item_addon\n    GROUP BY order_id, item_line, material_id\n),\norder_item_cte AS (\n    SELECT \n        order_id,\n        item_line,\n        product_id,\n        qty AS item_qty\n    FROM order_item\n),\norder_cte AS (\n    SELECT \n        order_id,\n        channel,\n        created_at,\n        order_status,\n        SUM(CASE WHEN order_status IN ('PAID', 'MAKING', 'COMPLETED') THEN item_qty ELSE 0 END) AS total_sales,\n        SUM(CASE WHEN order_status IN ('PAID', 'MAKING', 'COMPLETED') THEN qty ELSE 0 END) AS total_item_qty\n    FROM order_item\n    GROUP BY order_id, channel, created_at, order_status\n),\nfinal_cte AS (\n    SELECT \n        o.order_id,\n        o.channel,\n        o.created_at,\n        o.order_status,\n        oi.item_qty,\n        oi.product_id,\n        oi.qty,\n        oia.material_id,\n        oia.addon_qty\n    FROM order_cte o\n    JOIN order_item_addon_cte oia ON o.order_id = oia.order_id AND o.item_line = oia.item_line\n    JOIN order_item oi ON o.order_id = oi.order_id AND oi.item_line = o.item_line\n)\nSELECT \n    item_material.material_id,\n    SUM(CASE WHEN item_material.material_id IN (SELECT material_id FROM order_item_addon_cte) THEN oi.qty ELSE 0 END) AS base_usage,\n    SUM(CASE WHEN item_material.material_id IN (SELECT material_id FROM order_item_addon_cte) THEN oia.addon_qty ELSE 0 END) AS extra_addon,\n    item_material.material_id\nFROM item_material\nLEFT JOIN final_cte ON item_material.material_id = final_cte.material_id\nORDER BY item_material.material_id ASC;",
+    "columns": [],
+    "rows": [],
+    "expected": [
+      [
+        "M0000001",
+        130,
+        1
+      ],
+      [
+        "M0000004",
+        25,
+        2
+      ],
+      [
+        "M0000005",
+        30,
+        0
+      ]
+    ],
+    "error": "列名 'channel' 无效。 (207)",
+    "match": false,
+    "correct": false,
+    "note": "加料 CTE 有非分组列，明细误取订单字段，缺配方、日期与正确的分组连接。"
+  },
+  {
+    "id": "Q12",
+    "question": "2026年9月16日各渠道包含珍珠奶茶（任意规格）的有效订单中，分别有多少单、整单共实收多少、这些订单共卖出多少杯饮品（含其他品名）、其中珍珠奶茶有多少杯？返回渠道、订单数、实收、总杯数、珍珠奶茶杯数，按渠道升序。",
+    "sql": "WITH effective_orders AS (\n    SELECT \n        o.channel,\n        o.order_id,\n        o.total_amount,\n        o.item_subtotal,\n        o.coupon_discount,\n        o.order_status,\n        o.created_at,\n        i.product_id,\n        i.size,\n        i.unit_price,\n        i.qty\n    FROM shop_order o\n    JOIN order_item i ON o.order_id = i.order_id\n    WHERE o.order_status IN ('PAID', 'MAKING', 'COMPLETED')\n        AND o.created_at >= '2026-09-16'\n        AND o.created_at < '2026-09-17'\n)\nSELECT \n    channel,\n    COUNT(*) AS order_count,\n    SUM(total_amount) AS total_revenue,\n    SUM(i.qty) AS total_cups,\n    SUM(CASE WHEN i.product_id = (SELECT product_id FROM item_product WHERE name = '珍珠奶茶') THEN i.qty ELSE 0 END) AS pearl_milk_cups\nFROM effective_orders\nGROUP BY channel\nORDER BY channel;",
+    "columns": [],
+    "rows": [],
+    "expected": [
+      [
+        "COUNTER",
+        2,
+        57,
+        5,
+        3
+      ],
+      [
+        "PLATFORM",
+        1,
+        24,
+        2,
+        1
+      ]
+    ],
+    "error": "列名 'size' 无效。 (207)",
+    "match": false,
+    "correct": false,
+    "note": "外层别名 i 越界，品名子查询可返回两个规格，连接明细后会重复累加整单金额且未筛目标订单。"
+  }
+]

@@ -1,0 +1,12 @@
+```sql
+SELECT
+    material_id,
+    name,
+    stock_qty - reserved_qty AS available_qty,
+    safety_stock - (stock_qty - reserved_qty) AS shortage
+FROM item_material
+WHERE stock_qty - reserved_qty < safety_stock
+ORDER BY material_id;
+```
+
+查询 `item_material` 表，用 `stock_qty - reserved_qty` 计算可用量，筛选可用量低于 `safety_stock` 的原料，并计算缺口 `safety_stock - 可用量`，按 `material_id` 排序。

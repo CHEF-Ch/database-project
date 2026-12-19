@@ -44,3 +44,7 @@
 ## 第十五周
 
 [Chen 工作区记录](Chen的ai使用记录/README.md)包含合成数据与查询的任务要求、生成方案、修订及[实测证据](../../result/week15/quality.txt)。
+
+## 第十四周
+
+[Chen 工作区记录](Chen的ai使用记录/README.md)包含 DeepSeek 在线 API 的发送范围、调用配置、模板修订与两轮实测。[实验材料](../../result/week14/README.md) · [逐题对照](../../result/week14/comparison.md)

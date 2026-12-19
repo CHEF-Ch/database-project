@@ -1,0 +1,21 @@
+WITH AvgPriceCTE AS (
+    SELECT 
+        product_id, 
+        AVG(unit_price) AS avg_unit_price
+    FROM item_product
+    WHERE sale_status = 'ON_SALE'
+    GROUP BY product_id
+)
+SELECT 
+    ip.product_id, 
+    ip.unit_price
+FROM item_product ip
+JOIN AvgPriceCTE avg_cte ON ip.product_id = avg_cte.product_id
+WHERE ip.unit_price > (SELECT avg_unit_price FROM AvgPriceCTE)
+ORDER BY ip.product_id ASC;
+```
+
+**表说明：**
+- `item_product` 表存储商品信息，包含 `product_id`（商品编号）、`unit_price`（单价）、`sale_status`（在售状态）等字段。
+- `AvgPriceCTE` 是一个公用表表达式（CTE），用于计算所有在售商品的平均单价。
+- 主查询从 `item_product` 表中筛选出单价高于平均单价的商品，并按商品编号升序排列。

@@ -1,0 +1,13 @@
+```sql
+SELECT product_id, unit_price
+FROM item_product
+WHERE sale_status = 'ON_SALE'
+  AND unit_price > (
+      SELECT AVG(unit_price)
+      FROM item_product
+      WHERE sale_status = 'ON_SALE'
+  )
+ORDER BY product_id ASC;
+```
+
+说明：查询 `item_product` 表，筛选 `sale_status = 'ON_SALE'` 的在售商品，用子查询计算全部在售商品的平均单价，返回单价高于该平均值的商品编号和单价，按商品编号升序排列。

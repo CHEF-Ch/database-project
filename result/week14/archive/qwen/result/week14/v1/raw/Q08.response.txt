@@ -1,0 +1,32 @@
+WITH EffectiveOrders AS (
+    SELECT 
+        shop_order.channel,
+        shop_order.order_id,
+        shop_order.order_status,
+        shop_order.total_amount
+    FROM shop_order
+    WHERE shop_order.created_at >= '2026-09-16' AND shop_order.created_at < '2026-09-17'
+      AND shop_order.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+)
+SELECT 
+    channel,
+    AVG(qty) AS avg_per_order
+FROM (
+    SELECT 
+        channel,
+        SUM(qty) AS qty
+    FROM EffectiveOrders
+    GROUP BY channel
+) AS grouped_orders
+ORDER BY channel;
+```
+
+**表说明：**
+- `shop_order` 表存储订单信息，包含订单状态和渠道信息。
+- `EffectiveOrders` CTE 用于筛选有效订单（2026年9月16日，状态为 `PAID`、`MAKING`、`COMPLETED`）。
+- 最终查询统计每个渠道的平均有效订单杯数（`AVG(qty)`），按渠道升序排列。
+
+**关键条件：**
+- 时间范围：2026年9月16日（自然日）。
+- 有效订单状态：`PAID`、`MAKING`、`COMPLETED`。
+- 按渠道分组并计算平均值。

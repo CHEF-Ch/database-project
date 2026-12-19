@@ -1,0 +1,20 @@
+```sql
+WITH valid_orders AS (
+    SELECT order_id, total_amount
+    FROM shop_order
+    WHERE created_at >= '2026-09-16'
+      AND created_at < '2026-09-17'
+      AND order_status IN ('PAID', 'MAKING', 'COMPLETED')
+),
+avg_amount AS (
+    SELECT AVG(total_amount) AS avg_total
+    FROM valid_orders
+)
+SELECT v.order_id, v.total_amount
+FROM valid_orders v
+CROSS JOIN avg_amount a
+WHERE v.total_amount > a.avg_total
+ORDER BY v.order_id ASC;
+```
+
+说明：查询使用 `shop_order` 表，按 `created_at` 取 2026-09-16 自然日（`>= 2026-09-16` 且 `< 2026-09-17`），并以 `order_status IN ('PAID','MAKING','COMPLETED')` 筛选有效订单；`total_amount` 为整单实收。CTE `valid_orders` 取出当天有效订单，`avg_amount` 计算这些订单的平均实收，再通过交叉连接比较，返回实收严格高于平均值的订单号与实收，按 `order_id` 升序排列。

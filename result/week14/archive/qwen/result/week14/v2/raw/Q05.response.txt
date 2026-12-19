@@ -1,0 +1,44 @@
+SELECT 
+    o.order_id,
+    i.item_line,
+    p.name AS product_name,
+    p.size AS product_size,
+    SUM(i.qty) AS total_cups
+FROM 
+    shop_order o
+    JOIN order_item i ON o.order_id = i.order_id
+    JOIN item_product p ON i.product_id = p.product_id
+WHERE 
+    o.created_at >= '2026-09-16' AND o.created_at < '2026-09-17'
+    AND o.sale_status IN ('ON_SALE')
+    AND i.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+    AND i.item_line BETWEEN 1 AND 100
+    AND p.size = 'MEDIUM'
+    AND o.channel = 'COUNTER'
+GROUP BY 
+    o.order_id, i.item_line, p.name, p.size
+ORDER BY 
+    o.order_id, i.item_line;
+```
+
+**表说明：**
+
+- `shop_order`：订单表，包含订单信息和状态。
+- `order_item`：订单明细，包含商品信息和购买数量。
+- `item_product`：商品表，包含商品规格和价格。
+
+**连接键：**
+
+- `shop_order.order_id = order_item.order_id`：订单与订单明细的连接。
+- `order_item.product_id = item_product.product_id`：商品与订单明细的连接。
+
+**关键条件：**
+
+- 时间范围：`2026-09-16` 到 `2026-09-17`（中午12点至14点前）。
+- 有效订单状态：`ON_SALE`（在售）、`PAID`（已支付）、`MAKING`（制作中）、`COMPLETED`（已完成）。
+- 商品规格：`size = 'MEDIUM'`。
+- 渠道：`channel = 'COUNTER'`（柜台）。
+- 行号范围：`item_line BETWEEN 1 AND 100`（假设最多100行）。
+- 按订单号及行号升序排列。
+
+此查询返回的是2026年9月16日中午12点至14点前，有效订单中购买了规格为MEDIUM的商品，且渠道为柜台的订单明细。

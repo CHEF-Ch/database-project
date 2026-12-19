@@ -1,0 +1,53 @@
+SELECT 
+    CAST(date_part(day, created_at) AS VARCHAR) + '-' + 
+    CAST(date_part(month, created_at) AS VARCHAR) + '-' + 
+    CAST(date_part(year, created_at) AS VARCHAR) AS date,
+    COALESCE(SUM(i.qty * p.unit_price), 0.00) AS total_amount,
+    SUM(i.qty) AS total_cup
+FROM 
+    shop_order o
+JOIN 
+    order_item i ON o.order_id = i.order_id
+JOIN 
+    item_product p ON i.product_id = p.product_id
+WHERE 
+    o.created_at >= '2026-09-15' AND o.created_at < '2026-09-18'
+    AND o.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+    AND i.item_line >= 1
+GROUP BY 
+    CAST(date_part(day, created_at) AS VARCHAR) + '-' + 
+    CAST(date_part(month, created_at) AS VARCHAR) + '-' + 
+    CAST(date_part(year, created_at) AS VARCHAR),
+    o.order_id
+ORDER BY 
+    date;
+```
+
+---
+
+### 表与连接说明：
+
+- **shop_order** 表：包含订单基本信息，如下单时间、状态等。
+- **order_item** 表：包含订单明细，如商品编号、购买数量、单价等。
+- **item_product** 表：包含商品信息，用于计算单价。
+
+**连接条件**：
+- `shop_order.order_id = order_item.order_id`：关联订单与明细。
+- `order_item.product_id = item_product.product_id`：关联商品与单价。
+
+**关键条件**：
+- 日期范围：`created_at >= '2026-09-15' AND created_at < '2026-09-18'`（即 2026年9月15日到17日）。
+- 有效订单状态：`order_status IN ('PAID', 'MAKING', 'COMPLETED')`。
+- 仅统计有效明细（`item_line >= 1`）。
+- 实收金额：`i.qty * p.unit_price`，按订单汇总。
+- 杯数：`SUM(i.qty)`，按订单汇总。
+- 日期格式：使用 `CAST(date_part(...))` 保留完整日期格式（如 `2026-09-15`）。
+
+---
+
+### 输出结果说明：
+
+- **日期**：格式为 `YYYY-MM-DD`，如 `2026-09-15`。
+- **实收**：按订单汇总的 `total_amount`，保留两位小数。
+- **杯数**：按订单汇总的 `total_cup`，整数。
+- 没有生意的日期显示

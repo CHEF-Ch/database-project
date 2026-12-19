@@ -1,0 +1,22 @@
+WITH effective_orders AS (
+    SELECT 
+        channel,
+        COUNT(*) AS order_count,
+        SUM(total_amount) AS total_revenue
+    FROM shop_order
+    WHERE created_at >= '2026-09-16' AND created_at < '2026-09-17'
+    AND order_status IN ('PAID', 'MAKING', 'COMPLETED')
+    GROUP BY channel
+)
+SELECT 
+    channel,
+    order_count,
+    total_revenue
+FROM effective_orders
+ORDER BY channel ASC;
+```
+
+**表说明：**
+- `shop_order` 表存储了订单信息。
+- `effective_orders` 是一个 CTE，用于筛选出 2026年9月16日有效的订单（按下单时间取自然日），并只包含状态为 `PAID`、`MAKING`、`COMPLETED` 的订单。
+- 查询结果按渠道升序排列，返回每个渠道的订单数和实收金额。

@@ -1,0 +1,44 @@
+```sql
+WITH valid_orders AS (
+    SELECT order_id, channel, total_amount
+    FROM shop_order
+    WHERE created_at >= '2026-09-16'
+      AND created_at < '2026-09-17'
+      AND order_status IN ('PAID', 'MAKING', 'COMPLETED')
+),
+pearl_orders AS (
+    SELECT DISTINCT oi.order_id
+    FROM order_item oi
+    JOIN item_product p ON p.product_id = oi.product_id
+    JOIN valid_orders vo ON vo.order_id = oi.order_id
+    WHERE p.name = N'珍珠奶茶'
+),
+order_cups AS (
+    SELECT oi.order_id, SUM(oi.qty) AS total_cups
+    FROM order_item oi
+    JOIN pearl_orders po ON po.order_id = oi.order_id
+    GROUP BY oi.order_id
+),
+pearl_cups AS (
+    SELECT oi.order_id, SUM(oi.qty) AS pearl_cups
+    FROM order_item oi
+    JOIN item_product p ON p.product_id = oi.product_id
+    JOIN pearl_orders po ON po.order_id = oi.order_id
+    WHERE p.name = N'珍珠奶茶'
+    GROUP BY oi.order_id
+)
+SELECT
+    vo.channel,
+    COUNT(DISTINCT vo.order_id) AS order_count,
+    SUM(vo.total_amount) AS total_revenue,
+    SUM(oc.total_cups) AS total_cups,
+    SUM(pc.pearl_cups) AS pearl_cups
+FROM valid_orders vo
+JOIN pearl_orders po ON po.order_id = vo.order_id
+JOIN order_cups oc ON oc.order_id = vo.order_id
+JOIN pearl_cups pc ON pc.order_id = vo.order_id
+GROUP BY vo.channel
+ORDER BY vo.channel;
+```
+
+说明：`shop_order` 按 `order_id` 关联 `order_item`，先筛出 2026-09-16 当天且状态为 PAID/MAKING/COMPLETED 的有效订单；再通过 `order_item.product_id` 关联 `item_product`，用 `name = '珍珠奶茶'` 找出包含珍珠奶茶（任意规格）的订单。`order_cups` 按订单汇总该订单全部饮品杯数，`pearl_cups` 按订单汇总珍珠奶茶杯数，均以订单为一行避免明细重复；最后按渠道统计订单数、整单实收（`total_amount`）、总杯数和珍珠奶茶杯数，并按渠道升序返回。

@@ -172,3 +172,9 @@
 [数据说明、历史源表和复现命令](week15/README.md) · [完整集](week15/full.csv) · [训练集](week15/train.csv) · [测试集](week15/test.csv) · [质量检查](week15/quality.txt)
 
 2026-12-14 在第十五周专用库生成 90 天 × 5 款商品的数据。训练集 380 行，测试集 70 行，累计有效销量 7,892 杯。
+
+## 第十四周　自然语言转 SQL
+
+DeepSeek 在线 API 两轮各 12 题，原始 SQL 全部执行成功，正确数由 10 提升到 12。两道错题分别涉及无效订单的过滤和同价订单的计款。
+
+[实验与复现](week14/README.md) · [首轮检查](week14/v1/review.md) · [第二轮检查](week14/v2/review.md) · [逐题报告](week14/comparison.md) · [执行与回滚记录](week14/execution.json) · [Q11 耗用截图](week14/Q11.png) · [Q12 同价订单截图](week14/Q12.png)

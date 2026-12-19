@@ -1,0 +1,100 @@
+{
+  "source": "MilkTeaShop_week11_week13_chen",
+  "sql_server": "17.0.1000.7",
+  "compatibility": 170,
+  "collation": "Chinese_PRC_CI_AS",
+  "schema_version": "2.5",
+  "target": "tempdb",
+  "permissions": [
+    1,
+    0,
+    0,
+    0,
+    0
+  ],
+  "rows": {
+    "item_product": 5,
+    "item_material": 10,
+    "item_recipe": 23,
+    "shop_order": 9,
+    "order_item": 16,
+    "order_item_addon": 3
+  },
+  "sha256": "7b2a506c1c2816fd228d2aa1afddbc7b4abf3be0696cab98edd73560c2213b3e",
+  "fn_sales_summary": [
+    [
+      "P0000001",
+      3
+    ],
+    [
+      "P0000002",
+      1
+    ],
+    [
+      "P0000003",
+      3
+    ],
+    [
+      "P0000004",
+      1
+    ],
+    [
+      "P0000005",
+      1
+    ]
+  ],
+  "time": "2026-12-19T18:59:42+08:00",
+  "same_price_Q12": {
+    "duplicate_of": "202609160002",
+    "new_id": "202609169999",
+    "expected": [
+      [
+        "COUNTER",
+        3,
+        80.0,
+        7,
+        4
+      ],
+      [
+        "PLATFORM",
+        1,
+        24.0,
+        2,
+        1
+      ]
+    ],
+    "v1": [
+      [
+        "COUNTER",
+        3,
+        57.0,
+        7,
+        4
+      ],
+      [
+        "PLATFORM",
+        1,
+        24.0,
+        2,
+        1
+      ]
+    ],
+    "v2": [
+      [
+        "COUNTER",
+        3,
+        80.0,
+        7,
+        4
+      ],
+      [
+        "PLATFORM",
+        1,
+        24.0,
+        2,
+        1
+      ]
+    ]
+  },
+  "rollback": true
+}

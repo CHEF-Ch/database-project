@@ -1,6 +1,6 @@
 # 数据库大作业
 
-> 一个真实经营场景贯穿 17 周的关系数据库项目。第三阶段 v2.5 已验收。第四阶段第十四、十五周可并行，第十五周已完成[商品每日销量数据集](result/week15/README.md)。
+> 一个真实经营场景贯穿 17 周的关系数据库项目。第三阶段 v2.5 已验收。第四阶段已完成[第十四周自然语言转 SQL 实验](result/week14/README.md)与[第十五周商品每日销量数据集](result/week15/README.md)。
 
 ## 项目简介
 
@@ -292,6 +292,7 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -W -d $testDb -i scripts/week12_trans
 | 第十二周：递归查询与业务事务 | `sql/recursive_query.sql`、`sql/order_transaction.sql`、`sql/restock_transaction.sql`、`sql/migration_v2_4_transactions.sql`、`scripts/week12_*`、`result/第12周-*` |
 | 第十三周：并发控制（锁等待、隔离级别、死锁、并发业务） | `scripts/week13_*.sql`、`scripts/week13_concurrency_test.py`、`sql/README.md`（第十三周小节）、`result/第13周-*` |
 | v2.5：跨表规则、用券历史、报表与报价 | `sql/migration_v2_5_integrity.sql`、`sql/coupon_grants.sql`、`scripts/v2_5_integrity_test.sql`、`scripts/v2_5_app_test.py`、`scripts/coupon_pages_test.py`、`scripts/account_pages_test.py`、`scripts/account_db_check.py`、`scripts/seed_app_users.py`、`docs/10-数据库编程/功能补全与重构设计.md`、`result/v2.5-独立重构验收.txt`、`result/v2-*.txt` |
+| 第十四周：自然语言转 SQL | [任务流程](docs/06-进度/第十四周任务流程与状态.md) · [DeepSeek 在线 API 实验](result/week14/README.md) · [逐题结果](result/week14/comparison.md)（两轮均可执行 12/12，正确 10/12 → 12/12） |
 | 第十五周：商品每日销量数据集 | [生成与验证](scripts/week15_dataset.py)、[合成 SQL](scripts/week15_synth_data.sql)、[提取 SQL](sql/feature_dataset.sql)、[数据与质检](result/week15/README.md)（已完成） |
 | 进度记录（按周） | [周任务索引](docs/06-进度/README.md) |
 | 结果目录（证据与截图） | `result/`（索引：`result/README.md`；界面截图 `result/fig/web-01 … web-15`） |

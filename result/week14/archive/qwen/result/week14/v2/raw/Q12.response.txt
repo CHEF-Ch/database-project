@@ -1,0 +1,54 @@
+SELECT 
+    o.channel,
+    COUNT(*) AS order_count,
+    SUM(i.total_amount) AS total_revenue,
+    SUM(i.qty) AS total_drinks,
+    SUM(CASE WHEN p.name = '珍珠奶茶' THEN i.qty ELSE 0 END) AS pearl_milk_drinks
+FROM 
+    shop_order o
+    JOIN order_item i ON o.order_id = i.order_id
+    JOIN item_product p ON i.product_id = p.product_id
+WHERE 
+    o.created_at >= '2026-09-16' AND o.created_at < '2026-09-17'
+    AND o.sale_status IN ('ON_SALE')
+    AND i.status IN ('PAID', 'MAKING', 'COMPLETED')
+    AND p.name = '珍珠奶茶'
+GROUP BY 
+    o.channel
+ORDER BY 
+    o.channel;
+```
+
+---
+
+### 表与连接说明：
+
+- **shop_order** 表：包含订单信息，用于筛选有效订单（状态为 `ON_SALE`，且订单状态为 `PAID`、`MAKING`、`COMPLETED`）。
+- **order_item** 表：包含订单明细，用于统计销量和实收金额。
+- **item_product** 表：用于确认商品名称为“珍珠奶茶”的商品。
+- **连接条件**：通过 `order_id` 连接 `shop_order` 和 `order_item`，通过 `product_id` 连接 `order_item` 和 `item_product`。
+- **筛选条件**：
+  - 时间：`2026-09-16` 到 `2026-09-17`（不含 `2026-09-17`）。
+  - 状态：`ON_SALE`（在售）且订单状态为 `PAID`、`MAKING`、`COMPLETED`。
+  - 商品名称：`珍珠奶茶`（任意规格）。
+- **聚合统计**：
+  - `order_count`：按渠道统计有效订单数。
+  - `total_revenue`：按渠道统计有效订单的总实收金额。
+  - `total_drinks`：按渠道统计有效订单的总销量（含其他品名）。
+  - `pearl_milk_drinks`：按渠道统计珍珠奶茶的销量。
+
+---
+
+### 输出结果说明：
+
+- **渠道**：按升序排列。
+- **订单数**：每个渠道的有效订单数。
+- **实收**：每个渠道的有效订单总实收金额。
+- **总杯数**：每个渠道的有效订单总销量（含其他品名）。
+- **珍珠奶茶杯数**：每个渠道中珍珠奶茶的销量。
+
+---
+
+### 注意事项：
+
+- 未售出商品（`sale_status` 不为 `

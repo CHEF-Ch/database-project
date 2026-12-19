@@ -1,0 +1,23 @@
+```sql
+WITH valid_orders AS (
+    SELECT order_id, channel
+    FROM shop_order
+    WHERE order_status IN ('PAID', 'MAKING', 'COMPLETED')
+      AND created_at >= '2026-09-16'
+      AND created_at < '2026-09-17'
+),
+order_cups AS (
+    SELECT oi.order_id, SUM(oi.qty) AS cups
+    FROM order_item oi
+    JOIN valid_orders vo ON vo.order_id = oi.order_id
+    GROUP BY oi.order_id
+)
+SELECT vo.channel,
+       CAST(AVG(CAST(ISNULL(oc.cups, 0) AS decimal(10,2))) AS decimal(10,2)) AS avg_cups_per_order
+FROM valid_orders vo
+LEFT JOIN order_cups oc ON oc.order_id = vo.order_id
+GROUP BY vo.channel
+ORDER BY vo.channel ASC;
+```
+
+说明：`shop_order` 按 `order_id` 关联 `order_item`，先筛出 2026-09-16 当天且状态为 PAID/MAKING/COMPLETED 的有效订单；`order_item` 按 `order_id` 汇总每单杯数（每单一行，避免明细重复），再左连接到有效订单清单，无明细的订单杯数补 0，最后按 `channel` 分组计算平均每单杯数并保留两位小数，按渠道升序返回。

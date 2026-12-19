@@ -1,0 +1,19 @@
+SELECT p.product_id, p.unit_price
+FROM item_product p
+WHERE p.sale_status = 'ON_SALE'
+  AND p.unit_price > (SELECT AVG(unit_price) FROM item_product WHERE sale_status = 'ON_SALE')
+ORDER BY p.product_id ASC;
+```
+
+**表解释：**
+
+- `item_product` 表存储商品信息，包含 `product_id`（商品编号）、`unit_price`（单价）、`sale_status`（状态）等字段。
+- `sale_status = 'ON_SALE'` 用于筛选在售商品。
+- `(SELECT AVG(unit_price) FROM item_product WHERE sale_status = 'ON_SALE')` 计算在售商品的平均单价。
+- `WHERE p.unit_price > ...` 选出单价高于平均单价的商品。
+- `ORDER BY p.product_id ASC` 按商品编号升序排列。
+
+**关键条件：**
+- 仅使用 `sale_status = 'ON_SALE'` 进行筛选。
+- 用子查询计算在售商品的平均单价。
+- 仅返回 `product_id` 和 `unit_price`，按编号升序排列。

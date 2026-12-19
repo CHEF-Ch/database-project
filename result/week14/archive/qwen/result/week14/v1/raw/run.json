@@ -1,0 +1,29 @@
+{
+  "started": "2026-12-19T18:26:23+08:00",
+  "engine": "llama-server.exe",
+  "build": "b11193",
+  "model": "Qwen3-1.7B-Q4_K_M.gguf",
+  "sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+  "options": [
+    "--offline",
+    "--host",
+    "127.0.0.1",
+    "--no-webui",
+    "--device",
+    "Vulkan1",
+    "-ngl",
+    "99",
+    "-c",
+    "4096",
+    "-np",
+    "1"
+  ],
+  "parameters": {
+    "n_predict": 600,
+    "temperature": 0,
+    "seed": 20261219,
+    "cache_prompt": true
+  },
+  "version": "v1",
+  "finished": "2026-12-19T18:27:12+08:00"
+}

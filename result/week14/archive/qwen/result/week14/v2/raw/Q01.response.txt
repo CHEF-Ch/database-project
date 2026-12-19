@@ -1,0 +1,17 @@
+SELECT p.product_id, p.name, p.unit_price
+FROM item_product p
+WHERE p.sale_status = 'ON_SALE'
+  AND p.unit_price <= 12.00
+  AND p.size = 'MEDIUM'
+ORDER BY p.unit_price ASC, p.product_id ASC;
+```
+
+**表解释：**
+
+- `item_product` 表存储商品信息，包含 `product_id`（商品编号）、`name`（品名）、`size`（规格）、`unit_price`（现价）和 `sale_status`（状态）。
+- 查询条件：
+  - `sale_status = 'ON_SALE'`：筛选在售商品。
+  - `size = 'MEDIUM'`：限定规格为中杯。
+  - `unit_price <= 12.00`：筛选现价不超过 12 元的商品。
+- 排序：按 `unit_price` 升序，再按 `product_id` 升序。
+- 只返回指定字段：`product_id`（商品编号）、`name`（品名）、`unit_price`（现价）。

@@ -1,0 +1,13 @@
+```sql
+SELECT
+    product_id,
+    name,
+    unit_price
+FROM item_product
+WHERE sale_status = 'ON_SALE'
+  AND size = 'MEDIUM'
+  AND unit_price <= 12
+ORDER BY unit_price ASC, product_id ASC;
+```
+
+查询 `item_product` 商品表，筛选在售（`sale_status = 'ON_SALE'`）、中杯（`size = 'MEDIUM'`）且现价不超过 12 元（`unit_price <= 12`）的商品，返回商品编号、品名和现价，并按现价升序、商品编号升序排列。

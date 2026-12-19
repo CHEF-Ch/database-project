@@ -1,0 +1,429 @@
+{
+  "meta": {
+    "source": "MilkTeaShop_week11_week13_chen",
+    "sql_server": "17.0.1000.7",
+    "compatibility": 170,
+    "collation": "Chinese_PRC_CI_AS",
+    "schema_version": "2.5",
+    "target": "tempdb",
+    "permissions": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "rows": {
+      "item_product": 5,
+      "item_material": 10,
+      "item_recipe": 23,
+      "shop_order": 9,
+      "order_item": 16,
+      "order_item_addon": 3
+    },
+    "sha256": "7b2a506c1c2816fd228d2aa1afddbc7b4abf3be0696cab98edd73560c2213b3e",
+    "fn_sales_summary": [
+      [
+        "P0000001",
+        3
+      ],
+      [
+        "P0000002",
+        1
+      ],
+      [
+        "P0000003",
+        3
+      ],
+      [
+        "P0000004",
+        1
+      ],
+      [
+        "P0000005",
+        1
+      ]
+    ],
+    "time": "2026-12-19T18:50:06+08:00",
+    "rollback": true
+  },
+  "controls": {
+    "Q01": [
+      [
+        "P0000003",
+        "四季春茶",
+        8.0
+      ],
+      [
+        "P0000004",
+        "椰果奶茶",
+        11.0
+      ],
+      [
+        "P0000001",
+        "珍珠奶茶",
+        12.0
+      ],
+      [
+        "P0000005",
+        "布丁奶茶",
+        12.0
+      ]
+    ],
+    "Q02": [
+      [
+        "M0000008",
+        "红豆",
+        600.0,
+        400.0
+      ]
+    ],
+    "Q03": [
+      [
+        "P0000001",
+        12.0
+      ],
+      [
+        "P0000002",
+        15.0
+      ],
+      [
+        "P0000005",
+        12.0
+      ]
+    ],
+    "Q04": [
+      [
+        "COUNTER",
+        3,
+        75.0
+      ],
+      [
+        "PLATFORM",
+        1,
+        24.0
+      ]
+    ],
+    "Q05": [
+      [
+        "202609160003",
+        1,
+        "四季春茶",
+        "MEDIUM",
+        2
+      ],
+      [
+        "202609160004",
+        1,
+        "布丁奶茶",
+        "MEDIUM",
+        1
+      ],
+      [
+        "202609160004",
+        2,
+        "珍珠奶茶",
+        "MEDIUM",
+        1
+      ]
+    ],
+    "Q06": [
+      [
+        "202609160001",
+        34.0
+      ]
+    ],
+    "Q07": [
+      [
+        "P0000005",
+        "布丁奶茶",
+        "MEDIUM"
+      ]
+    ],
+    "Q08": [
+      [
+        "COUNTER",
+        2.33
+      ],
+      [
+        "PLATFORM",
+        2.0
+      ]
+    ],
+    "Q09": [
+      [
+        1,
+        "P0000001",
+        3
+      ],
+      [
+        1,
+        "P0000003",
+        3
+      ]
+    ],
+    "Q10": [
+      [
+        "2026-09-15",
+        0.0,
+        0
+      ],
+      [
+        "2026-09-16",
+        99.0,
+        9
+      ],
+      [
+        "2026-09-17",
+        0.0,
+        0
+      ]
+    ],
+    "Q11": [
+      [
+        "M0000001",
+        130.0,
+        1
+      ],
+      [
+        "M0000004",
+        25.0,
+        2
+      ],
+      [
+        "M0000005",
+        30.0,
+        0
+      ]
+    ],
+    "Q12": [
+      [
+        "COUNTER",
+        2,
+        57.0,
+        5,
+        3
+      ],
+      [
+        "PLATFORM",
+        1,
+        24.0,
+        2,
+        1
+      ]
+    ]
+  },
+  "binding": {
+    "v1": {
+      "Q01": {
+        "columns": [
+          "item_number",
+          "item_name",
+          "unit_price"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q02": {
+        "columns": [
+          null,
+          null
+        ],
+        "code": 207,
+        "error": "列名 'SAFE_STOCK' 无效。"
+      },
+      "Q03": {
+        "columns": [
+          "product_id",
+          "unit_price"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q04": {
+        "columns": [
+          "channel",
+          "order_count",
+          "total_revenue"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q05": {
+        "columns": [
+          null
+        ],
+        "code": 207,
+        "error": "列名 'name' 无效。"
+      },
+      "Q06": {
+        "columns": [
+          "order_id",
+          "real_revenue"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q07": {
+        "columns": [
+          "商品编号",
+          "品名",
+          "规格"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q08": {
+        "columns": [
+          null
+        ],
+        "code": 207,
+        "error": "列名 'qty' 无效。"
+      },
+      "Q09": {
+        "columns": [
+          "rank",
+          "product_id",
+          "sales"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q10": {
+        "columns": [
+          null
+        ],
+        "code": 207,
+        "error": "列名 'qty' 无效。"
+      },
+      "Q11": {
+        "columns": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "code": 8120,
+        "error": "选择列表中的列 'order_item_addon.qty' 无效，因为该列没有包含在聚合函数或 GROUP BY 子句中。"
+      },
+      "Q12": {
+        "columns": [
+          null
+        ],
+        "code": 207,
+        "error": "列名 'size' 无效。"
+      }
+    },
+    "v2": {
+      "Q01": {
+        "columns": [
+          "product_id",
+          "name",
+          "unit_price"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q02": {
+        "columns": [
+          null
+        ],
+        "code": 208,
+        "error": "对象名 'product' 无效。"
+      },
+      "Q03": {
+        "columns": [
+          "product_id",
+          "unit_price"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q04": {
+        "columns": [
+          null
+        ],
+        "code": 208,
+        "error": "对象名 'shop_order_item' 无效。"
+      },
+      "Q05": {
+        "columns": [
+          null,
+          null,
+          null,
+          null
+        ],
+        "code": 207,
+        "error": "列名 'sale_status' 无效。"
+      },
+      "Q06": {
+        "columns": [
+          null
+        ],
+        "code": 208,
+        "error": "对象名 'shop_order_item' 无效。"
+      },
+      "Q07": {
+        "columns": [
+          null,
+          null,
+          null
+        ],
+        "code": 207,
+        "error": "列名 'order_status' 无效。"
+      },
+      "Q08": {
+        "columns": [
+          "channel",
+          "avg_per_order"
+        ],
+        "code": null,
+        "error": null
+      },
+      "Q09": {
+        "columns": [
+          null
+        ],
+        "code": 209,
+        "error": "列名 'product_id' 不明确。"
+      },
+      "Q10": {
+        "columns": [
+          null
+        ],
+        "code": 195,
+        "error": "'date_part' 不是可以识别的 内置函数名称。"
+      },
+      "Q11": {
+        "columns": [
+          null,
+          null,
+          null
+        ],
+        "code": 207,
+        "error": "列名 'material_id' 无效。"
+      },
+      "Q12": {
+        "columns": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "code": 207,
+        "error": "列名 'sale_status' 无效。"
+      }
+    }
+  }
+}

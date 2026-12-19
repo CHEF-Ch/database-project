@@ -1,0 +1,34 @@
+SELECT p.product_id, p.name, p.size
+FROM item_product p
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM shop_order o
+    JOIN order_item i ON o.order_id = i.order_id
+    WHERE o.channel = 'COUNTER'
+      AND o.created_at >= '2026-09-16 00:00:00'
+      AND o.created_at < '2026-09-17 00:00:00'
+      AND i.product_id = p.product_id
+      AND i.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+      AND i.qty > 0
+      AND p.sale_status = 'ON_SALE'
+)
+ORDER BY p.product_id ASC;
+```
+
+**表解释：**
+
+- `item_product`：存储商品信息，包含 `product_id`（商品编号）、`name`（品名）、`size`（规格）、`sale_status`（是否在售）。
+- `shop_order`：存储订单信息，包含 `order_id`（订单编号）、`channel`（渠道）、`created_at`（下单时间）、`order_status`（订单状态）。
+- `order_item`：存储订单明细，包含 `order_id`（订单编号）、`item_line`（行号）、`product_id`（商品编号）、`qty`（购买杯数）、`unit_price`（单价）。
+
+**连接与条件：**
+
+- 通过 `order_id` 连接 `shop_order` 和 `order_item`，确保只考虑柜台订单（`channel = 'COUNTER'`）。
+- 时间范围：`created_at >= '2026-09-16 00:00:00'` 且 `< '2026-09-17 00:00:00'`，即 9月16日上午（12点前）。
+- 有效订单状态：`order_status IN ('PAID', 'MAKING', 'COMPLETED')`，且 `qty > 0`，表示有效购买。
+- 仅返回在售商品（`sale_status = 'ON_SALE'`）。
+- 使用 `NOT EXISTS` 筛选未售出商品，即没有有效订单包含该商品。
+
+**输出要求：**
+
+- 返回 `product_id`、`name`、`size`，按 `product_id` 升序排列。

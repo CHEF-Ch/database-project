@@ -1,0 +1,48 @@
+SELECT 
+    i.material_id,
+    COALESCE(SUM(i.qty * p.unit_price) / 1000.0, 0.00) AS base_usage,
+    COALESCE(SUM(a.qty), 0.00) AS extra_addon
+FROM 
+    shop_order o
+JOIN 
+    order_item i ON o.order_id = i.order_id
+JOIN 
+    item_product p ON i.product_id = p.product_id
+JOIN 
+    item_material m ON i.product_id = m.material_id
+LEFT JOIN 
+    order_item_addon a ON o.order_id = a.order_id AND i.item_line = a.item_line AND m.material_id = a.material_id
+WHERE 
+    o.created_at >= '2026-09-16' AND o.created_at < '2026-09-17' 
+    AND o.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+    AND p.sale_status = 'ON_SALE'
+    AND p.size = 'MEDIUM'
+    AND o.channel = 'COUNTER' OR o.channel = 'PLATFORM'
+GROUP BY 
+    i.material_id
+ORDER BY 
+    i.material_id;
+```
+
+**表解释：**
+
+- `shop_order`：订单表，包含有效订单的订单信息。
+- `order_item`：订单明细，包含每杯饮品的购买数量和单价。
+- `item_product`：产品表，包含产品信息，用于关联基础配方。
+- `item_material`：原料表，包含加料类原料信息，用于计算基础用量和额外加料。
+- `order_item_addon`：额外加料表，包含每份加料的总份数和单价。
+
+**关键条件：**
+
+- 时间范围：2026年9月16日（含）至2026年9月17日（不含）。
+- 有效订单状态：PAID、MAKING、COMPLETED。
+- 产品规格：中杯（size='MEDIUM'）。
+- 渠道：柜台（COUNTER）或平台（PLATFORM）。
+- 加料类原料：通过 `item_material.material_kind = 'ADDON'` 筛选。
+
+**输出结果：**
+
+- 原料编号（material_id）。
+- 基础用量：根据订单明细计算每杯饮品的用量，单位为克。
+- 额外加料份数：根据 `order_item_addon` 计算顾客额外点选的加料份数，未售出的记为零。
+- 按原料编号升序排列。

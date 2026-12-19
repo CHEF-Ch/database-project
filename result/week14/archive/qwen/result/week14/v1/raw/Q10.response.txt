@@ -1,0 +1,21 @@
+WITH EffectiveOrders AS (
+    SELECT 
+        created_at,
+        SUM(CASE WHEN order_status IN ('PAID', 'MAKING', 'COMPLETED') THEN qty ELSE 0 END) AS total_cup,
+        SUM(CASE WHEN order_status IN ('PAID', 'MAKING', 'COMPLETED') THEN total_amount ELSE 0 END) AS total_revenue
+    FROM shop_order
+    WHERE created_at BETWEEN '2026-09-15' AND '2026-09-17'
+    GROUP BY created_at
+)
+SELECT 
+    created_at,
+    total_revenue,
+    total_cup
+FROM EffectiveOrders
+ORDER BY created_at ASC;
+```
+
+**表说明：**
+- `shop_order` 表存储订单信息，包含订单状态和金额。
+- `EffectiveOrders` CTE 用于筛选有效订单（状态为 `PAID`、`MAKING`、`COMPLETED`），并按日期分组统计杯数和实收金额。
+- 查询返回日期、实收金额和杯数，按日期升序排列。

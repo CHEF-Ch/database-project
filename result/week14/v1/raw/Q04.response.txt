@@ -1,0 +1,14 @@
+```sql
+SELECT
+    o.channel,
+    COUNT(DISTINCT o.order_id) AS order_count,
+    SUM(o.total_amount) AS revenue
+FROM shop_order AS o
+WHERE o.created_at >= '2026-09-16'
+  AND o.created_at < '2026-09-17'
+  AND o.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+GROUP BY o.channel
+ORDER BY o.channel ASC;
+```
+
+查询使用 `shop_order` 表，按 `channel` 分组统计。筛选条件为下单时间在 2026-09-16 当天（含起点、不含次日零点），且订单状态属于有效订单（PAID、MAKING、COMPLETED）。订单数用 `COUNT(DISTINCT order_id)` 统计，实收用 `SUM(total_amount)` 汇总，最后按渠道升序返回。

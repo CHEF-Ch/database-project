@@ -1,0 +1,30 @@
+```sql
+WITH sales AS (
+    SELECT
+        oi.product_id,
+        SUM(oi.qty) AS cups
+    FROM shop_order AS o
+    JOIN order_item AS oi
+        ON oi.order_id = o.order_id
+    WHERE o.created_at >= '2026-09-16'
+      AND o.created_at < '2026-09-17'
+      AND o.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+    GROUP BY oi.product_id
+),
+ranked AS (
+    SELECT
+        RANK() OVER (ORDER BY cups DESC) AS rnk,
+        product_id,
+        cups
+    FROM sales
+)
+SELECT
+    rnk AS 名次,
+    product_id AS 商品编号,
+    cups AS 杯数
+FROM ranked
+WHERE rnk <= 2
+ORDER BY rnk, product_id;
+```
+
+查询使用 `shop_order` 与 `order_item`，通过 `order_id` 连接；按下单时间筛选 2026-09-16 当天，并限定订单状态为 `PAID`、`MAKING`、`COMPLETED`。先按商品汇总有效明细杯数，再用 `RANK()` 按杯数降序进行竞赛排名，保留并列并取前两名，最后按名次和商品编号升序返回。

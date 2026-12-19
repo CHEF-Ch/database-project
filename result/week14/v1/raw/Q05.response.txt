@@ -1,0 +1,19 @@
+```sql
+SELECT
+    o.order_id,
+    oi.item_line,
+    p.name,
+    p.size,
+    oi.qty
+FROM shop_order AS o
+JOIN order_item AS oi
+    ON oi.order_id = o.order_id
+JOIN item_product AS p
+    ON p.product_id = oi.product_id
+WHERE o.created_at >= '2026-09-16 12:00:00'
+  AND o.created_at <  '2026-09-16 14:00:00'
+  AND o.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+ORDER BY o.order_id ASC, oi.item_line ASC;
+```
+
+查询使用 `shop_order`（订单）、`order_item`（饮品明细）和 `item_product`（商品）三张表：`shop_order.order_id = order_item.order_id` 关联订单与明细，`order_item.product_id = item_product.product_id` 关联商品信息。筛选条件为下单时间在 2026-09-16 12:00（含）至 14:00（不含）之间，且订单状态属于有效订单（PAID、MAKING、COMPLETED），最后按订单号和行号升序返回。

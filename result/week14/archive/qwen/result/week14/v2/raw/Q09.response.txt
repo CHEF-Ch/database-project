@@ -1,0 +1,47 @@
+SELECT 
+    RANK() OVER (ORDER BY SUM(i.qty) DESC) AS rank,
+    p.product_id AS 商品编号,
+    SUM(i.qty) AS 杯数
+FROM 
+    shop_order o
+JOIN 
+    order_item i ON o.order_id = i.order_id
+JOIN 
+    item_product p ON i.product_id = p.product_id
+WHERE 
+    o.created_at >= '2026-09-16' AND o.created_at < '2026-09-17'
+    AND o.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+    AND i.item_line >= 1
+    AND p.sale_status = 'ON_SALE'
+    AND p.size = 'MEDIUM'
+GROUP BY 
+    o.order_id, p.product_id
+ORDER BY 
+    rank, product_id;
+```
+
+**表解释：**
+
+- `shop_order`：订单表，包含订单基本信息，如下单时间、状态等。
+- `order_item`：订单明细表，包含商品信息和购买数量。
+- `item_product`：商品表，包含商品编号、销售状态、尺寸等信息。
+
+**连接键：**
+
+- `shop_order.order_id = order_item.order_id`：订单与明细关联。
+- `order_item.product_id = item_product.product_id`：明细与商品关联。
+
+**关键条件：**
+
+- 时间范围：2026年9月16日（含）至9月17日（不含）。
+- 有效订单状态：PAID、MAKING、COMPLETED。
+- 商品尺寸：MEDIUM。
+- 销售状态：ON_SALE。
+- 仅统计有效明细（item_line >= 1）。
+
+**查询说明：**
+
+- 使用 `RANK() OVER (ORDER BY SUM(i.qty) DESC)` 对销量进行竞赛排名。
+- 保留并列名次，使用 `RANK()` 而非 `ROW_NUMBER()`。
+- 按名次和商品编号升序排列结果。
+- 仅统计有效商品，不重复计算同一订单中的同一商品。

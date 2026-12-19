@@ -1,0 +1,25 @@
+WITH EffectiveOrders AS (
+    SELECT 
+        order_id,
+        total_amount AS real_revenue,
+        created_at
+    FROM shop_order
+    WHERE created_at = '2026-09-16' AND 
+          order_status IN ('PAID', 'MAKING', 'COMPLETED')
+)
+SELECT 
+    order_id,
+    real_revenue
+FROM EffectiveOrders
+WHERE real_revenue > (
+    SELECT AVG(real_revenue) 
+    FROM EffectiveOrders
+)
+ORDER BY order_id ASC
+```
+
+**表说明：**  
+- `shop_order` 表包含订单信息，包括订单号 `order_id`、下单时间 `created_at`、订单状态 `order_status`、实收金额 `total_amount`。  
+- `EffectiveOrders` CTE 用于筛选 2026年9月16日的有效订单（状态为 `PAID`、`MAKING`、`COMPLETED`）。  
+- 查询条件：`real_revenue > (EffectiveOrders 的平均实收)`，最终返回单笔实收严格高于平均值的订单。  
+- 结果按订单号升序排列。

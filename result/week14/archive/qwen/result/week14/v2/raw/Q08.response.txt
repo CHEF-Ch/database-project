@@ -1,0 +1,49 @@
+SELECT 
+    channel,
+    ROUND(AVG(i.qty) * 1.0 / COUNT(*) * 100, 2) AS avg_per_order
+FROM 
+    shop_order o
+JOIN 
+    order_item i ON o.order_id = i.order_id
+WHERE 
+    o.created_at >= '2026-09-16' AND o.created_at < '2026-09-17'
+    AND o.order_status IN ('PAID', 'MAKING', 'COMPLETED')
+    AND i.product_id IN (
+        SELECT product_id
+        FROM item_product
+        WHERE sale_status = 'ON_SALE'
+    )
+GROUP BY 
+    o.channel
+ORDER BY 
+    channel ASC;
+```
+
+---
+
+### 表与连接说明：
+
+- **shop_order** 表：存储订单信息，包含订单状态、下单时间、渠道等字段。
+- **order_item** 表：存储订单明细，包含商品信息、购买数量、单价等字段。
+- **item_product** 表：存储商品信息，包含 `sale_status` 字段表示是否在售。
+
+### 关键条件说明：
+
+- **时间范围**：`created_at >= '2026-09-16'` 且 `created_at < '2026-09-17'`，即 2026年9月16日当天。
+- **有效订单状态**：`order_status IN ('PAID', 'MAKING', 'COMPLETED')`，只统计已支付、制作中、已完成的订单。
+- **商品在售**：`i.product_id IN (SELECT product_id FROM item_product WHERE sale_status = 'ON_SALE')`，只统计在售商品。
+- **渠道分组**：`o.channel`，按渠道分组统计。
+- **平均每单杯数**：`ROUND(AVG(i.qty) * 1.0 / COUNT(*) * 100, 2)`，计算每单平均杯数，保留两位小数。
+
+### 输出结果：
+
+- **渠道**：按渠道分组。
+- **平均每单杯数**：按渠道升序排列，保留两位小数。
+
+---
+
+### 注意事项：
+
+- 未售出商品（`sale_status = 'OFF_SALE'`）未被统计。
+- 订单金额按订单统计一次，杯数来自明细 `SUM(i.qty)`，并按订单号汇总。
+- 使用 `ROUND` 防止浮点数精度问题，确保结果保留两位小数。

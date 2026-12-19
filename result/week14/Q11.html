@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第14周 · Q11 两轮查询结果对照</title>
+<style>
+:root {
+  --ink: #172033;
+  --muted: #64748b;
+  --line: #dbe3ee;
+  --card: #ffffff;
+  --bg1: #eef4ff;
+  --bg2: #f8fbff;
+  --accent: #2563eb;
+  --accent2: #0ea5e9;
+  --ok: #15803d;
+  --ok-bg: #dcfce7;
+  --bad: #b91c1c;
+  --bad-bg: #fee2e2;
+  --warn: #a16207;
+  --warn-bg: #fef3c7;
+  --code-bg: #0f172a;
+  --code-ink: #e2e8f0;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 48%, #f1f5f9 100%);
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+.page { max-width: 1240px; margin: 0 auto; padding: 30px 24px 44px; }
+.hero {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--accent);
+  border-radius: 18px;
+  padding: 28px 30px 24px;
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.08);
+}
+.eyebrow {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+h1 {
+  margin: 0 0 12px;
+  font-size: 27px;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+h1 .qid {
+  display: inline-block;
+  padding: 1px 10px;
+  margin-left: 4px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: var(--accent);
+  border: 1px solid #bfdbfe;
+  font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+  vertical-align: 2px;
+}
+.question {
+  margin: 0;
+  padding: 12px 15px;
+  background: #f8fafc;
+  border-left: 4px solid var(--accent2);
+  border-radius: 0 8px 8px 0;
+  font-size: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.pill.ok { color: var(--ok); background: var(--ok-bg); border-color: #bbf7d0; }
+.pill.bad { color: var(--bad); background: var(--bad-bg); border-color: #fecaca; }
+.pill.warn { color: var(--warn); background: var(--warn-bg); border-color: #fde68a; }
+.pill.muted { color: #475569; background: #f1f5f9; border-color: #e2e8f0; }
+.verdict {
+  margin-top: 18px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  border-left-width: 6px;
+  background: var(--card);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+.verdict.ok { border-left-color: var(--ok); background: #f4fdf7; }
+.verdict.bad { border-left-color: var(--bad); background: #fff7f7; }
+.verdict.fixed { border-left-color: var(--accent); background: #f5f9ff; }
+.verdict.muted { border-left-color: #94a3b8; }
+.verdict-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+.verdict-text { color: #334155; font-size: 13.5px; }
+.verdict-text strong { color: var(--ink); }
+.rounds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 22px;
+  align-items: start;
+}
+.round-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px 22px 20px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  min-width: 0;
+}
+.round-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.round-title {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  font-size: 18px;
+  font-weight: 800;
+}
+.round-tag {
+  font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+  font-size: 12px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: var(--accent);
+}
+.round-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 18px 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #334155;
+  letter-spacing: 0.02em;
+}
+.section-title::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+pre.sql {
+  margin: 0;
+  padding: 15px 16px;
+  border-radius: 11px;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border: 1px solid #1e293b;
+  font-family: Consolas, "SFMono-Regular", Menlo, "Courier New", monospace;
+  font-size: 12.8px;
+  line-height: 1.62;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+pre.sql code { font: inherit; color: inherit; }
+.alert {
+  margin-top: 10px;
+  padding: 10px 13px;
+  border-radius: 9px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.alert.error { color: var(--bad); background: var(--bad-bg); border: 1px solid #fecaca; }
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.2px;
+}
+th, td {
+  padding: 8px 11px;
+  border-bottom: 1px solid #e8edf5;
+  border-right: 1px solid #eef2f8;
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+th:last-child, td:last-child { border-right: none; }
+tr:last-child td { border-bottom: none; }
+thead th {
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 800;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+}
+tbody tr:nth-child(even) { background: #fafcff; }
+td .null, td .empty-cell { color: #94a3b8; font-style: italic; font-family: Consolas, monospace; font-size: 12px; }
+.empty-note {
+  margin: 0;
+  padding: 13px 14px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 13px;
+}
+.note-box {
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  font-size: 13.2px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.row-count { color: var(--muted); font-weight: 500; font-size: 12px; margin-left: 4px; }
+footer {
+  margin-top: 26px;
+  text-align: center;
+  color: #7c8ba1;
+  font-size: 12px;
+  line-height: 1.8;
+}
+@media (max-width: 940px) {
+  .rounds { grid-template-columns: 1fr; }
+  .page { padding: 20px 14px 34px; }
+  .hero { padding: 22px 20px 20px; }
+  h1 { font-size: 23px; }
+}
+@media print {
+  body { background: #fff; }
+  .page { max-width: none; padding: 0; }
+  .hero, .round-card, .verdict { box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="hero">
+    <div class="eyebrow">第十四周　/　DeepSeek Flash　/　SQL Server 17.0.1000.7　/　v2.5　/　2026-12-19T18:59:42+08:00</div>
+    <h1>业务问题<span class="qid">Q11</span>两轮查询结果对照</h1>
+    <p class="question">按2026年9月16日有效订单的基础配方估算各加料类原料的耗用量，另列顾客额外点选的加料份数。所有加料类原料都列出，没有的记零。返回原料编号、基础用量、额外份数，按编号升序。</p>
+
+    <div class="verdict fixed">
+      <strong>纠错</strong>　第一轮：可执行但结果不符；第二轮：正确
+    </div>
+  </header>
+
+  <section class="rounds" aria-label="两轮查询详情">
+    <article class="round-card"><div class="round-head"><div class="round-title">第一轮<span class="round-tag">v1</span></div><div class="round-badges"><span class="pill ok">可执行</span><span class="pill bad">错误</span></div></div><div class="section-title">原始 SQL</div><pre class="sql"><code>WITH base_usage AS (
+    SELECT
+        m.material_id,
+        SUM(oi.qty * r.qty) AS base_qty
+    FROM item_material m
+    LEFT JOIN item_recipe r ON r.material_id = m.material_id
+    LEFT JOIN order_item oi ON oi.product_id = r.product_id
+    LEFT JOIN shop_order o ON o.order_id = oi.order_id
+        AND o.order_status IN (&#x27;PAID&#x27;, &#x27;MAKING&#x27;, &#x27;COMPLETED&#x27;)
+        AND o.created_at &gt;= &#x27;2026-09-16&#x27;
+        AND o.created_at &lt; &#x27;2026-09-17&#x27;
+    WHERE m.material_kind = &#x27;ADDON&#x27;
+    GROUP BY m.material_id
+),
+addon_usage AS (
+    SELECT
+        a.material_id,
+        SUM(a.qty) AS addon_qty
+    FROM order_item_addon a
+    JOIN order_item oi ON oi.order_id = a.order_id AND oi.item_line = a.item_line
+    JOIN shop_order o ON o.order_id = oi.order_id
+        AND o.order_status IN (&#x27;PAID&#x27;, &#x27;MAKING&#x27;, &#x27;COMPLETED&#x27;)
+        AND o.created_at &gt;= &#x27;2026-09-16&#x27;
+        AND o.created_at &lt; &#x27;2026-09-17&#x27;
+    GROUP BY a.material_id
+)
+SELECT
+    m.material_id,
+    ISNULL(b.base_qty, 0) AS base_qty,
+    ISNULL(a.addon_qty, 0) AS addon_qty
+FROM item_material m
+LEFT JOIN base_usage b ON b.material_id = m.material_id
+LEFT JOIN addon_usage a ON a.material_id = m.material_id
+WHERE m.material_kind = &#x27;ADDON&#x27;
+ORDER BY m.material_id;</code></pre><div class="section-title">查询结果 <span class="row-count">3 行</span></div><div class="table-wrap"><table><thead><tr><th>material_id</th><th>base_qty</th><th>addon_qty</th></tr></thead><tbody><tr><td>M0000001</td><td>230.0</td><td>1</td></tr><tr><td>M0000004</td><td>75.0</td><td>2</td></tr><tr><td>M0000005</td><td>60.0</td><td>0</td></tr></tbody></table></div><div class="section-title">预期结果 <span class="row-count">3 行</span></div><div class="table-wrap"><table><thead><tr><th>原料编号</th><th>基础用量</th><th>额外份数</th></tr></thead><tbody><tr><td>M0000001</td><td>130</td><td>1</td></tr><tr><td>M0000004</td><td>25</td><td>2</td></tr><tr><td>M0000005</td><td>30</td><td>0</td></tr></tbody></table></div><div class="section-title">复核说明</div><div class="note-box">基础耗用在最后一步才左连有效订单。无匹配时明细仍在，SUM 仍会计入退款、待付及跨日的杯数。额外份数正确。</div></article>
+    <article class="round-card"><div class="round-head"><div class="round-title">第二轮<span class="round-tag">v2</span></div><div class="round-badges"><span class="pill ok">可执行</span><span class="pill ok">正确</span></div></div><div class="section-title">原始 SQL</div><pre class="sql"><code>WITH valid_orders AS (
+    SELECT order_id
+    FROM shop_order
+    WHERE created_at &gt;= &#x27;2026-09-16&#x27;
+      AND created_at &lt; &#x27;2026-09-17&#x27;
+      AND order_status IN (&#x27;PAID&#x27;, &#x27;MAKING&#x27;, &#x27;COMPLETED&#x27;)
+),
+base_usage AS (
+    SELECT r.material_id,
+           SUM(oi.qty * r.qty) AS base_qty
+    FROM valid_orders vo
+    JOIN order_item oi ON oi.order_id = vo.order_id
+    JOIN item_recipe r ON r.product_id = oi.product_id
+    GROUP BY r.material_id
+),
+extra_addon AS (
+    SELECT a.material_id,
+           SUM(a.qty) AS addon_qty
+    FROM valid_orders vo
+    JOIN order_item_addon a ON a.order_id = vo.order_id
+    GROUP BY a.material_id
+)
+SELECT m.material_id,
+       ISNULL(b.base_qty, 0) AS base_qty,
+       ISNULL(e.addon_qty, 0) AS addon_qty
+FROM item_material m
+LEFT JOIN base_usage b ON b.material_id = m.material_id
+LEFT JOIN extra_addon e ON e.material_id = m.material_id
+WHERE m.material_kind = &#x27;ADDON&#x27;
+ORDER BY m.material_id;</code></pre><div class="section-title">查询结果 <span class="row-count">3 行</span></div><div class="table-wrap"><table><thead><tr><th>material_id</th><th>base_qty</th><th>addon_qty</th></tr></thead><tbody><tr><td>M0000001</td><td>130.0</td><td>1</td></tr><tr><td>M0000004</td><td>25.0</td><td>2</td></tr><tr><td>M0000005</td><td>30.0</td><td>0</td></tr></tbody></table></div><div class="section-title">预期结果 <span class="row-count">3 行</span></div><div class="table-wrap"><table><thead><tr><th>原料编号</th><th>基础用量</th><th>额外份数</th></tr></thead><tbody><tr><td>M0000001</td><td>130</td><td>1</td></tr><tr><td>M0000004</td><td>25</td><td>2</td></tr><tr><td>M0000005</td><td>30</td><td>0</td></tr></tbody></table></div><div class="section-title">复核说明</div><div class="note-box">先筛有效订单，分别汇总基础用量和额外份数，再左连加料清单。珍珠、椰果、布丁分别为 130、25、30 克。</div></article>
+  </section>
+
+  <footer>
+    数据来源：result/week14/v1/results.json 与 result/week14/v2/results.json<br>
+    由 scripts/week14_report.py 自动生成 · 两轮均无人工修改
+  </footer>
+</main>
+</body>
+</html>
