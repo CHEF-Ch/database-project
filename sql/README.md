@@ -1,6 +1,6 @@
 # SQL 脚本说明
 
-> **复现方式：在空数据库中执行。** 本目录脚本的复现标准是——**删掉数据库、按下面的顺序一次性跑完，得到相同的表结构与样例数据**。不是在已有库上"不报错地再跑一遍"。
+> 第一阶段从空库复现，`00-create.sql` 会删除同名数据库。[第十五周销量数据集](#第十五周销量数据集)使用独立库，请直接使用专用命令。
 > 脚本用 T-SQL（含 `GO`），不适用于 MySQL。
 
 | 文件 | 用途 | 可重跑？ |
@@ -20,9 +20,21 @@
 | `migration_v2_3_audit.sql` | 第十一周：v2.2 → v2.3，建 `inv_stock_audit`、部署触发器与窗口函数、授权 | 是（幂等，需 v2.2） |
 | `trigger.sql` | 第十一周：库存审计触发器 + 订单完成规则触发器 | 是（`CREATE OR ALTER`） |
 | `window_query.sql` | 第十一周：三类窗口查询函数（排名 / 累计 / 3 日移动平均）+ 演示查询 | 是（`CREATE OR ALTER`） |
+| [feature_dataset.sql](feature_dataset.sql) | 第十五周：按日期和商品提取每日销量，保留无销量日 | 可在已装载的第十五周库中重复查询 |
 
 > **`00-create.sql` 为什么必须先删再建**：`01-schema.sql`、`02-seed.sql`、`constraint.sql` **都只能在空库上跑**（表已存在会报错、数据重复会撞约束）。若 `00` 只在库不存在时创建，那么第二次复现就会失败——它必须**每次都把库恢复成空的**。这是"复现"与"重跑不报错"的区别。
 > 阶段一（1—4 周）不涉及真实数据，删库重建没有损失；`DROP` 前会先 `SET SINGLE_USER WITH ROLLBACK IMMEDIATE` 断开占用连接。
+
+## 第十五周销量数据集
+
+在项目根目录使用 Windows 集成认证，默认连接 `.\SQLEXPRESS`。首次运行需有建库权限。无需运行 `00-create.sql`、原始种子脚本或 Web 应用迁移。
+
+```powershell
+python -X utf8 scripts/week15_dataset.py --history
+python -X utf8 scripts/week15_dataset.py --check
+```
+
+[生成程序](../scripts/week15_dataset.py)在独立库 `MilkTeaShop_week15_synthetic` 为空时调用[合成脚本](../scripts/week15_synth_data.sql)，两轮结果一致才提交数据库事务。库中已有表时只查询和校验。第一条命令导出数据及源表，第二条命令只读比对数据库与三份 CSV。详见[数据说明与实测结果](../result/week15/README.md)。
 
 ## 执行顺序（复现：空库起点）
 

@@ -40,3 +40,7 @@
 | Codex | 第十三周④ 死锁与同序改进、⑤ 并发业务回归（zeng 认领，提交 `ddf9756`）：A/B 分步 SQL、`week13_concurrency_test.py` 的 deadlock/ordered/purchase 场景与断言、夹具清理清单 | 两个独立 ODBC 会话实跑：捕获 `1205` 与受害方回滚、同序后仅普通等待；提交轮 P=4、回滚轮 P=10。证据 `result/第13周-④死锁-20261203.txt`、`result/第13周-⑤并发业务-20261203.txt`；详见 [zeng 的 AI 使用记录](zeng的ai使用记录/) |
 | Claude Code（2026-12-07，Chen 执行） | 第十三周 ⑤ 失败订单检查点与 ② 重复调用检查点：B 先建待支付单 `209912130012`、B1 只有预占到料才改状态（返回 `moved`），断言 `moved=0`、`paid_at` 为空、仓内单据计数；② 新增 `A6_repeat`/`B4_repeat` 重复调用真实过程 | `week13_purchase_B.sql` 新增 B0 步与条件改状态、`week13_lock_wait_{A,B}.sql` 新增重复调用段、`week13_concurrency_test.py` 断言扩展；实跑 `MilkTeaShop_week11_week13_chen`，全量 `--write` 4 场景 12 轮 PASS，②③④⑤ 均有 12-07 原始日志（`result/第13周-②锁等待-20261207.txt` 等 4 份 12-07 日志、`-⑥收口重放-20261207.txt`）；详见 [Chen 的 AI 使用记录](Chen的ai使用记录/) |
 | Claude Code（2026-12-08，Chen 执行） | 多代理复核后修复：收尾 RCSI/基线重置日志落盘、⑤ 耗用正向对照 `a_usages`、④ 锁快照非空前置断言；`week11_window_test.sql` 补窗口结果集 | 全量 `--write` 4 场景 12 轮 PASS，现口径 `result/第13周-*-20261208.txt`、`-⑥收口重放-20261208.txt`；窗口 6 组重跑含真实结果集（含并列跳号对照）（`result/第11周-⑥窗口查询验证.txt`）；详见 [Chen 的 AI 使用记录](Chen的ai使用记录/) |
+
+## 第十五周
+
+[Chen 工作区记录](Chen的ai使用记录/README.md)包含合成数据与查询的任务要求、生成方案、修订及[实测证据](../../result/week15/quality.txt)。

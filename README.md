@@ -1,6 +1,6 @@
 # 数据库大作业
 
-> 一个真实经营场景贯穿 17 周的关系数据库项目。当前阶段为第三阶段（任务书代号 v2.0，交付形态 v2.5，第 10—13 周）。第 10—13 周已完成验收。
+> 一个真实经营场景贯穿 17 周的关系数据库项目。第三阶段 v2.5 已验收。第四阶段第十四、十五周可并行，第十五周已完成[商品每日销量数据集](result/week15/README.md)。
 
 ## 项目简介
 
@@ -85,7 +85,9 @@
 │   ├── week13_deadlock_{A,B}.sql       # 第十三周④：交叉顺序死锁
 │   ├── week13_ordered_{A,B}.sql        # 第十三周④：同序改进（走真实补货过程）
 │   ├── week13_purchase_{A,B}.sql       # 第十三周⑤：并发购买（B 先建待支付单）
-│   └── week13_concurrency_test.py      # 第十三周②—⑤：双 ODBC 会话自动验收
+│   ├── week13_concurrency_test.py      # 第十三周②—⑤：双 ODBC 会话自动验收
+│   ├── week15_synth_data.sql          # 第十五周：合成日历、订单、明细与原料日库存
+│   └── week15_dataset.py              # 第十五周：独立建库、导出与核验
 ├── sql/
 │   ├── README.md              # SQL 运行说明（建库链、迁移、验收命令）
 │   ├── 00-create.sql          # 删库重建（先 DROP 后 CREATE），使脚本回到空库起点
@@ -114,8 +116,10 @@
 │   ├── restock_transaction.sql # 第十二周：模拟补货入库事务过程（内部按原料号排序）
 │   ├── migration_v2_4_transactions.sql # 第十二周：v2.3 → v2.4（两个事务过程）
 │   ├── migration_v2_5_integrity.sql    # v2.4 → v2.5：跨表规则、用券历史、报表与报价
-│   └── regression.sql         # 第六周：迁移后回归测试
+│   ├── regression.sql         # 第六周：迁移后回归测试
+│   └── feature_dataset.sql    # 第十五周：按商品和日期汇总销量并补零
 └── result/                    # 实际运行验证证据（sqlcmd 输出 / 自检输出 / 应用界面截图，索引见 result/README.md）
+    └── week15/                # 第十五周：合成源表、完整集、训练集、测试集及质检记录
 ```
 
 ## 设计要点速览（第二阶段 v1.0）
@@ -135,6 +139,8 @@
 [`docs/09-应用开发/操作手册.md`](docs/09-应用开发/操作手册.md)。
 
 ## 环境与复现
+
+第十五周使用[独立实验库和专用复现命令](sql/README.md#第十五周销量数据集)，无需执行下方的删库重建步骤。
 
 - 数据库：Microsoft SQL Server（建议 2019+，可用 Express）
 - 工具：SSMS 或 sqlcmd
@@ -269,6 +275,8 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -W -d $testDb -i scripts/week12_trans
 
 ## 提交入口
 
+作业按阶段统一提交。下表按周索引材料，第四阶段（第 14—17 周）仍在进行中。
+
 | 材料 | 文件 |
 | --- | --- |
 | README：范围、环境、链路、复现 | `README.md` |
@@ -284,7 +292,8 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -W -d $testDb -i scripts/week12_trans
 | 第十二周：递归查询与业务事务 | `sql/recursive_query.sql`、`sql/order_transaction.sql`、`sql/restock_transaction.sql`、`sql/migration_v2_4_transactions.sql`、`scripts/week12_*`、`result/第12周-*` |
 | 第十三周：并发控制（锁等待、隔离级别、死锁、并发业务） | `scripts/week13_*.sql`、`scripts/week13_concurrency_test.py`、`sql/README.md`（第十三周小节）、`result/第13周-*` |
 | v2.5：跨表规则、用券历史、报表与报价 | `sql/migration_v2_5_integrity.sql`、`sql/coupon_grants.sql`、`scripts/v2_5_integrity_test.sql`、`scripts/v2_5_app_test.py`、`scripts/coupon_pages_test.py`、`scripts/account_pages_test.py`、`scripts/account_db_check.py`、`scripts/seed_app_users.py`、`docs/10-数据库编程/功能补全与重构设计.md`、`result/v2.5-独立重构验收.txt`、`result/v2-*.txt` |
-| 进度记录（按周） | `docs/06-进度/`（各周任务流程与状态，含第十三周 12-08 收口） |
+| 第十五周：商品每日销量数据集 | [生成与验证](scripts/week15_dataset.py)、[合成 SQL](scripts/week15_synth_data.sql)、[提取 SQL](sql/feature_dataset.sql)、[数据与质检](result/week15/README.md)（已完成） |
+| 进度记录（按周） | [周任务索引](docs/06-进度/README.md) |
 | 结果目录（证据与截图） | `result/`（索引：`result/README.md`；界面截图 `result/fig/web-01 … web-15`） |
 | 阶段报告 | `docs/03-阶段报告.md` |
 | AI 使用记录 | `docs/04-AI使用记录/`（按成员分子目录） |
