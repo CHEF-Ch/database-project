@@ -20,6 +20,8 @@
 | `migration_v2_3_audit.sql` | 第十一周：v2.2 → v2.3，建 `inv_stock_audit`、部署触发器与窗口函数、授权 | 是（幂等，需 v2.2） |
 | `trigger.sql` | 第十一周：库存审计触发器 + 订单完成规则触发器 | 是（`CREATE OR ALTER`） |
 | `window_query.sql` | 第十一周：三类窗口查询函数（排名 / 累计 / 3 日移动平均）+ 演示查询 | 是（`CREATE OR ALTER`） |
+| `order_write.sql` | R07（v2.6）：订单写过程（下单 / 支付 / 取消 / 开始制作 / 退款） | 是（`CREATE OR ALTER`） |
+| `migration_v2_6_order_permissions.sql` | R07（v2.6）：v2.5 → v2.6，引入订单写过程、撤销 role_app 订单直写、退款过程授 role_manager | 是（幂等，需 v2.5） |
 | [feature_dataset.sql](feature_dataset.sql) | 第十五周：按日期和商品提取每日销量，保留无销量日 | 可在已装载的第十五周库中重复查询 |
 
 > **`00-create.sql` 为什么必须先删再建**：`01-schema.sql`、`02-seed.sql`、`constraint.sql` **都只能在空库上跑**（表已存在会报错、数据重复会撞约束）。若 `00` 只在库不存在时创建，那么第二次复现就会失败——它必须**每次都把库恢复成空的**。这是"复现"与"重跑不报错"的区别。
@@ -226,3 +228,20 @@ python scripts/week13_concurrency_test.py --database $week13Db --write
 等待期间可在持锁窗口查询 `sys.dm_exec_requests` 的 `session_id`、`blocking_session_id`、`wait_type`、`wait_resource`。在 `sys.dm_tran_locks` 按两个会话号和当前数据库过滤，记录 `resource_type`、`request_mode`、`request_status`。在两边确认 `@@TRANCOUNT=0` 后再重置。手工切换 RCSI 时，先关闭专用库的 A/B 连接，从 `master` 只修改专用库，复现后恢复原设置。
 
 死锁轮被终止的一方由 SQL Server 选择（`Deadlock = 1205`，可能是 A 也可能是 B），引用时按证据文件里记录的受害方 SPID 说明，不要预先写死一方。`week13_ordered_B.sql`、`week13_purchase_A.sql`、`week13_purchase_B.sql` 自建的补货单与订单会由 `week13_reset.sql` 一并清理，不影响①基线的 2 单 2 补货单计数。
+
+## v2.6 订单写权限收窄（R07）
+
+R07 把订单五个执行入口（下单 / 支付 / 取消 / 状态流转中的「开始制作」/ 退款）改为存储过程，撤销 `role_app` 对订单路径的直接整表写，退款改由 `role_manager` 独立身份执行。**表结构不变**（v2.6 与 v2.5 结构指纹相同，只加过程 + 权限）。
+
+在 v2.5 副本执行（仓库根目录）：
+
+```powershell
+$env:DB_NAME = 'MilkTeaShop_v26_verify'
+sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -d $env:DB_NAME -i sql/migration_v2_6_order_permissions.sql
+```
+
+- 迁移用 `:r` 引入 `sql/order_write.sql`（`usp_order_create / usp_order_pay / usp_order_cancel / usp_order_making / usp_order_refund`），撤销 `role_app` 对 `shop_order / order_item / order_item_addon / order_platform / order_material_usage / item_material / inv_stock_log / mkt_member_coupon` 的直写（8 项），`usp_order_refund` 仅授 `role_manager`；F02（券）/ F03（充值）写保留。
+- 应用侧 `order_service` 在 `schema_version == '2.6'` 时走过程，`refund_order` 切 `db_cursor("manager")`；`/health` 新增 `order_objects` 探针（5 个过程均存在）。
+- 权限正反例 16/16 见 `scripts/r07_permission_test.sql` 与 `result/v2-R07-权限正反例-20261220.txt`；设计见 `docs/10-数据库编程/订单写权限设计.md`。
+
+> 迁移脚本含 `:ON ERROR EXIT` 与 `:r`，属 sqlcmd 指令，**不能用 SSMS 直接执行**（会报 Msg 102）；在 SSMS 中需改用 SQLCMD 模式，或直接跑 `sql/order_write.sql`（纯 T-SQL）再单独执行撤销/授权/版本语句。

@@ -497,6 +497,91 @@ def complete_order(cur, order_id: str) -> int:
     return int(fetch_scalar(cur, 0))
 
 
+# ---------------------------------------------------------------------------
+# R07 订单写过程（v2.6）：订单头/明细/加料/平台/耗用/库存/券/余额/积分统一由过程写入，
+# 本层只做参数化 EXEC；业务规则仍在服务层算好，过程不重复实现。
+# ---------------------------------------------------------------------------
+def create_order_proc(
+    cur,
+    *,
+    order_id: str,
+    channel: str,
+    order_mode: str | None,
+    order_status: str,
+    member_id: str | None,
+    employee_id: str,
+    item_subtotal: Decimal | int | float | str,
+    coupon_discount: Decimal | int | float | str,
+    total_amount: Decimal | int | float | str,
+    pay_method: str | None,
+    created_at: datetime,
+    paid_at: datetime | None,
+    items_json: str,
+    usages_json: str,
+    platform_json: str | None,
+    member_coupon_id: int | None,
+) -> None:
+    """v2.6 下单过程（dbo.usp_order_create）。"""
+    cur.execute(
+        """
+        EXEC dbo.usp_order_create
+            @order_id = ?, @channel = ?, @order_mode = ?, @order_status = ?,
+            @member_id = ?, @employee_id = ?, @item_subtotal = ?, @coupon_discount = ?,
+            @total_amount = ?, @pay_method = ?, @created_at = ?, @paid_at = ?,
+            @items_json = ?, @usages_json = ?, @platform_json = ?, @member_coupon_id = ?
+        """,
+        order_id,
+        channel,
+        order_mode,
+        order_status,
+        member_id,
+        employee_id,
+        _dec(item_subtotal),
+        _dec(coupon_discount),
+        _dec(total_amount),
+        pay_method,
+        created_at,
+        paid_at,
+        items_json,
+        usages_json,
+        platform_json,
+        member_coupon_id,
+    )
+
+
+def pay_order_proc(
+    cur,
+    *,
+    order_id: str,
+    pay_method: str,
+    pay_txn_no: str | None,
+    paid_at: datetime,
+) -> None:
+    """v2.6 支付确认过程（dbo.usp_order_pay）。"""
+    cur.execute(
+        "EXEC dbo.usp_order_pay @order_id = ?, @pay_method = ?, @pay_txn_no = ?, @paid_at = ?",
+        order_id,
+        pay_method,
+        pay_txn_no,
+        paid_at,
+    )
+
+
+def cancel_order_proc(cur, *, order_id: str) -> None:
+    """v2.6 未付款取消过程（dbo.usp_order_cancel）。"""
+    cur.execute("EXEC dbo.usp_order_cancel @order_id = ?", order_id)
+
+
+def making_order_proc(cur, *, order_id: str) -> None:
+    """v2.6 开始制作过程（dbo.usp_order_making）；状态不符时过程 THROW。"""
+    cur.execute("EXEC dbo.usp_order_making @order_id = ?", order_id)
+
+
+def refund_order_proc(cur, *, order_id: str) -> None:
+    """v2.6 整单退款过程（dbo.usp_order_refund）；需 role_manager 身份 EXECUTE。"""
+    cur.execute("EXEC dbo.usp_order_refund @order_id = ?", order_id)
+
+
 def cancel_order(cur, order_id: str) -> int:
     """未付款取消：仅 ``PENDING → CANCELLED``。"""
     cur.execute(

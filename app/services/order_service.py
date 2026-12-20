@@ -19,6 +19,7 @@
 """
 from __future__ import annotations
 
+import json
 from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
@@ -435,6 +436,57 @@ def _points(total: Decimal) -> int:
 
 
 # ---------------------------------------------------------------------------
+# R07（v2.6）：把已算好的订单明细/耗用/平台序列化为 JSON，供过程用 OPENJSON 解析。
+# 金额/用量用 str 保证十进制精确；过程侧再转回 DECIMAL。
+# ---------------------------------------------------------------------------
+def _items_json(lines: list[dict]) -> str:
+    payload = []
+    for idx, line in enumerate(lines, start=1):
+        payload.append(
+            {
+                "item_line": idx,
+                "product_id": line["product_id"],
+                "size": line["size"],
+                "qty": int(line["qty"]),
+                "unit_price": str(line["unit_price"]),
+                "sugar_level": line["sugar_level"],
+                "ice_level": line["ice_level"],
+                "temp_level": line["temp_level"],
+                "addons": [
+                    {
+                        "material_id": a["material_id"],
+                        "qty": int(a["qty"]),
+                        "addon_price": str(a["addon_price"]),
+                    }
+                    for a in line["addons"]
+                ],
+            }
+        )
+    return json.dumps(payload, ensure_ascii=False)
+
+
+def _usages_json(usages: dict[str, Decimal]) -> str:
+    return json.dumps(
+        [{"material_id": k, "qty": str(v)} for k, v in sorted(usages.items())],
+        ensure_ascii=False,
+    )
+
+
+def _platform_json(platform: dict, commission_amount: Decimal) -> str:
+    return json.dumps(
+        {
+            "platform_order_no": platform["platform_order_no"],
+            "platform_name": platform["platform_name"],
+            "delivery_address": platform["delivery_address"],
+            "delivery_fee": str(platform["delivery_fee"]),
+            "commission_rate": str(platform["commission_rate"]),
+            "commission_amount": str(commission_amount),
+        },
+        ensure_ascii=False,
+    )
+
+
+# ---------------------------------------------------------------------------
 # 下单
 # ---------------------------------------------------------------------------
 def quote_order(
@@ -542,6 +594,35 @@ def _create_order_tx(
     status = "PAID" if channel == "PLATFORM" or method == "CASH" else "PENDING"
     paid_at = created_at if status == "PAID" else None
 
+    if schema_version(cur) == "2.6":
+        # R07：预占/扣减/流水/券/积分/明细写入统一交给过程（过程内做状态机与幂等）。
+        order_id = _order.next_order_id(cur)
+        platform_payload = None
+        if channel == "PLATFORM":
+            commission = _money(total * context["platform"]["commission_rate"])
+            platform_payload = _platform_json(context["platform"], commission)
+        _order.create_order_proc(
+            cur,
+            order_id=order_id,
+            channel=channel,
+            order_mode=context["order_mode"],
+            order_status=status,
+            member_id=context["member_id"],
+            employee_id=context["employee_id"],
+            item_subtotal=subtotal,
+            coupon_discount=discount,
+            total_amount=total,
+            pay_method=(method if status == "PAID" and channel == "COUNTER" else None),
+            created_at=created_at,
+            paid_at=paid_at,
+            items_json=_items_json(lines),
+            usages_json=_usages_json(usages),
+            platform_json=platform_payload,
+            member_coupon_id=(coupon["member_coupon_id"] if coupon is not None else None),
+        )
+        return _order.get_order_detail(cur, order_id)
+
+    # ---- 以下为 v1.0—v2.5 直写路径（R07 前实现，保留兼容）----
     # 预占：现金单先预占再确认（净效果是扣现存）；PENDING 只预占；平台单不预占。
     if status == "PENDING" or (status == "PAID" and channel == "COUNTER"):
         _inv.reserve_order_stock(cur, usages)
@@ -713,6 +794,7 @@ def pay_order(
                 raise AppError(ErrCode.BUSINESS_RULE, "支付流水号已用于其它订单。")
 
         total = _money(order["total_amount"])
+        # 余额支付的预校验（友好提示）；实际扣减交给过程或直写路径。
         if method == "BALANCE":
             if not order["member_id"]:
                 raise AppError(ErrCode.BUSINESS_RULE, "该订单不是会员单，不能用余额支付。")
@@ -721,6 +803,21 @@ def pay_order(
                 raise AppError(ErrCode.BUSINESS_RULE, "会员不存在。")
             if _money(member["balance"]) < total:
                 raise AppError(ErrCode.BUSINESS_RULE, "会员余额不足。")
+
+        if schema_version(cur) == "2.6":
+            # R07：余额扣减/库存确认/券核销/计分/支付字段统一交给过程。
+            _inv.set_employee_context(cur, employee_id if role != "customer" else None)
+            _order.pay_order_proc(
+                cur,
+                order_id=order_id,
+                pay_method=method,
+                pay_txn_no=txn if method == "ONLINE" else None,
+                paid_at=paid_at,
+            )
+            return _order.get_order_detail(cur, order_id)
+
+        # ---- v1.0—v2.5 直写路径 ----
+        if method == "BALANCE":
             _member.add_member_balance(
                 cur,
                 member_id=order["member_id"],
@@ -800,6 +897,12 @@ def cancel_order(
                 detail=f"订单状态 {order['order_status']} 不能取消（已付款请走退款）",
             )
 
+        if schema_version(cur) == "2.6":
+            # R07：状态迁移/释放预占/退券统一交给过程。
+            _order.cancel_order_proc(cur, order_id=order_id)
+            return _order.get_order_detail(cur, order_id)
+
+        # ---- v1.0—v2.5 直写路径 ----
         usages = _pending_order_usage(cur, order_id)
         if not _order.cancel_order_with_stock(cur, order_id, usages):
             raise AppError(ErrCode.BUSINESS_RULE, "订单状态已变化，取消失败。")
@@ -830,7 +933,7 @@ def refund_order(
         raise AppError(ErrCode.FORBIDDEN)
     order_id = _order_id(order_id)
 
-    with db_cursor("app", commit=True) as cur:
+    with db_cursor("manager", commit=True) as cur:
         order = _order.get_order(cur, order_id, for_update=True)
         if order is None:
             raise AppError(ErrCode.NOT_FOUND)
@@ -840,6 +943,12 @@ def refund_order(
                 detail=f"订单状态 {order['order_status']} 不能退款",
             )
 
+        if schema_version(cur) == "2.6":
+            # R07：退款额/余额退回/积分冲正/退券统一交给过程（金额取订单，不信任客户端）。
+            _order.refund_order_proc(cur, order_id=order_id)
+            return _order.get_order_detail(cur, order_id)
+
+        # ---- v1.0—v2.5 直写路径 ----
         total = _money(order["total_amount"])
         if _order.refund_order(
             cur, order_id=order_id, refund_amount=total
@@ -901,14 +1010,21 @@ def update_order_status(
                 ErrCode.BUSINESS_RULE,
                 detail=f"非法状态流转：{current} → {target}",
             )
-        if target == "COMPLETED" and schema_version(cur) in {"2.4", "2.5"}:
-            updated = _order.complete_order(cur, order_id)
+        if schema_version(cur) == "2.6":
+            # R07：状态流转走过程（MAKING 用 usp_order_making，失败 THROW；COMPLETED 沿用 usp_complete_order）。
+            if target == "COMPLETED":
+                if _order.complete_order(cur, order_id) != 1:
+                    raise AppError(ErrCode.BUSINESS_RULE, "订单状态已变化，更新失败。")
+            else:
+                _order.making_order_proc(cur, order_id=order_id)
+        elif target == "COMPLETED" and schema_version(cur) in {"2.4", "2.5"}:
+            if _order.complete_order(cur, order_id) != 1:
+                raise AppError(ErrCode.BUSINESS_RULE, "订单状态已变化，更新失败。")
         else:
-            updated = _order.update_order_status(
+            if _order.update_order_status(
                 cur, order_id=order_id, from_status=current, to_status=target
-            )
-        if updated != 1:
-            raise AppError(ErrCode.BUSINESS_RULE, "订单状态已变化，更新失败。")
+            ) != 1:
+                raise AppError(ErrCode.BUSINESS_RULE, "订单状态已变化，更新失败。")
         return _order.get_order_detail(cur, order_id)
 
 

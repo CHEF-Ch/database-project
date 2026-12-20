@@ -120,6 +120,18 @@ def classify_db_error(exc: BaseException) -> AppError:
                   "51202", "51203", "51204", "51302", "51303", "51304", "51305"}:
         return AppError(ErrCode.BUSINESS_RULE, detail=text)
 
+    # R07 订单写过程（usp_order_*）：业务失败统一 409，明细进日志
+    if "52001" in numbers:
+        return AppError(ErrCode.BUSINESS_RULE, "原料可售量不足。", detail=text)
+    if "52002" in numbers:
+        return AppError(ErrCode.BUSINESS_RULE, "原料预占不足，无法完成操作。", detail=text)
+    if "52003" in numbers:
+        return AppError(ErrCode.BUSINESS_RULE, "订单状态已变化，请刷新后重试。", detail=text)
+    if "52004" in numbers:
+        return AppError(ErrCode.BUSINESS_RULE, "券或会员积分状态异常。", detail=text)
+    if "52005" in numbers:
+        return AppError(ErrCode.BUSINESS_RULE, "会员余额不足。", detail=text)
+
     if any(state.startswith("23") for state in states) or (numbers & _DB_CONSTRAINT_NUMS):
         return AppError(ErrCode.DB_CONSTRAINT, detail=text)
     if (numbers & _DB_TX_NUMS) or any(state.startswith("40") for state in states):

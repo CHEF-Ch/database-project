@@ -1,0 +1,40 @@
+R07 订单写权限收窄 —— 权限正反例矩阵验收
+==========================================
+日期：2026-12-20
+验证库：MilkTeaShop_v26_verify（v2.6，由 MilkTeaShop_week11_week13_acceptance 还原后跑 migration_v2_6_order_permissions.sql）
+脚本：scripts/r07_permission_test.sql（可复跑）
+运行：sqlcmd -S ".\SQLEXPRESS" -E -C -f 65001 -d MilkTeaShop_v26_verify -i scripts/r07_permission_test.sql
+
+结果：16/16 ALL PASSED（正例 4 + 反例 12）
+
+test_id  结论                                                      错误号
+-------- -------------------------------------------------------- --------
+N1       role_app 直插 shop_order 应被拒（229）                    229
+N2       role_app 直改 shop_order 应被拒（229）                    229
+N3       role_app 直插 order_item 应被拒（229）                    229
+N4       role_app 直改 item_material 应被拒（229）                  229
+N5       role_app 直插 inv_stock_log 应被拒（229）                  229
+N6       role_app 直改 mkt_member_coupon 应被拒（229）              229
+N7       role_app 直插 order_material_usage 应被拒（229）           229
+N8       role_app EXEC usp_order_refund 应被拒（229）               229
+N9       role_cashier EXEC usp_order_refund 应被拒（229）           229
+N10      role_customer EXEC usp_order_refund 应被拒（229）          229
+N11      role_app 建表（DDL）应被拒（262）                          262
+N12      role_app 授权（GRANT）应被拒                              15151
+P1       role_app EXEC usp_order_create(PENDING) 应成功             0（无错）
+P2       role_app 读 shop_order 应成功（SELECT 保留）               0（无错）
+P3       role_app 写 member_member（F03 残留）应成功                0（无错）
+P4       role_manager EXEC usp_order_refund 到达业务校验（52003）    52003
+
+验收对照（功能补全与数据库重构.md R07）：
+- 正常业务成功：P1/P2/P3/P4 通过（role_app 经所有权链写订单、读表、F03 残留写；退款经理身份可用）。
+- 越权直连被拒：N1–N7 通过（role_app 对订单表/库存/流水/券/耗用快照的直写全部 229）。
+- 普通账户调退款被拒：N8/N9/N10 通过（role_app/店员/顾客均 229）。
+- 无 DDL/GRANT 越权：N11（262）/ N12（15151）通过。
+- 身份传递：过程不接收 @role 参数；授权靠 EXECUTE 归属（退款仅 role_manager），P1 与 N8 对照验证。
+
+说明：
+- 本测试用 EXECUTE AS USER 切换数据库用户（login_app/login_clerk/login_customer/login_manager）验证，
+  与真实 SQL 登录等效；trusted 模式下需 DB_AUTH=sql 才走受限登录，见 docs/09 权限矩阵 sql 版口径。
+- 所有写操作在事务内回滚，未污染验证库数据。
+- 已知小分歧：create 路径库存审计操作人回退 LOGIN（与 v1.0 直写路径现金单清空上下文语义一致），不影响验收。

@@ -32,6 +32,8 @@ V22_SCHEMA_PARTS = {**V21_SCHEMA_PARTS, "columns": 121, "pk": 19, "fk": 29, "che
 # v2.3：+inv_stock_audit（9 物理列 + 1 计算列 +1 PK +3 CHECK +1 DEFAULT），外码不变
 V23_SCHEMA_PARTS = {**V22_SCHEMA_PARTS, "columns": 131, "pk": 20, "check": 66, "default": 18}
 V25_SCHEMA_PARTS = {**V23_SCHEMA_PARTS, "columns": 138, "pk": 21, "check": 67, "default": 19}
+# v2.6 只加过程 + 权限，表结构不变（R07 订单写权限收窄）。
+V26_SCHEMA_PARTS = {**V25_SCHEMA_PARTS}
 
 # 版本 → 期望结构。2.3 与 2.4 结构相同（v2.4 只加过程），2.0 与 1.0 表结构相同。
 EXPECTED_PARTS_BY_VERSION = {
@@ -42,6 +44,7 @@ EXPECTED_PARTS_BY_VERSION = {
     "2.3": V23_SCHEMA_PARTS,
     "2.4": V23_SCHEMA_PARTS,
     "2.5": V25_SCHEMA_PARTS,
+    "2.6": V26_SCHEMA_PARTS,
 }
 
 _FINGERPRINT_SQL = """
@@ -156,7 +159,7 @@ def schema_version(cur) -> str:
     """)
     row = cur.fetchone()
     version = row[0] if row else "1.0"
-    if version not in {"1.0", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5"}:
+    if version not in {"1.0", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5", "2.6"}:
         raise AppError(ErrCode.DB_UNAVAILABLE, detail=f"Unsupported schema version: {version}")
     return version
 
@@ -194,7 +197,13 @@ def probe_database() -> dict:
             "OBJECT_ID('dbo.trg_order_item_catalog_snapshot', 'TR'), "
             "OBJECT_ID('dbo.trg_order_addon_catalog_snapshot', 'TR'), "
             "OBJECT_ID('dbo.trg_member_coupon_order_event', 'TR'))) = 5 "
-            "THEN 1 ELSE 0 END AS integrity_objects"
+            "THEN 1 ELSE 0 END AS integrity_objects, "
+            "CASE WHEN OBJECT_ID('dbo.usp_order_create', 'P') IS NOT NULL "
+            "AND OBJECT_ID('dbo.usp_order_pay', 'P') IS NOT NULL "
+            "AND OBJECT_ID('dbo.usp_order_cancel', 'P') IS NOT NULL "
+            "AND OBJECT_ID('dbo.usp_order_making', 'P') IS NOT NULL "
+            "AND OBJECT_ID('dbo.usp_order_refund', 'P') IS NOT NULL "
+            "THEN 1 ELSE 0 END AS order_objects"
         )
         meta = cur.fetchone()
 
@@ -219,12 +228,13 @@ def probe_database() -> dict:
             and meta.v2_objects == 1 and meta.usage_table is not None)
         or (schema_version == "2.2" and parts == V22_SCHEMA_PARTS
             and meta.v2_objects == 1 and meta.usage_table is not None and meta.user_store == 1)
-        or (schema_version in {"2.3", "2.4", "2.5"}
-            and parts == (V25_SCHEMA_PARTS if schema_version == "2.5" else V23_SCHEMA_PARTS)
+        or (schema_version in {"2.3", "2.4", "2.5", "2.6"}
+            and parts == (V25_SCHEMA_PARTS if schema_version in {"2.5", "2.6"} else V23_SCHEMA_PARTS)
             and meta.v2_objects == 1 and meta.usage_table is not None
             and meta.user_store == 1 and meta.audit_objects == 1
             and (schema_version == "2.3" or meta.transaction_objects == 1)
-            and (schema_version != "2.5" or meta.integrity_objects == 1))
+            and (schema_version not in {"2.5", "2.6"} or meta.integrity_objects == 1)
+            and (schema_version != "2.6" or meta.order_objects == 1))
     )
     expected_parts = EXPECTED_PARTS_BY_VERSION.get(schema_version, {})
     return {
