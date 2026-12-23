@@ -457,7 +457,8 @@ def main():
                    CONVERT(varchar(10), value) AS schema_version
             FROM sys.extended_properties WHERE class = 0 AND name = N'milktea_schema_version';
             """)
-        expect(metadata[0]["schema_version"], "2.5")
+        if metadata[0]["schema_version"] not in {"2.5", "2.6"}:
+            raise AssertionError(f"需要 v2.5 或 v2.6 专用库，实际 {metadata!r}")
         for name in wanted:
             record(logs[name], "SQL Server / schema", metadata)
 

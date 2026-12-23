@@ -40,6 +40,12 @@ GRANT EXECUTE ON dbo.usp_order_cancel TO role_app;
 GRANT EXECUTE ON dbo.usp_order_making TO role_app;
 GRANT EXECUTE ON dbo.usp_order_refund TO role_manager;
 
+-- /health 使用经理连接检查对象是否存在。只开放元数据，不授予额外执行权。
+GRANT VIEW DEFINITION ON dbo.usp_order_create TO role_manager;
+GRANT VIEW DEFINITION ON dbo.usp_order_pay TO role_manager;
+GRANT VIEW DEFINITION ON dbo.usp_order_cancel TO role_manager;
+GRANT VIEW DEFINITION ON dbo.usp_order_making TO role_manager;
+
 EXEC sys.sp_updateextendedproperty @name = N'milktea_schema_version', @value = N'2.6';
 COMMIT TRANSACTION;
 GO

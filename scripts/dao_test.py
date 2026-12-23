@@ -29,7 +29,7 @@ class DaoReadTests(unittest.TestCase):
     def test_fingerprint(self) -> None:
         health = probe_database()
         self.assertTrue(health["ok"])
-        self.assertEqual(health["fingerprint"]["total"], 236)
+        self.assertEqual(health["fingerprint"]["total"], health["fingerprint"]["expected"])
         self.assertTrue(health["fingerprint"]["match"])
 
     def test_product_reads(self) -> None:
@@ -236,9 +236,9 @@ class DaoWriteTests(unittest.TestCase):
                 order_status="PENDING",
                 member_id="C0000001",
                 employee_id="E0000001",
-                item_subtotal="12.00",
+                item_subtotal="13.00",
                 coupon_discount="0.00",
-                total_amount="12.00",
+                total_amount="13.00",
             )
             self.assertEqual(created["order_status"], "PENDING")
             order.insert_order_item(
@@ -272,6 +272,12 @@ class DaoWriteTests(unittest.TestCase):
                 ),
                 1,
             )
+            # 完成触发器核对明细金额和 SALE 流水，包含一份椰果。
+            inventory.deduct_order_stock(
+                cur, order_id=order_id, employee_id="E0000001",
+                usages={"M0000001": 30, "M0000002": 150, "M0000003": 5,
+                        "M0000004": 25, "M0000006": 20, "M0000007": 1},
+            )
             self.assertEqual(
                 order.update_order_status(
                     cur, order_id=order_id, from_status="PAID", to_status="MAKING"
@@ -286,7 +292,7 @@ class DaoWriteTests(unittest.TestCase):
             )
             self.assertIsNotNone(order.get_order(cur, order_id)["completed_at"])
             self.assertEqual(
-                order.refund_order(cur, order_id=order_id, refund_amount="12.00"), 1
+                order.refund_order(cur, order_id=order_id, refund_amount="13.00"), 1
             )
             self.assertEqual(
                 order.get_order(cur, order_id)["order_status"], "REFUNDED"

@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import os
 import sys
+from contextlib import nullcontext
+from unittest.mock import patch
 from decimal import Decimal
 
 # 必须在导入 app.config 之前设置，Config 的类属性在 import 时求值。
@@ -30,7 +32,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from app.dao import inventory, member, order  # noqa: E402
-from app.dao.connection import db_cursor  # noqa: E402
+from app.dao.connection import db_cursor, schema_version  # noqa: E402
+from app.services import order_service  # noqa: E402
 from app.errors import AppError  # noqa: E402
 
 RESULTS: list[tuple[str, bool, str]] = []
@@ -51,9 +54,9 @@ def maker_paths() -> None:
         assert order.update_order_status(
             cur, order_id="202609160005", from_status="PENDING", to_status="MAKING"
         ) == 1
-        assert order.update_order_status(
-            cur, order_id="202609160001", from_status="COMPLETED", to_status="COMPLETED"
-        ) == 1
+        # 验证 completed_at 列的更新权限，保持完成时间不变，避免触发重复完成。
+        cur.execute("UPDATE dbo.shop_order SET completed_at=completed_at WHERE order_id='202609160001'")
+        assert cur.rowcount == 1
 
 
 def clerk_read_paths() -> None:
@@ -70,6 +73,20 @@ def clerk_order_flow() -> None:
         "M0000004": 25, "M0000006": 20, "M0000007": 1,
     }
     with db_cursor("app") as cur:
+        if schema_version(cur) == "2.6":
+            with patch.object(order_service, "db_cursor", return_value=nullcontext(cur)):
+                created = order_service.create_order(
+                    items=[{"product_id": "P0000001", "qty": 1,
+                            "addons": [{"material_id": "M0000004", "qty": 1}]}],
+                    role="customer", member_id="C0000001",
+                )["order"]
+                order_id = created["order_id"]
+                assert order.get_material_usage(cur, order_id) == usages
+                paid = order_service.pay_order(order_id, pay_method="ONLINE", pay_txn_no="ROLEPAY001",
+                                               role="customer", member_id="C0000001")
+                assert paid["order"]["order_status"] == "PAID"
+                assert len(inventory.list_stock_logs(cur, order_id=order_id, limit=100)) == len(usages)
+            return
         inventory.reserve_order_stock(cur, usages)
         order_id = order.next_order_id(cur, day="20261021")
         order.insert_order(
@@ -97,6 +114,17 @@ def clerk_order_flow() -> None:
 
 def clerk_platform_order() -> None:
     with db_cursor("app") as cur:
+        if schema_version(cur) == "2.6":
+            with patch.object(order_service, "db_cursor", return_value=nullcontext(cur)):
+                detail = order_service.create_order(
+                    items=[{"product_id": "P0000001", "qty": 2}],
+                    role="clerk", employee_id="E0000001", channel="PLATFORM",
+                    platform={"platform_order_no": "ROLEMT001", "platform_name": "MEITUAN",
+                              "delivery_address": "测试地址", "delivery_fee": "3.00", "commission_rate": "0.2000"},
+                )
+                assert detail["platform"]["platform_order_no"] == "ROLEMT001"
+                assert detail["order"]["order_status"] == "PAID"
+            return
         order_id = order.next_order_id(cur, day="20261021")
         order.insert_order(
             cur, order_id=order_id, channel="PLATFORM", order_mode=None,

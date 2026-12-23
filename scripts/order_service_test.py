@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app.dao.connection import connect
+from app.dao.connection import connect, schema_version
 import app.services.order_service as svc
 from app.errors import AppError
 
@@ -276,49 +276,54 @@ class OrderServiceTest(unittest.TestCase):
         self.assertEqual(self.coupon_status(coupon_id), "LOCKED")
         self.assertEqual(self.used_order_id(coupon_id), second["order_id"])
 
-    # ---- 配方在下单后被修改（已知限制的回归用例） ---------------------
-    def test_cancel_after_recipe_changed_reports_business_rule(self):
-        """P1-2 回归：改配方导致预占不够时，取消应报 E4001（业务规则）+ 可行动提示，
-        而不是 E5003（“事务失败，请重试”——重试永远失败）；订单仍为 PENDING。"""
-        order = svc.create_order(
-            items=[self.base_item("P0000005", 1)],
-            role="customer",
-            member_id="C0000001",
-        )["order"]
-        self.cur.execute(
-            "UPDATE dbo.item_recipe SET qty = 60 WHERE product_id = 'P0000005' "
-            "AND material_id = 'M0000005'"
-        )
-        with self.assertRaises(AppError) as ctx:
-            svc.cancel_order(order["order_id"], role="clerk")
-        self.assertEqual(ctx.exception.code, "E4001")
-        self.assertIn("配方", ctx.exception.message or "")
-        self.assertEqual(self.order_status(order["order_id"]), "PENDING")
-        self.assertEqual(self.reserved("M0000005"), _d("30.00"))
+    # v2.1 起改配方不能影响历史订单，旧库仍需明确提示预占不足。
+    def test_cancel_after_recipe_changed(self):
+        self.check_recipe_change(pay=False)
 
-    def test_pay_after_recipe_changed_reports_business_rule(self):
-        """P1-2 回归：改配方后支付不够预占，同样报 E4001 且提示配方可能已变更。"""
-        order = svc.create_order(
+    def test_pay_after_recipe_changed(self):
+        self.check_recipe_change(pay=True)
+
+    def check_recipe_change(self, *, pay):
+        usage = {"M0000005": 30, "M0000002": 150, "M0000003": 5,
+                 "M0000006": 20, "M0000007": 1}
+        before = {m: (self.stock(m), self.reserved(m)) for m in usage}
+        order_id = svc.create_order(
             items=[self.base_item("P0000005", 1)],
-            role="customer",
-            member_id="C0000001",
-        )["order"]
+            role="customer", member_id="C0000001",
+        )["order"]["order_id"]
         self.cur.execute(
             "UPDATE dbo.item_recipe SET qty = 60 WHERE product_id = 'P0000005' "
             "AND material_id = 'M0000005'"
         )
-        with self.assertRaises(AppError) as ctx:
-            svc.pay_order(
-                order["order_id"],
-                pay_method="ONLINE",
-                pay_txn_no="TEST-RECIPE-0001",
-                role="customer",
-                member_id="C0000001",
-            )
-        self.assertEqual(ctx.exception.code, "E4001")
-        self.assertIn("配方", ctx.exception.message or "")
-        self.assertEqual(self.order_status(order["order_id"]), "PENDING")
-        self.assertEqual(self.sale_qty(order["order_id"], "M0000005"), _d("0"))
+
+        def apply_change():
+            if pay:
+                return svc.pay_order(order_id, pay_method="ONLINE", pay_txn_no="TEST-RECIPE-0001",
+                                     role="customer", member_id="C0000001")
+            return svc.cancel_order(order_id, role="clerk")
+
+        if schema_version(self.cur) in {"1.0", "2.0"}:
+            with self.assertRaises(AppError) as ctx:
+                apply_change()
+            self.assertEqual(ctx.exception.code, "E4001")
+            self.assertIn("配方", ctx.exception.message or "")
+            self.assertEqual(self.order_status(order_id), "PENDING")
+            self.assertEqual(self.reserved("M0000005"), before["M0000005"][1] + 30)
+            self.assertEqual(self.sale_qty(order_id, "M0000005"), 0)
+            return
+
+        expected = "PAID" if pay else "CANCELLED"
+        self.assertEqual(apply_change()["order"]["order_status"], expected)
+        self.assertEqual(self.order_status(order_id), expected)
+        self.cur.execute("SELECT material_id, qty FROM dbo.order_material_usage WHERE order_id = ?", order_id)
+        self.assertEqual(dict(map(tuple, self.cur.fetchall())), usage)
+        for material, qty in usage.items():
+            sold = qty if pay else 0
+            self.assertEqual(self.stock(material), before[material][0] - sold)
+            self.assertEqual(self.reserved(material), before[material][1])
+            self.assertEqual(self.sale_qty(order_id, material), sold)
+        self.assertEqual(self.scalar("SELECT COUNT(*) FROM dbo.inv_stock_log WHERE order_id = ?", order_id),
+                         len(usage) if pay else 0)
 
     # ---- 退款：线上单冲正积分 -----------------------------------------
     def test_refund_online_reverses_points(self):

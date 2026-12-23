@@ -165,12 +165,12 @@ def main() -> int:
         with Harness() as h:
             version = schema_version(h.cur)
             rep.log(f"【0】库版本：{version}")
-            rep.check("0.1 库版本为 2.3", version == "2.3", version)
+            rep.check("0.1 已部署 v2.3 审计", version in {"2.3", "2.4", "2.5", "2.6"}, version)
 
             probe = probe_database()
             rep.check(
                 "0.2 /health 指纹匹配",
-                probe["schema_version"] == "2.3" and probe["fingerprint"]["match"],
+                probe["schema_version"] == version and probe["fingerprint"]["match"],
                 f"{probe['schema_version']} / {probe['fingerprint']['total']}",
             )
 

@@ -1,3 +1,4 @@
+:ON ERROR EXIT
 /* ============================================================================
    r07_permission_test.sql —— R07 订单写权限收窄：正反例权限矩阵（v2.6）
    ----------------------------------------------------------------------------
@@ -10,6 +11,11 @@
      · 所有写操作在事务里回滚，不污染数据。
    ============================================================================ */
 
+IF @@TRANCOUNT <> 0 OR NOT EXISTS (
+    SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='milktea_schema_version'
+    AND CONVERT(varchar(10),value)='2.6'
+)
+    THROW 51402, N'请在独立 v2.6 测试库的新会话中执行。', 1;
 SET NOCOUNT ON;
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
@@ -90,6 +96,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_manager';
 BEGIN TRY
+    BEGIN TRANSACTION;
     EXEC dbo.usp_order_refund @order_id = '999912319999';
     SET @ok = 0; SET @err = 0;
 END TRY
@@ -97,6 +104,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = CASE WHEN ERROR_NUMBER() = 52003 THEN 1 ELSE 0 END;
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'P4', N'role_manager EXEC usp_order_refund 应到达业务校验（52003）', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -107,6 +115,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_app';
 BEGIN TRY
+    BEGIN TRANSACTION;
     INSERT dbo.shop_order (order_id, channel, order_mode, order_status, member_id, employee_id, item_subtotal, coupon_discount, total_amount, created_at)
     VALUES ('202612209902', 'COUNTER', 'COUNTER_SELF', 'PENDING', NULL, 'E0000001', 12.00, 0.00, 12.00, SYSDATETIME());
     SET @ok = 0; SET @err = 0;
@@ -115,6 +124,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = CASE WHEN ERROR_NUMBER() = 229 THEN 1 ELSE 0 END;
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'N1', N'role_app 直插 shop_order 应被拒（229）', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -125,6 +135,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_app';
 BEGIN TRY
+    BEGIN TRANSACTION;
     UPDATE dbo.shop_order SET order_status = 'PAID' WHERE order_id = '202609160005';
     SET @ok = 0; SET @err = 0;
 END TRY
@@ -132,6 +143,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = CASE WHEN ERROR_NUMBER() = 229 THEN 1 ELSE 0 END;
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'N2', N'role_app 直改 shop_order 应被拒（229）', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -142,6 +154,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_app';
 BEGIN TRY
+    BEGIN TRANSACTION;
     INSERT dbo.order_item (order_id, item_line, product_id, size, qty, unit_price)
     VALUES ('202609160005', 99, 'P0000001', 'MEDIUM', 1, 12.00);
     SET @ok = 0; SET @err = 0;
@@ -150,6 +163,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = CASE WHEN ERROR_NUMBER() = 229 THEN 1 ELSE 0 END;
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'N3', N'role_app 直插 order_item 应被拒（229）', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -160,6 +174,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_app';
 BEGIN TRY
+    BEGIN TRANSACTION;
     UPDATE dbo.item_material SET reserved_qty = reserved_qty + 0 WHERE material_id = 'M0000001';
     SET @ok = 0; SET @err = 0;
 END TRY
@@ -167,6 +182,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = CASE WHEN ERROR_NUMBER() = 229 THEN 1 ELSE 0 END;
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'N4', N'role_app 直改 item_material 应被拒（229）', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -177,6 +193,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_app';
 BEGIN TRY
+    BEGIN TRANSACTION;
     INSERT dbo.inv_stock_log (material_id, log_type, qty, employee_id, created_at)
     VALUES ('M0000001', 'LOSS', 1, 'E0000001', SYSDATETIME());
     SET @ok = 0; SET @err = 0;
@@ -185,6 +202,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = CASE WHEN ERROR_NUMBER() = 229 THEN 1 ELSE 0 END;
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'N5', N'role_app 直插 inv_stock_log 应被拒（229）', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -195,6 +213,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_app';
 BEGIN TRY
+    BEGIN TRANSACTION;
     UPDATE dbo.mkt_member_coupon SET coupon_status = 'USED' WHERE member_coupon_id = 1;
     SET @ok = 0; SET @err = 0;
 END TRY
@@ -202,6 +221,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = CASE WHEN ERROR_NUMBER() = 229 THEN 1 ELSE 0 END;
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'N6', N'role_app 直改 mkt_member_coupon 应被拒（229）', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -212,6 +232,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_app';
 BEGIN TRY
+    BEGIN TRANSACTION;
     INSERT dbo.order_material_usage (order_id, material_id, qty)
     VALUES ('202609160005', 'M0000001', 1.00);
     SET @ok = 0; SET @err = 0;
@@ -220,6 +241,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = CASE WHEN ERROR_NUMBER() = 229 THEN 1 ELSE 0 END;
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'N7', N'role_app 直插 order_material_usage 应被拒（229）', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -230,6 +252,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_app';
 BEGIN TRY
+    BEGIN TRANSACTION;
     EXEC dbo.usp_order_refund @order_id = '202609160005';
     SET @ok = 0; SET @err = 0;
 END TRY
@@ -237,6 +260,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = CASE WHEN ERROR_NUMBER() = 229 THEN 1 ELSE 0 END;
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'N8', N'role_app EXEC usp_order_refund 应被拒（229）', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -247,6 +271,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_clerk';
 BEGIN TRY
+    BEGIN TRANSACTION;
     EXEC dbo.usp_order_refund @order_id = '202609160005';
     SET @ok = 0; SET @err = 0;
 END TRY
@@ -254,6 +279,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = CASE WHEN ERROR_NUMBER() = 229 THEN 1 ELSE 0 END;
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'N9', N'role_cashier EXEC usp_order_refund 应被拒（229）', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -264,6 +290,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_customer';
 BEGIN TRY
+    BEGIN TRANSACTION;
     EXEC dbo.usp_order_refund @order_id = '202609160005';
     SET @ok = 0; SET @err = 0;
 END TRY
@@ -271,6 +298,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = CASE WHEN ERROR_NUMBER() = 229 THEN 1 ELSE 0 END;
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'N10', N'role_customer EXEC usp_order_refund 应被拒（229）', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -281,6 +309,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_app';
 BEGIN TRY
+    BEGIN TRANSACTION;
     CREATE TABLE dbo.__r07_ddl_test (x int);
     DROP TABLE dbo.__r07_ddl_test;
     SET @ok = 0; SET @err = 0;
@@ -289,6 +318,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = CASE WHEN ERROR_NUMBER() = 262 THEN 1 ELSE 0 END;
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'N11', N'role_app 建表（DDL）应被拒（262）', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -299,6 +329,7 @@ GO
 DECLARE @ok bit, @err int;
 EXECUTE AS USER = 'login_app';
 BEGIN TRY
+    BEGIN TRANSACTION;
     GRANT SELECT ON dbo.shop_order TO role_manager;
     SET @ok = 0; SET @err = 0;
 END TRY
@@ -306,6 +337,7 @@ BEGIN CATCH
     SET @err = ERROR_NUMBER();
     SET @ok = 1;   -- 只要被拒即通过；具体错误号记入 detail
 END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 REVERT;
 INSERT #results VALUES (N'N12', N'role_app 授权（GRANT）应被拒', @ok, CAST(@err AS nvarchar(20)));
 GO
@@ -325,5 +357,30 @@ SELECT test_id, description, passed, detail
 FROM #results
 ORDER BY test_id;
 
+IF (SELECT COUNT(*) FROM #results) <> 16 OR EXISTS (SELECT 1 FROM #results WHERE passed = 0)
+    THROW 51401, N'R07 权限矩阵失败或未完整执行。', 1;
 DROP TABLE #results;
+GO
+
+-- 元数据可见不应扩大执行权限。检查全部八张表，发券的 INSERT 仍须保留。
+EXECUTE AS USER = 'login_manager';
+IF (SELECT COUNT(*) FROM sys.procedures
+    WHERE schema_id = SCHEMA_ID('dbo') AND name IN
+    ('usp_order_create','usp_order_pay','usp_order_cancel','usp_order_making','usp_order_refund')) <> 5
+    THROW 51403, N'经理健康检查无法识别全部订单过程。', 1;
+REVERT;
+EXECUTE AS USER = 'login_app';
+IF EXISTS (
+    SELECT 1 FROM (VALUES
+        ('shop_order'), ('order_item'), ('order_item_addon'), ('order_platform'),
+        ('order_material_usage'), ('item_material'), ('inv_stock_log'), ('mkt_member_coupon')
+    ) AS t(tbl)
+    WHERE ISNULL(HAS_PERMS_BY_NAME('dbo.'+tbl, 'OBJECT', 'UPDATE'), 1) <> 0
+       OR ISNULL(HAS_PERMS_BY_NAME('dbo.'+tbl, 'OBJECT', 'DELETE'), 1) <> 0
+       OR ISNULL(HAS_PERMS_BY_NAME('dbo.'+tbl, 'OBJECT', 'INSERT'), -1)
+          <> CASE WHEN tbl='mkt_member_coupon' THEN 1 ELSE 0 END
+)
+    THROW 51404, N'订单相关表直写权限不符合 R07。', 1;
+REVERT;
+PRINT N'PASS 经理可见五个过程，应用账户八张表权限符合预期';
 GO

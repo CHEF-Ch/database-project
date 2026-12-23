@@ -5,8 +5,8 @@
   · 所有 SQL 仍只在 ``app/dao`` 内；本层不拼 SQL、不碰游标细节；
   · ``member_id`` / ``employee_id`` 必须由页面层从 session 取后传入（本层不读
     Flask request）；客户端表单里的会员号/经办人/金额一律不采信；
-  · 写操作统一走 ``db_cursor("app", commit=True)``：``role_app`` 是 v1.0 的写事务账户
-    （见 ``sql/app_login.sql``），页面/权限矩阵仍先按 session 角色判一次。
+  · 订单写操作用 app 连接，整单退款使用独立 manager 连接。
+    页面和服务层先按 session 角色校验，v2.6 由数据库再检查过程执行权。
 
 一笔订单的写入范围（同一事务）：
   订单头 + 订单明细 + 加料明细 + 库存预占/确认/扣减 + SALE 流水
@@ -381,7 +381,7 @@ def _apply_coupon(
             detail=f"未达到券门槛：{subtotal} < {threshold}",
         )
     discount = _money(coupon["discount_amount"])
-    if schema_version(cur) in {"2.0", "2.1", "2.2", "2.3", "2.4", "2.5"}:
+    if schema_version(cur) != "1.0":
         discount = _member.calculate_discount(cur, subtotal, threshold, discount)
         if discount is None:
             raise AppError(ErrCode.BUSINESS_RULE, "优惠券规则无效，请联系店长。")
@@ -417,7 +417,7 @@ def _is_order_id_collision(exc: AppError) -> bool:
 
 
 def _pending_order_usage(cur, order_id: str) -> dict[str, Decimal]:
-    if schema_version(cur) not in {"2.1", "2.2", "2.3", "2.4", "2.5"}:
+    if schema_version(cur) in {"1.0", "2.0"}:
         detail = _order.get_order_detail(cur, order_id)
         return _usages_for_items(cur, detail["items"])
 
@@ -596,6 +596,18 @@ def _create_order_tx(
 
     if schema_version(cur) == "2.6":
         # R07：预占/扣减/流水/券/积分/明细写入统一交给过程（过程内做状态机与幂等）。
+        # 页面需要指出缺货原料，过程仍以条件 UPDATE 作最终校验。
+        materials = _inv.get_materials_for_update(cur, usages)
+        for mid, qty in usages.items():
+            row = materials.get(mid)
+            if not row or row["available_qty"] < qty:
+                name = row["name"] if row else mid
+                raise AppError(
+                    ErrCode.BUSINESS_RULE,
+                    f"「{name}」可售量不足，请减少数量、换一款或稍后再试。",
+                    extra={"material_id": mid},
+                )
+        _inv.set_employee_context(cur, context["employee_id"])
         order_id = _order.next_order_id(cur)
         platform_payload = None
         if channel == "PLATFORM":
@@ -669,7 +681,7 @@ def _create_order_tx(
                 addon_price=addon["addon_price"],
             )
 
-    if schema_version(cur) in {"2.1", "2.2", "2.3", "2.4", "2.5"}:
+    if schema_version(cur) not in {"1.0", "2.0"}:
         _order.save_material_usage(cur, order_id, usages)
 
     if channel == "PLATFORM":
@@ -806,6 +818,12 @@ def pay_order(
 
         if schema_version(cur) == "2.6":
             # R07：余额扣减/库存确认/券核销/计分/支付字段统一交给过程。
+            usages = _pending_order_usage(cur, order_id)
+            materials = _inv.get_materials_for_update(cur, usages)
+            for mid, qty in usages.items():
+                if mid not in materials or materials[mid]["reserved_qty"] < qty:
+                    raise AppError(ErrCode.BUSINESS_RULE, "原料预占不足，无法确认付款。",
+                                   extra={"material_id": mid})
             _inv.set_employee_context(cur, employee_id if role != "customer" else None)
             _order.pay_order_proc(
                 cur,
@@ -899,6 +917,7 @@ def cancel_order(
 
         if schema_version(cur) == "2.6":
             # R07：状态迁移/释放预占/退券统一交给过程。
+            _pending_order_usage(cur, order_id)
             _order.cancel_order_proc(cur, order_id=order_id)
             return _order.get_order_detail(cur, order_id)
 
@@ -1017,7 +1036,7 @@ def update_order_status(
                     raise AppError(ErrCode.BUSINESS_RULE, "订单状态已变化，更新失败。")
             else:
                 _order.making_order_proc(cur, order_id=order_id)
-        elif target == "COMPLETED" and schema_version(cur) in {"2.4", "2.5"}:
+        elif target == "COMPLETED" and schema_version(cur) not in {"1.0", "2.0", "2.1", "2.2", "2.3"}:
             if _order.complete_order(cur, order_id) != 1:
                 raise AppError(ErrCode.BUSINESS_RULE, "订单状态已变化，更新失败。")
         else:

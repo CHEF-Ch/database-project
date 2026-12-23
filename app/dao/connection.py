@@ -159,7 +159,7 @@ def schema_version(cur) -> str:
     """)
     row = cur.fetchone()
     version = row[0] if row else "1.0"
-    if version not in {"1.0", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5", "2.6"}:
+    if version not in EXPECTED_PARTS_BY_VERSION:
         raise AppError(ErrCode.DB_UNAVAILABLE, detail=f"Unsupported schema version: {version}")
     return version
 

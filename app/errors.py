@@ -131,6 +131,8 @@ def classify_db_error(exc: BaseException) -> AppError:
         return AppError(ErrCode.BUSINESS_RULE, "券或会员积分状态异常。", detail=text)
     if "52005" in numbers:
         return AppError(ErrCode.BUSINESS_RULE, "会员余额不足。", detail=text)
+    if "52006" in numbers:
+        return AppError(ErrCode.BUSINESS_RULE, "订单明细或原料耗用记录缺失，请联系店长核对。", detail=text)
 
     if any(state.startswith("23") for state in states) or (numbers & _DB_CONSTRAINT_NUMS):
         return AppError(ErrCode.DB_CONSTRAINT, detail=text)

@@ -46,8 +46,10 @@ def main() -> None:
             "valid_from='20000101', valid_to='99991231' WHERE coupon_rule_id=?", rule_id
         )
         coupon_id = h.one(
+            "SET NOCOUNT ON; DECLARE @issued TABLE (id BIGINT); "
             "INSERT dbo.mkt_member_coupon (coupon_rule_id, member_id, coupon_status, issued_at) "
-            "OUTPUT inserted.member_coupon_id VALUES (?, 'C0000001', 'UNUSED', SYSDATETIME())",
+            "OUTPUT inserted.member_coupon_id INTO @issued VALUES (?, 'C0000001', 'UNUSED', SYSDATETIME()); "
+            "SELECT id FROM @issued; SET NOCOUNT OFF;",
             rule_id,
         )
         h.login("customer1")

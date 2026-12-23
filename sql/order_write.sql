@@ -16,7 +16,7 @@
    ★ 业务规则（价格/折扣/耗用/券有效期/上下架）仍在应用层算好传入，本文件只做
      状态机 + 库存/券/流水/余额/积分原子写，不重复实现业务规则。
    ★ 错误号：52001 库存不足 / 52002 预占不足 / 52003 状态已变化 / 52004 券·积分失败
-     / 52005 余额不足。这些号由 app/errors.py::classify_db_error 映射为 E4001(409)。
+     / 52005 余额不足 / 52006 缺明细或耗用快照。由 classify_db_error 映射为 E4001(409)。
    ★ 会话上下文：本文件不设置 SESSION_CONTEXT；库存审计触发器读到的操作人由应用层
      在调用前通过 set_employee_context 设置（与现有 DAO 行为一致）。
    ============================================================================ */
@@ -59,6 +59,11 @@ BEGIN
         IF @owns = 1 BEGIN TRANSACTION;
 
         /* ① 预占：PENDING 全部预占；现金到店 PAID 先预占再确认；平台单不预占 */
+        IF @order_status IS NULL OR @order_status NOT IN ('PENDING', 'PAID')
+            THROW 52003, N'新订单状态无效。', 1;
+        IF NOT EXISTS (SELECT 1 FROM OPENJSON(@items_json))
+            OR NOT EXISTS (SELECT 1 FROM OPENJSON(@usages_json))
+            THROW 52006, N'缺少订单明细或原料耗用快照。', 1;
         IF @order_status = 'PENDING' OR (@is_paid = 1 AND @is_platform = 0)
         BEGIN
             UPDATE m
@@ -257,6 +262,8 @@ BEGIN
 
         IF @@ROWCOUNT = 0
             THROW 52003, N'订单状态已变化或不存在，无法支付。', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.order_material_usage WHERE order_id = @order_id)
+            THROW 52006, N'订单缺少原料耗用快照，不能支付。', 1;
 
         /* 余额支付：扣余额 + SPEND 流水 */
         IF @pay_method = 'BALANCE'
@@ -357,6 +364,8 @@ BEGIN
         WHERE order_id = @order_id AND order_status = 'PENDING';
         IF @@ROWCOUNT = 0
             THROW 52003, N'订单不是待支付状态，无法取消。', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.order_material_usage WHERE order_id = @order_id)
+            THROW 52006, N'订单缺少原料耗用快照，不能取消。', 1;
 
         SELECT @member_id = member_id FROM dbo.shop_order WHERE order_id = @order_id;
 

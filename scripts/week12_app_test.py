@@ -52,7 +52,7 @@ def check_restock() -> None:
     after = read_stock()
     if count != 1 or after != before + 5:
         raise AssertionError("重复验收改变了库存或业务流水。")
-    print(f"PASS v2.4 SQL 登录补货应用：{restock_id}，库存 {before} → {after}，IN 流水 {count} 条。")
+    print(f"PASS SQL 登录补货应用：{restock_id}，库存 {before} → {after}，IN 流水 {count} 条。")
 
 
 def payment_state(order_id: str) -> tuple:
@@ -115,11 +115,11 @@ def check_payment_rollback() -> None:
 
 
 def main() -> None:
-    if not Config.DB_NAME.startswith("MilkTeaShop_week11_week12") or Config.DB_AUTH != "sql":
+    if not Config.DB_NAME.startswith(("MilkTeaShop_week11_week12", "MilkTeaShop_week11_week13_r07_")) or Config.DB_AUTH != "sql":
         raise SystemExit("请使用独立第十二周验收库和 SQL 登录。")
     health = probe_database()
-    if health["schema_version"] != "2.4" or not health["fingerprint"]["match"]:
-        raise SystemExit("v2.4 数据库结构指纹不匹配。")
+    if health["schema_version"] not in {"2.4", "2.5", "2.6"} or not health["fingerprint"]["match"]:
+        raise SystemExit("事务版本或结构指纹不匹配。")
     check_restock()
     check_payment_rollback()
 

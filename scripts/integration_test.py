@@ -5,10 +5,11 @@
 
 分工口径（为什么长这样）：
 
-  · **A–H 组**跑在 `MilkTeaShop_v01` 上，用「外层事务 + SAVEPOINT」整轮回滚
+  · **A–H 组**跑在 DB_NAME 指定的种子库上，用「外层事务 + SAVEPOINT」整轮回滚
     （沿用 ⑤ `order_pages_test.py` 的 harness），跑完 seed 数据与行数不变；
   · **I 组（并发/幂等/故障注入）**必须真提交才测得出竞态，跑在 `MilkTeaShop_test`
     沙箱（由 `scripts/create_test_db.sql` 从 v01 复制而来，源库只读）；
+    v2.6 请将 R07_CONCURRENCY_DB 指向另建的同版本一次性种子库，测试会改写其库存与订单。
   · **J 组（复现与交付）**与外部环境有关：REPRO-01 会**删库重建 v0.1**
     （`sql/00-create.sql` 先删后建），故默认不跑、只在 `--repro` 时执行并自带备份兜底；
     REPRO-02 沿用第 6 周证据 + 只读现状核对；REPRO-03/04 在 `--real-server` 时真起服务。
@@ -45,7 +46,7 @@ sys.path.insert(0, str(ROOT))
 from app import create_app
 from _csrf_client import make_client, raw_client                                        # noqa: E402
 from app.config import Config                                     # noqa: E402
-from app.dao.connection import connect                             # noqa: E402
+from app.dao.connection import connect, schema_version, EXPECTED_PARTS_BY_VERSION  # noqa: E402
 from app.errors import AppError, classify_db_error                 # noqa: E402
 import app.services.inventory_service as inventory_svc             # noqa: E402
 import app.services.order_service as order_svc                     # noqa: E402
@@ -76,7 +77,9 @@ _SQL_ROLE_LOGIN = {
     "manager": "login_manager",
 }
 
-TEST_DB = "MilkTeaShop_test"
+# v2.6 需单独预建可丢弃的并发库，旧建库脚本只提供 v1.0。
+R07_DB = os.environ.get("R07_CONCURRENCY_DB")
+TEST_DB = R07_DB or "MilkTeaShop_test"
 def _find_sqlcmd() -> Path:
     """优先 PATH 上的 sqlcmd，其次 18 版默认安装路径（换机器时不会静默降级成 SKIP）。"""
     found = shutil.which("sqlcmd")
@@ -109,7 +112,7 @@ def _d(value) -> Decimal:
 # ---------------------------------------------------------------------------
 CASES: dict[str, tuple[str, str]] = {
     # A. 认证与会话
-    "AUTH-01": ("P0", "未登录访问登录页：200，含 5 个演示账号，不含密码"),
+    "AUTH-01": ("P0", "未登录访问登录页：200，无演示账号或明文密码"),
     "AUTH-02": ("P0", "正确凭据登录：302，session 写入 role/username"),
     "AUTH-03": ("P0", "密码错误：401 E2002，不建 session，不泄露用户是否存在"),
     "AUTH-04": ("P0", "缺用户名或密码：400 E1001"),
@@ -226,7 +229,7 @@ CASES: dict[str, tuple[str, str]] = {
     "ERR-13": ("P2", "商品名/备注含脚本：页面转义，不执行"),
     "ERR-14": ("P2", "超长/空/Unicode/emoji 输入：400 或正常处理，不 500"),
     # H. 数据库一致性
-    "DB-01": ("P0", "结构指纹 236（111 列/17 PK/3 UQ/4 筛选唯一/25 FK/60 CHECK/16 DEFAULT）"),
+    "DB-01": ("P0", "七项结构指纹与当前版本逐项匹配"),
     "DB-02": ("P0", "订单金额等式违例 0 条"),
     "DB-03": ("P0", "reserved_qty <= stock_qty 违例 0 条"),
     "DB-04": ("P0", "测试订单的明细+加料金额与 item_subtotal 一致"),
@@ -245,8 +248,8 @@ CASES: dict[str, tuple[str, str]] = {
     "CONC-06": ("P2", "事务中途抛异常：订单/明细/加料/流水/预占全部回滚"),
     # J. 复现与交付
     "REPRO-01": ("P0", "空库复现 v0.1：00→01→constraint→02→view→role 全部 exit=0"),
-    "REPRO-02": ("P0", "迁移 + 回归：指纹 219→236、回归六段全过"),
-    "REPRO-03": ("P0", "启动应用：/health 返回 total=236、match=true"),
+    "REPRO-02": ("P0", "迁移后结构指纹及种子订单核对"),
+    "REPRO-03": ("P0", "启动应用：/health 返回对应版本指纹、match=true"),
     "REPRO-04": ("P0", "5 个演示账号逐一登录成功"),
     "REPRO-05": ("P1", "README 命令可照抄执行，不依赖手工改脚本"),
     "REPRO-06": ("P1", "证据脱敏：result/ 与 logs/ 无真实密码/连接串、.env 未入库"),
@@ -276,6 +279,7 @@ class Runner:
         self.cur = self.conn.cursor()
         self.cur.execute("SET XACT_ABORT OFF")     # 单条语句报错不 doom 外层事务
         self.cur.execute("SAVE TRANSACTION sp_outer")
+        self.expected_parts = EXPECTED_PARTS_BY_VERSION[schema_version(self.cur)]
 
         # 三个服务都换成"同一连接 + SAVEPOINT"，让页面层/业务层与测试看到同一事务
         self._orig = (order_svc.db_cursor, product_svc.db_cursor, inventory_svc.db_cursor)
@@ -348,6 +352,8 @@ class Runner:
 
     # ---- HTTP ----------------------------------------------------------
     def login(self, username: str) -> None:
+        # 各用例独立登录，限流本身由 v2_5_app_test 专项验证。
+        self.app.extensions["login_limiter"].reset()
         resp = self.client.post("/login", data={"username": username, "password": PASSWORD[username]})
         assert resp.status_code == 302, (username, resp.status_code)
 
@@ -530,10 +536,10 @@ def group_auth(r: Runner) -> None:
     # AUTH-01 未登录访问登录页
     body = r.check_in("AUTH-01", [200], r.get("/login"), "GET /login")
     accounts = ["clerk1", "customer1", "maker1", "stock1", "manager1"]
-    has_all = all(u in body for u in accounts)
+    listed = any(u in body for u in accounts)
     leaks_pwd = any(p in body for p in PASSWORD.values())
-    r.check_truth("AUTH-01", has_all and not leaks_pwd,
-                  "5 账号/无明文密码", f"账号齐={has_all} 泄露密码={leaks_pwd}")
+    r.check_truth("AUTH-01", not listed and not leaks_pwd,
+                  "无演示账号/无明文密码", f"列出账号={listed} 泄露密码={leaks_pwd}")
 
     # AUTH-02 正确凭据
     resp = r.post("/login", {"username": "clerk1", "password": "clerk123"})
@@ -1074,6 +1080,45 @@ def _self_order(r: Runner, product_id: str = "P0000003", qty: str = "1") -> str:
     return r.last_order_id()
 
 
+def check_order_collision(r: Runner) -> None:
+    """单独运行，避免 v2.6 过程遇到主键冲突时 XACT_ABORT 回滚其它用例的夹具。"""
+    # ORD-21 订单号碰撞重试
+    real_next = order_svc._order.next_order_id
+    collided = "202609160001"
+    state = {"n": 0}
+
+    def flaky_next(cur, **kwargs):
+        state["n"] += 1
+        if state["n"] == 1:
+            return collided
+        return real_next(cur, **kwargs)
+
+    order_svc._order.next_order_id = flaky_next
+    try:
+        retry_id = _cash_order(r)
+    finally:
+        order_svc._order.next_order_id = real_next
+    r.check_truth("ORD-21", retry_id is not None and retry_id != collided and state["n"] >= 2,
+                  "重试后成功且单号不重复",
+                  f"尝试 {state['n']} 次 → {retry_id}")
+
+@contextmanager
+def fail_after_order_write(version: str):
+    """在真实写入之后抛错，覆盖旧版 DAO 和 R07 存储过程两条路径。"""
+    method = "create_order_proc" if version == "2.6" else "insert_order_item"
+    original = getattr(order_svc._order, method)
+
+    def boom(*args, **kwargs):
+        original(*args, **kwargs)
+        raise RuntimeError("⑦集成测试注入的异常")
+
+    setattr(order_svc._order, method, boom)
+    try:
+        yield
+    finally:
+        setattr(order_svc._order, method, original)
+
+
 def group_order(r: Runner) -> None:
     baseline = ["202609160001", "202609160002", "202609160003", "202609160004",
                 "202609160005", "202609160006", "202609160007"]
@@ -1340,26 +1385,6 @@ def group_order(r: Runner) -> None:
     r.check_truth("ORD-20", id1 and id2 and id1 != id2 and id2 > id1,
                   "单号递增且唯一", f"{id1} → {id2}")
 
-    # ORD-21 订单号碰撞重试
-    real_next = order_svc._order.next_order_id
-    collided = "202609160001"
-    state = {"n": 0}
-
-    def flaky_next(cur, **kwargs):
-        state["n"] += 1
-        if state["n"] == 1:
-            return collided
-        return real_next(cur, **kwargs)
-
-    order_svc._order.next_order_id = flaky_next
-    try:
-        retry_id = _cash_order(r)
-    finally:
-        order_svc._order.next_order_id = real_next
-    r.check_truth("ORD-21", retry_id is not None and retry_id != collided and state["n"] >= 2,
-                  "重试后成功且单号不重复",
-                  f"尝试 {state['n']} 次 → {retry_id}")
-
     # ORD-22 取消 PENDING
     cancel_id = _self_order(r)
     r.as_user("clerk1")
@@ -1446,16 +1471,8 @@ def group_order(r: Runner) -> None:
     before_count = r.order_count()
     before_logs = r.max_log_id()
     reserved_before = r.reserved_total()
-    real_item = order_svc._order.insert_order_item
-
-    def boom(*args, **kwargs):
-        raise RuntimeError("⑦集成测试注入的异常")
-
-    order_svc._order.insert_order_item = boom
-    try:
+    with fail_after_order_write(schema_version(r.cur)):
         resp = r.post("/orders/", dict(_STOCK_ORDER))
-    finally:
-        order_svc._order.insert_order_item = real_item
     body = resp.get_data(as_text=True)
     r.check_truth("ORD-30",
                   resp.status_code == 500 and "E9001" in body
@@ -1771,8 +1788,9 @@ def group_db(r: Runner) -> None:
     ck = count("SELECT COUNT(*) FROM sys.check_constraints")
     df = count("SELECT COUNT(*) FROM sys.default_constraints")
     total = columns + pk + uq + uq_f + fk + ck + df
-    r.check_truth("DB-01", total == 236,
-                  "236", f"列{columns}+PK{pk}+UQ{uq}+筛选唯一{uq_f}+FK{fk}+CK{ck}+DF{df}={total}")
+    actual = dict(columns=columns, pk=pk, uq=uq, uq_filtered=uq_f, fk=fk, check=ck, default=df)
+    r.check_truth("DB-01", actual == r.expected_parts,
+                  str(sum(r.expected_parts.values())), f"列{columns}+PK{pk}+UQ{uq}+筛选唯一{uq_f}+FK{fk}+CK{ck}+DF{df}={total}")
 
     # DB-02 金额等式
     bad2 = count("""
@@ -2048,6 +2066,7 @@ def group_concurrency(r: Runner, enabled: bool) -> None:
         conn = _sandbox_conn(autocommit=False)
         try:
             cur = conn.cursor()
+            sandbox_version = schema_version(cur)
             cur.execute("SELECT material_id, qty FROM dbo.item_recipe WHERE product_id = 'P0000003'")
             usage = {row[0]: _d(row[1]) for row in cur.fetchall()}
         finally:
@@ -2235,20 +2254,16 @@ def group_concurrency(r: Runner, enabled: bool) -> None:
             finally:
                 conn.close()
 
-            real_item = order_svc._order.insert_order_item
-            order_svc._order.insert_order_item = lambda *a, **k: (_ for _ in ()).throw(
-                RuntimeError("⑦集成测试注入的异常（沙箱）"))
             try:
-                order_svc.create_order(
-                    items=[{"product_id": "P0000003", "qty": 1}],
-                    role="clerk", employee_id="E0000001", channel="COUNTER",
-                    order_mode="COUNTER_CASHIER", pay_method="CASH")
-            except Exception:                       # noqa: BLE001 —— 任何异常都应导致整体回滚
-                raised = True
+                with fail_after_order_write(sandbox_version):
+                    order_svc.create_order(
+                        items=[{"product_id": "P0000003", "qty": 1}],
+                        role="clerk", employee_id="E0000001", channel="COUNTER",
+                        order_mode="COUNTER_CASHIER", pay_method="CASH")
+            except RuntimeError as exc:
+                raised = str(exc) == "⑦集成测试注入的异常"
             else:
                 raised = False
-            finally:
-                order_svc._order.insert_order_item = real_item
 
             conn = _sandbox_conn()
             try:
@@ -2270,6 +2285,7 @@ def group_concurrency(r: Runner, enabled: bool) -> None:
         def judge(cid: str, expect: str, func) -> None:
             rounds = []
             for _ in range(CONC_ROUNDS):
+                app.extensions["login_limiter"].reset()
                 ok, note, codes = func()
                 # 500（死锁牺牲者 E5003）属可重试的偶发情况：重跑一轮，最多 2 次。
                 # **按状态码判**，不能按备注文本判：备注里含库存/预占的十进制值
@@ -2363,6 +2379,7 @@ def group_repro(r: Runner, *, do_repro: bool, real_server: bool) -> None:
                                   f"重建后 {after['columns']}列/{after['ck']}CK 行数 {after['total']}")
 
     # REPRO-02 迁移 + 回归（沿用第 6 周证据 + 现状核对）
+    expected = sum(r.expected_parts.values())
     # 用独立的信任连接做只读核对：sql 模式下主 harness 走的是 role_app（没有 staff_employee
     # 等表的 SELECT），拿不到行数；J 组排在最前面，此时主事务尚无写锁，不会被阻塞
     try:
@@ -2372,15 +2389,15 @@ def group_repro(r: Runner, *, do_repro: bool, real_server: bool) -> None:
         finally:
             probe_conn.close()
     except pyodbc.Error as exc:
-        r.rec_skip("REPRO-02", "236/7 单/12 明细", "无法读取", f"只读核对连接失败：{_native_code(exc)}")
+        r.rec("REPRO-02", f"{expected}/7 单/12 明细", "无法读取", False, f"只读核对连接失败：{_native_code(exc)}")
         snap = None
     if snap is not None:
         fingerprint = (snap["columns"] + snap["pk"] + snap["uq"] + snap["uq_f"]
                        + snap["fk"] + snap["ck"] + snap["df"])
         r.check_truth("REPRO-02",
-                      fingerprint == 236 and snap["rows"]["shop_order"] == 7
+                      fingerprint == expected and snap["rows"]["shop_order"] == 7
                       and snap["rows"]["order_item"] == 12,
-                      "236/7 单/12 明细（沿用第 6 周 04/18 证据）",
+                      f"{expected}/7 单/12 明细",
                       f"指纹 {fingerprint}，17 表 {snap['total']} 行（本轮 seed 口径 131 行）")
 
     # REPRO-03 启动 + /health
@@ -2404,8 +2421,8 @@ def group_repro(r: Runner, *, do_repro: bool, real_server: bool) -> None:
                     _time.sleep(0.5)
             fp = (payload or {}).get("fingerprint") or {}
             r.check_truth("REPRO-03",
-                          ok and fp.get("total") == 236 and fp.get("match") is True,
-                          "HTTP 200/total=236/match=true",
+                          ok and fp.get("total") == expected and fp.get("match") is True,
+                          f"HTTP 200/total={expected}/match=true",
                           f"真实服务启动 {'成功' if ok else '失败'} payload={fp.get('total')}/{fp.get('match')}")
         else:
             resp = r.get("/health")
@@ -2413,8 +2430,8 @@ def group_repro(r: Runner, *, do_repro: bool, real_server: bool) -> None:
             payload = _json.loads(resp.get_data(as_text=True))
             fp = payload.get("fingerprint") or {}
             r.check_truth("REPRO-03",
-                          resp.status_code == 200 and fp.get("total") == 236 and fp.get("match") is True,
-                          "200/total=236/match=true",
+                          resp.status_code == 200 and fp.get("total") == expected and fp.get("match") is True,
+                          f"200/total={expected}/match=true",
                           f"测试客户端 fingerprint={fp.get('total')}/{fp.get('match')}（未加 --real-server）")
     finally:
         if proc is not None:
@@ -2556,7 +2573,23 @@ def main() -> int:
     # I 组沙箱：先建测试库（只删/建 MilkTeaShop_test，源库只读）
     sandbox_ok = False
     if concurrency:
-        if not SQLCMD.exists():
+        if not R07_DB:
+            with connect() as current:
+                if schema_version(current.cursor()) == "2.6":
+                    raise SystemExit("v2.6 请设置 R07_CONCURRENCY_DB，勿使用 v1.0 并发库。")
+        if R07_DB:
+            if (not re.fullmatch(r"MilkTeaShop_week11_week13_r07_[0-9]+", R07_DB)
+                    or R07_DB.lower() == Config.DB_NAME.lower()):
+                raise SystemExit("R07 并发测试需要另一个专用的可丢弃库。")
+            probe = direct(R07_DB)
+            try:
+                cur = probe.cursor()
+                if schema_version(cur) != "2.6" or cur.execute("SELECT COUNT(*) FROM dbo.shop_order").fetchval() != 7:
+                    raise SystemExit("R07 并发库必须是新建的 v2.6 种子库。")
+                sandbox_ok = True
+            finally:
+                probe.close()
+        elif not SQLCMD.exists():
             print(f"[SKIP] 找不到 sqlcmd，I 组跳过：{SQLCMD}")
         else:
             proc = sqlcmd("-i", str(ROOT / "scripts" / "create_test_db.sql"))
@@ -2597,6 +2630,15 @@ def main() -> int:
                     r.rec(cid, "执行完成", f"组内异常中止：{type(exc).__name__}", False,
                           f"{exc}"[:160])
                 print(f"[FAIL] 组 {name} 异常中止：{exc}", file=sys.stderr, flush=True)
+
+        if not sql_mode and (not only or "ORD" in only):
+            try:
+                check_order_collision(r)
+            except Exception as exc:
+                r.rec("ORD-21", "碰撞后成功", str(exc), False)
+            finally:
+                r.conn.rollback()
+                r.logout()
 
         for name, func in groups:
             if only and name not in only:

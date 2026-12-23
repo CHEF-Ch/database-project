@@ -243,5 +243,6 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -d $env:DB_NAME -i sql/migration_v2_6
 - 迁移用 `:r` 引入 `sql/order_write.sql`（`usp_order_create / usp_order_pay / usp_order_cancel / usp_order_making / usp_order_refund`），撤销 `role_app` 对 `shop_order / order_item / order_item_addon / order_platform / order_material_usage / item_material / inv_stock_log / mkt_member_coupon` 的直写（8 项），`usp_order_refund` 仅授 `role_manager`；F02（券）/ F03（充值）写保留。
 - 应用侧 `order_service` 在 `schema_version == '2.6'` 时走过程，`refund_order` 切 `db_cursor("manager")`；`/health` 新增 `order_objects` 探针（5 个过程均存在）。
 - 权限正反例 16/16 见 `scripts/r07_permission_test.sql` 与 `result/v2-R07-权限正反例-20261220.txt`；设计见 `docs/10-数据库编程/订单写权限设计.md`。
+- 已经部署 12 月 20 日版本的 v2.6 副本也要重跑上述迁移。它会更新缺快照保护，并仅向经理授予另外四个过程的 `VIEW DEFINITION`，让 SQL 登录的健康检查能看到全部五个订单过程。随后用 `sqlcmd -b` 运行 `scripts/r07_permission_test.sql`。独立种子库的异常回滚和完整回归步骤见 [12 月 23 日复核记录](../result/v2-R07-兼容性回归-20261223.md)。
 
 > 迁移脚本含 `:ON ERROR EXIT` 与 `:r`，属 sqlcmd 指令，**不能用 SSMS 直接执行**（会报 Msg 102）；在 SSMS 中需改用 SQLCMD 模式，或直接跑 `sql/order_write.sql`（纯 T-SQL）再单独执行撤销/授权/版本语句。

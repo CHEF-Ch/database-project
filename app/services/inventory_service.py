@@ -109,6 +109,12 @@ def adjust_stock(material_id: str, delta, employee_id: str, log_type: str | None
             return result
 
     with db_cursor("app", commit=True) as cur:
+        # 在过程调用前给出可预期的业务错误，避免 THROW 中止调用方的外层事务。
+        material = _inv.get_material(cur, material_id, for_update=True)
+        if material is None:
+            raise AppError(ErrCode.NOT_FOUND)
+        if material["available_qty"] + change < 0:
+            raise AppError(ErrCode.BUSINESS_RULE, "调整后库存不足（低于预占量或为负）。")
         return _inv.adjust_stock_v2(
             cur, material_id=material_id, delta=change, employee_id=eid, log_type=log_type,
         )
@@ -159,7 +165,7 @@ def receive_restock(restock_id: str, employee_id: str) -> dict:
     with db_cursor("stock", commit=True) as cur:
         if _inv.get_restock(cur, restock_id) is None:
             raise AppError(ErrCode.NOT_FOUND)
-        if schema_version(cur) in {"2.4", "2.5"}:
+        if schema_version(cur) not in {"1.0", "2.0", "2.1", "2.2", "2.3"}:
             result = _inv.receive_restock_transaction(cur, restock_id, eid)
         else:
             result = _inv.receive_restock(cur, restock_id, employee_id=eid)

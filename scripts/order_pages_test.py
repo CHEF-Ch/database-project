@@ -34,7 +34,8 @@ sys.path.insert(0, str(ROOT))
 from app import create_app
 from _csrf_client import make_client                                    # noqa: E402
 from app.config import Config                                 # noqa: E402
-from app.dao.connection import connect                        # noqa: E402
+from app.dao.connection import connect, schema_version        # noqa: E402
+from unittest.mock import patch
 import app.services.inventory_service as inventory_svc        # noqa: E402
 import app.services.order_service as order_svc                # noqa: E402
 import app.services.product_service as product_svc            # noqa: E402
@@ -71,6 +72,12 @@ class Harness:
     def __init__(self) -> None:
         # 外层事务连接：trusted 用当前 Windows 账户；sql 模式借用 role_app（能读写本用例涉及的表）
         self.conn = connect("app" if Config.DB_AUTH == "sql" else None)
+        self.impersonate = Config.DB_AUTH == "sql" and schema_version(self.conn.cursor()) == "2.6"
+        if self.impersonate:
+            # 单事务内既要准备缺货夹具，又要按真实业务角色切换（包括经理退款）。
+            self.conn.close()
+            with patch.object(Config, "DB_AUTH", "trusted"):
+                self.conn = connect()
         self.cur = self.conn.cursor()
         self.cur.execute("SET XACT_ABORT OFF")     # 单条语句报错不 doom 外层事务
         self.cur.execute("SAVE TRANSACTION sp_outer")
@@ -83,6 +90,13 @@ class Harness:
         @contextmanager
         def fake_db_cursor(role=None, commit=False):
             harness.cur.execute("SAVE TRANSACTION sp_call")
+            if harness.impersonate:
+                login = Config.login_for(role or "manager")
+                # 参数化 EXECUTE AS 会在驱动的 RPC 返回时还原，必须验证下一条语句仍使用目标身份。
+                if not re.fullmatch(r"login_[a-z]+", login):
+                    raise ValueError("无效测试用户")
+                harness.cur.execute(f"EXECUTE AS USER = '{login}'")
+                assert harness.cur.execute("SELECT USER_NAME()").fetchval() == login
             try:
                 yield harness.cur
             except BaseException:
@@ -91,6 +105,9 @@ class Harness:
             else:
                 if not commit:
                     harness.cur.execute("ROLLBACK TRANSACTION sp_call")
+            finally:
+                if harness.impersonate:
+                    harness.cur.execute("REVERT")
 
         order_svc.db_cursor = fake_db_cursor
         product_svc.db_cursor = fake_db_cursor
@@ -677,6 +694,8 @@ def render(h: Harness, ok: bool) -> str:
     w("=" * 96)
     w(f"生成时间：{dt.datetime.now():%Y-%m-%d %H:%M:%S}")
     w(f"Python {sys.version.split()[0]}　DB_AUTH={Config.DB_AUTH}　DB_NAME={Config.DB_NAME}")
+    if h.impersonate:
+        w("v2.6 单事务夹具使用 Windows 连接，服务调用用 EXECUTE AS USER 验证各角色。")
     w("执行方式：Flask 测试客户端（真实 HTTP 会话）+ 外层事务 + SAVEPOINT，跑完整轮回滚，seed 不变")
     w("")
     w(f"{'用例':<46}{'预期':>6}{'实际':>6}  结果  备注")

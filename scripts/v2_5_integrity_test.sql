@@ -3,7 +3,8 @@ SET NOCOUNT ON;
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 
-IF DB_NAME() <> 'MilkTeaShop_week11_refactor' OR OBJECT_ID('dbo.mkt_coupon_order_event', 'U') IS NULL
+IF (DB_NAME() <> 'MilkTeaShop_week11_refactor' AND DB_NAME() NOT LIKE 'MilkTeaShop[_]week11[_]week13[_]r07[_]%')
+   OR OBJECT_ID('dbo.mkt_coupon_order_event', 'U') IS NULL
     THROW 51900, N'请在 v2.5 重构验收库运行。', 1;
 
 BEGIN TRY

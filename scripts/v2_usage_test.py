@@ -1,4 +1,4 @@
-﻿"""R02 regression. Run against a v2.1 or v2.2 test copy using Windows authentication."""
+﻿"""R02 regression. Run against a v2.1/v2.2/v2.5/v2.6 test copy using Windows authentication."""
 from uuid import uuid4
 
 from order_pages_test import Harness
@@ -10,7 +10,7 @@ def main() -> None:
         assert h.one(
             "SELECT CONVERT(nvarchar(20), value) FROM sys.extended_properties "
             "WHERE class = 0 AND name = N'milktea_schema_version'"
-        ) in {"2.1", "2.2"}
+        ) in {"2.1", "2.2", "2.5", "2.6"}
         h.cur.execute("UPDATE dbo.item_material SET stock_qty = reserved_qty + 5000")
         h.login("customer1")
         form = {
