@@ -10,10 +10,12 @@
 from __future__ import annotations
 
 import logging
+import secrets
 from contextlib import contextmanager
 from typing import Iterator
 
 import pyodbc
+from flask import has_request_context, session
 
 from app.config import Config
 from app.errors import AppError, ErrCode, classify_db_error
@@ -34,6 +36,7 @@ V23_SCHEMA_PARTS = {**V22_SCHEMA_PARTS, "columns": 131, "pk": 20, "check": 66, "
 V25_SCHEMA_PARTS = {**V23_SCHEMA_PARTS, "columns": 138, "pk": 21, "check": 67, "default": 19}
 # v2.6 只加过程 + 权限，表结构不变（R07 订单写权限收窄）。
 V26_SCHEMA_PARTS = {**V25_SCHEMA_PARTS}
+V27_SCHEMA_PARTS = {**V26_SCHEMA_PARTS, "columns": 144, "pk": 22, "check": 68, "default": 21}
 
 # 版本 → 期望结构。2.3 与 2.4 结构相同（v2.4 只加过程），2.0 与 1.0 表结构相同。
 EXPECTED_PARTS_BY_VERSION = {
@@ -45,6 +48,7 @@ EXPECTED_PARTS_BY_VERSION = {
     "2.4": V23_SCHEMA_PARTS,
     "2.5": V25_SCHEMA_PARTS,
     "2.6": V26_SCHEMA_PARTS,
+    "2.7": V27_SCHEMA_PARTS,
 }
 
 _FINGERPRINT_SQL = """
@@ -100,10 +104,51 @@ def connect(role: str | None = None) -> pyodbc.Connection:
         conn.timeout = Config.DB_QUERY_TIMEOUT
         # XACT_ABORT ON：语句级错误直接 doom 事务，防止“吞异常后继续提交”。
         with conn.cursor() as cur:
-            cur.execute("SET XACT_ABORT ON")
+            cur.execute("SET XACT_ABORT ON; EXEC sys.sp_set_session_context N'member_ticket', NULL; "
+                        "EXEC sys.sp_set_session_context N'employee_id', NULL")
         return conn
     except pyodbc.Error as exc:            # 连接失败：统一转友好提示，细节只进日志
         raise classify_db_error(exc) from exc
+
+
+def _register_scope(sid, ticket, username=None, member_id=None):
+    """独立的受信任连接签发或撤销票据，顾客 SQL 登录没有执行权。"""
+    broker = connect("app")
+    try:
+        with broker.cursor() as cur:
+            cur.execute("EXEC dbo.usp_member_scope ?, ?, ?, ?", sid, ticket, username, member_id)
+        broker.commit()
+    finally:
+        broker.close()
+
+
+@contextmanager
+def member_scope(cur, role):
+    """在顾客读取与应用写入的游标上绑定身份，退出时撤销。外层事务仍由调用者持有。"""
+    customer = has_request_context() and session.get("role") == "customer"
+    scoped = role == "customer" or (customer and role == "app")
+    if not scoped or schema_version(cur) != "2.7":
+        yield
+        return
+    # 未登录的顾客连接只能看公开目录。在 trusted 模式也设置无绑定的票据。
+    ticket = secrets.token_bytes(32)
+    cur.execute("EXEC sys.sp_set_session_context N'member_ticket', ?", ticket)
+    bound = False
+    try:
+        if customer:
+            username, member = session.get("username"), session.get("member_id")
+            if not username or not member or len(member) != 8 or len(username.encode("utf-16-le")) > 60:
+                raise AppError(ErrCode.FORBIDDEN, "请重新登录会员账户。")
+            sid = cur.execute("SELECT @@SPID").fetchval()
+            _register_scope(sid, ticket, username, member)
+            bound = True
+        yield
+    finally:
+        try:
+            cur.execute("EXEC sys.sp_set_session_context N'member_ticket', NULL")
+        finally:
+            if bound:
+                _register_scope(sid, ticket)
 
 
 @contextmanager
@@ -123,7 +168,8 @@ def db_cursor(role: str | None = None, *, commit: bool = False) -> Iterator[pyod
     cur = None
     try:
         cur = conn.cursor()
-        yield cur
+        with member_scope(cur, role):
+            yield cur
         if commit:
             try:
                 conn.commit()
@@ -203,7 +249,16 @@ def probe_database() -> dict:
             "AND OBJECT_ID('dbo.usp_order_cancel', 'P') IS NOT NULL "
             "AND OBJECT_ID('dbo.usp_order_making', 'P') IS NOT NULL "
             "AND OBJECT_ID('dbo.usp_order_refund', 'P') IS NOT NULL "
-            "THEN 1 ELSE 0 END AS order_objects"
+            "THEN 1 ELSE 0 END AS order_objects, "
+            "CASE WHEN OBJECT_ID('dbo.usp_create_restock','P') IS NOT NULL "
+            "AND OBJECT_ID('dbo.usp_cancel_restock','P') IS NOT NULL "
+            "AND OBJECT_ID('dbo.usp_next_order_sequence','P') IS NOT NULL "
+            "AND OBJECT_ID('dbo.usp_member_scope','P') IS NOT NULL "
+            "AND EXISTS (SELECT 1 FROM sys.security_policies WHERE is_enabled=1 "
+            "AND object_id=OBJECT_ID('dbo.member_policy')) "
+            "AND (SELECT COUNT(*) FROM sys.security_predicates "
+            "WHERE object_id=OBJECT_ID('dbo.member_policy'))=15 "
+            "THEN 1 ELSE 0 END AS extension_objects"
         )
         meta = cur.fetchone()
 
@@ -228,13 +283,14 @@ def probe_database() -> dict:
             and meta.v2_objects == 1 and meta.usage_table is not None)
         or (schema_version == "2.2" and parts == V22_SCHEMA_PARTS
             and meta.v2_objects == 1 and meta.usage_table is not None and meta.user_store == 1)
-        or (schema_version in {"2.3", "2.4", "2.5", "2.6"}
-            and parts == (V25_SCHEMA_PARTS if schema_version in {"2.5", "2.6"} else V23_SCHEMA_PARTS)
+        or (schema_version in {"2.3", "2.4", "2.5", "2.6", "2.7"}
+            and parts == EXPECTED_PARTS_BY_VERSION[schema_version]
             and meta.v2_objects == 1 and meta.usage_table is not None
             and meta.user_store == 1 and meta.audit_objects == 1
             and (schema_version == "2.3" or meta.transaction_objects == 1)
-            and (schema_version not in {"2.5", "2.6"} or meta.integrity_objects == 1)
-            and (schema_version != "2.6" or meta.order_objects == 1))
+            and (schema_version in {"2.3", "2.4"} or meta.integrity_objects == 1)
+            and (schema_version not in {"2.6", "2.7"} or meta.order_objects == 1)
+            and (schema_version != "2.7" or meta.extension_objects == 1))
     )
     expected_parts = EXPECTED_PARTS_BY_VERSION.get(schema_version, {})
     return {

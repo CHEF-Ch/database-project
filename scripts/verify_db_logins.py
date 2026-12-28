@@ -123,10 +123,19 @@ TESTS = [
 
 
 def main() -> int:
+    from app.dao.connection import schema_version
+    cn = connect("login_manager")
+    try:
+        scoped = schema_version(cn.cursor()) == "2.7"
+    finally:
+        cn.close()
     write = "--write" in sys.argv
     rows = []
     ok_all = True
     for tid, login, desc, expect, statements in TESTS:
+        if scoped and tid in {"T13", "T14"}:
+            desc = "直接写订单头应被拒" if tid == "T13" else "直接修改库存应被拒"
+            expect = "229"
         passed, actual, detail = run(login, statements, expect)
         ok_all = ok_all and passed
         rows.append((tid, login, desc, expect, actual, "PASS" if passed else "FAIL", detail))

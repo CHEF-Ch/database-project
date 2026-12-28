@@ -143,3 +143,120 @@ def update_product(product_id):
         )
     flash("商品已更新。", "success")
     return redirect(url_for("product.detail", product_id=updated["product_id"]))
+
+
+# ---- F01 配方与加料维护 ----
+def _render_maintenance(product_id, *, error=None, form=None,
+                        form_endpoint=None, form_material_id=None):
+    data = product_service.get_maintenance_data(product_id)
+    return render_template(
+        "products/maintenance.html",
+        product=data["product"],
+        materials=data["materials"],
+        addon_materials=data["addon_materials"],
+        pending_missing=bool(data.get("pending_missing_snapshot")),
+        error=error,
+        form=form,
+        form_endpoint=form_endpoint,
+        form_material_id=form_material_id,
+        perms=_perms(),
+    )
+
+
+@bp.get("/<product_id>/recipe")
+@role_required("product.write")
+def maintenance(product_id):
+    return _render_maintenance(product_id)
+
+
+def _maintenance_post(product_id, action, success_message):
+    try:
+        action()
+    except AppError as err:
+        if err.code not in _FORM_LOCAL_ERRORS:
+            raise
+        current_app.logger.warning(
+            "rid=%s form-error code=%s path=%s detail=%s",
+            getattr(g, "request_id", "-"), err.code, request.path, err.detail or "-",
+        )
+        material_id = (request.view_args or {}).get("material_id")
+        return (
+            _render_maintenance(
+                product_id,
+                error=err,
+                form=request.form,
+                form_endpoint=request.endpoint,
+                form_material_id=material_id,
+            ),
+            err.status,
+        )
+    flash(success_message, "success")
+    return redirect(url_for("product.maintenance", product_id=product_id))
+
+
+@bp.post("/<product_id>/recipe/add")
+@role_required("product.write")
+def add_recipe(product_id):
+    return _maintenance_post(
+        product_id,
+        lambda: product_service.add_recipe(
+            product_id,
+            request.form.get("material_id"),
+            request.form.get("qty"),
+        ),
+        "配方行已添加。",
+    )
+
+
+@bp.post("/<product_id>/recipe/<material_id>/edit")
+@role_required("product.write")
+def update_recipe(product_id, material_id):
+    return _maintenance_post(
+        product_id,
+        lambda: product_service.update_recipe(
+            product_id, material_id, request.form.get("qty")
+        ),
+        "配方用量已更新。",
+    )
+
+
+@bp.post("/<product_id>/recipe/<material_id>/delete")
+@role_required("product.write")
+def delete_recipe(product_id, material_id):
+    return _maintenance_post(
+        product_id,
+        lambda: product_service.delete_recipe(product_id, material_id),
+        "配方行已删除。",
+    )
+
+
+@bp.post("/<product_id>/addons/add")
+@role_required("product.write")
+def add_addon(product_id):
+    return _maintenance_post(
+        product_id,
+        lambda: product_service.add_addon(
+            product_id,
+            request.form.get("material_id"),
+            request.form.get("addon_price"),
+            request.form.get("addon_qty"),
+            request.form.get("addon_status") or "AVAILABLE",
+        ),
+        "加料选项已添加。",
+    )
+
+
+@bp.post("/<product_id>/addons/<material_id>/edit")
+@role_required("product.write")
+def update_addon(product_id, material_id):
+    return _maintenance_post(
+        product_id,
+        lambda: product_service.update_addon(
+            product_id,
+            material_id,
+            request.form.get("addon_price"),
+            request.form.get("addon_qty"),
+            request.form.get("addon_status"),
+        ),
+        "加料选项已更新。",
+    )

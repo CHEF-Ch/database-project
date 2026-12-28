@@ -73,7 +73,7 @@ def clerk_order_flow() -> None:
         "M0000004": 25, "M0000006": 20, "M0000007": 1,
     }
     with db_cursor("app") as cur:
-        if schema_version(cur) == "2.6":
+        if schema_version(cur) in {"2.6", "2.7"}:
             with patch.object(order_service, "db_cursor", return_value=nullcontext(cur)):
                 created = order_service.create_order(
                     items=[{"product_id": "P0000001", "qty": 1,
@@ -114,7 +114,7 @@ def clerk_order_flow() -> None:
 
 def clerk_platform_order() -> None:
     with db_cursor("app") as cur:
-        if schema_version(cur) == "2.6":
+        if schema_version(cur) in {"2.6", "2.7"}:
             with patch.object(order_service, "db_cursor", return_value=nullcontext(cur)):
                 detail = order_service.create_order(
                     items=[{"product_id": "P0000001", "qty": 2}],
@@ -140,16 +140,19 @@ def clerk_platform_order() -> None:
 
 
 def customer_scope() -> None:
+    from app import create_app
+    from flask import session
     with db_cursor("customer") as cur:
-        assert order.get_order_detail_for_member(
-            cur, "202609160002", "C0000001"
-        ) is not None
-        assert order.get_order_detail_for_member(
-            cur, "202609160005", "C0000001"
-        ) is None
-        assert inventory.reserve_stock(cur, "M0000001", 1) == 1
+        scoped = schema_version(cur) == "2.7"
+        if scoped:
+            assert cur.execute("SELECT COUNT(*) FROM dbo.shop_order").fetchval() == 0
+            assert cur.execute("SELECT HAS_PERMS_BY_NAME('dbo.item_material', 'OBJECT', "
+                               "'UPDATE', 'reserved_qty', 'COLUMN')").fetchval() == 0
+    with create_app().test_request_context("/"):
+        session.update(role="customer", username="customer1", member_id="C0000001")
+        check_customer_rows(scoped)
 
-    # 顾客没有扣料/流水权限：支付确认阶段由 clerk/系统连接执行
+    # 顾客不能直接扣料。
     try:
         with db_cursor("customer") as cur:
             inventory.confirm_reserved(cur, "M0000001", 1)
@@ -157,6 +160,21 @@ def customer_scope() -> None:
         assert exc.code == "E2003"
     else:
         raise AssertionError("customer 不应有 confirm_reserved 权限")
+
+
+def check_customer_rows(scoped) -> None:
+    with db_cursor("customer") as cur:
+        assert order.get_order_detail_for_member(
+            cur, "202609160002", "C0000001"
+        ) is not None
+        assert order.get_order_detail_for_member(
+            cur, "202609160005", "C0000001"
+        ) is None
+        if scoped:
+            assert cur.execute("SELECT COUNT(*) FROM dbo.shop_order WHERE member_id<>'C0000001' "
+                               "OR member_id IS NULL").fetchval() == 0
+        else:
+            assert inventory.reserve_stock(cur, "M0000001", 1) == 1
 
 
 def stock_path() -> None:
@@ -188,7 +206,7 @@ def main() -> int:
     check("clerk: 订单详情/改状态", clerk_read_paths)
     check("app: 下单→支付→扣料→流水", clerk_order_flow)
     check("app: 平台订单写入", clerk_platform_order)
-    check("customer: 只看自己的单 + 仅预占", customer_scope)
+    check("customer: 只看自己的单 + 受限写权限", customer_scope)
     check("stock: 库存调整 + 流水", stock_path)
     check("manager: 积分/余额 + 流水", manager_member_path)
 

@@ -165,12 +165,14 @@ def restocks():
 @bp.post("/restocks")
 @role_required("restock.create")
 def create_restock():
-    # v1.0 简化：一张补货单只补一种原料；多原料拆成多张单
     try:
+        materials, quantities = request.form.getlist("material_id"), request.form.getlist("qty")
+        if len(materials) != len(quantities):
+            raise AppError(ErrCode.PARAM_INVALID, "补货明细的原料和数量必须一一对应。")
         inventory_service.create_restock(
             supplier_name=request.form.get("supplier_name"),
             employee_id=session.get("employee_id"),
-            items=[(request.form.get("material_id"), request.form.get("qty"))],
+            items=zip(materials, quantities),
         )
     except AppError as err:
         if err.code not in _FORM_LOCAL_ERRORS:
@@ -187,8 +189,25 @@ def create_restock():
 @bp.post("/restocks/<restock_id>/receive")
 @role_required("restock.create")
 def receive_restock(restock_id):
-    inventory_service.receive_restock(restock_id, employee_id=session.get("employee_id"))
-    flash(f"补货单 {restock_id} 已验收，库存已入库并写入 IN 流水。", "success")
+    fields = [(key.removeprefix("received_"), value)
+              for key, value in request.form.items(multi=True) if key.startswith("received_")]
+    if (any(key not in {"csrf_token", "receipt_no"} and not key.startswith("received_")
+            for key in request.form) or len(request.form.getlist("receipt_no")) > 1):
+        raise AppError(ErrCode.PARAM_INVALID, "无法识别实收明细。")
+    result = inventory_service.receive_restock(
+        restock_id, employee_id=session.get("employee_id"), items=fields or None,
+        receipt_no=request.form.get("receipt_no"),
+    )
+    state = "部分入库" if result["restock_status"] == "PARTIAL" else "全部入库"
+    flash(f"补货单 {restock_id} 已{state}，库存流水已更新。", "success")
+    return redirect(url_for("inventory.restocks"))
+
+
+@bp.post("/restocks/<restock_id>/cancel")
+@role_required("restock.create")
+def cancel_restock(restock_id):
+    inventory_service.cancel_restock(restock_id)
+    flash(f"补货单 {restock_id} 已取消，库存未变动。", "success")
     return redirect(url_for("inventory.restocks"))
 
 

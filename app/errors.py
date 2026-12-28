@@ -114,7 +114,13 @@ def classify_db_error(exc: BaseException) -> AppError:
         return AppError(ErrCode.NOT_FOUND, detail=text)
     if "51025" in numbers:
         return AppError(ErrCode.BUSINESS_RULE, "调整后库存超出范围或低于预占量。", detail=text)
-    if "51201" in numbers:
+    if "51502" in numbers:
+        return AppError(ErrCode.PARAM_INVALID, "补货明细格式或数量无效。", detail=text)
+    if "51503" in numbers:
+        return AppError(ErrCode.BUSINESS_RULE, "请检查原料和未收数量，不能超收。", detail=text)
+    if numbers & {"51504", "33504"}:
+        return AppError(ErrCode.FORBIDDEN, "会员身份校验未通过，请重新登录。", detail=text)
+    if numbers & {"51201", "51505"}:
         return AppError(ErrCode.DB_UNAVAILABLE, detail=text)
     if numbers & {"51111", "51112", "51113", "51114", "51115", "51116", "51117",
                   "51202", "51203", "51204", "51302", "51303", "51304", "51305"}:

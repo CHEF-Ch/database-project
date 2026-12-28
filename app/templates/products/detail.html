@@ -10,7 +10,12 @@
 <p class="kv">状态：{{ D.SALE_STATUS_LABELS.get(product.sale_status, product.sale_status) }}</p>
 
 {% if 'product.write' in perms %}
-  <p><a class="btn" href="{{ url_for('product.edit_product', product_id=product.product_id) }}">编辑</a></p>
+  <p class="actions">
+    <a class="btn" href="{{ url_for('product.edit_product', product_id=product.product_id) }}">编辑</a>
+    {% if db_version in ('2.5', '2.6', '2.7') %}
+      <a class="btn" href="{{ url_for('product.maintenance', product_id=product.product_id) }}">维护配方与加料</a>
+    {% endif %}
+  </p>
 {% endif %}
 
 <h2>配方</h2>

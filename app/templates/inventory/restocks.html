@@ -5,10 +5,15 @@
 {% block content %}
 <h1>补货单</h1>
 <p class="crumb"><a href="{{ url_for('inventory.list_stock') }}">← 返回库存</a></p>
-{# 回填：新建失败时从 request.form 取回供应商/原料/数量 #}
+
+{% set v27 = (db_version|default('') == '2.7') %}
+{# 回填：新建失败时从 request.form 取回供应商及多行原料/数量 #}
 {% set v_supplier = (form.get('supplier_name', '') if form else '') or '' %}
-{% set v_material = (form.get('material_id', '') if form else '') or '' %}
-{% set v_qty = (form.get('qty', '') if form else '') or '' %}
+{% set submitted_materials = form.getlist('material_id') if form and form.getlist is defined else [] %}
+{% set submitted_qtys = form.getlist('qty') if form and form.getlist is defined else [] %}
+{% set submitted_count = [submitted_materials|length, submitted_qtys|length]|max %}
+{% set row_count = submitted_count if submitted_count > 0 else 1 %}
+
 {% if error %}
 <div class="banner error" role="alert">
   <p><strong>提交未完成：</strong>{{ error.message }}<span class="note">（错误码 <code>{{ error.code }}</code>）</span></p>
@@ -20,24 +25,55 @@
 {% endif %}
 
 <h2>新建补货单</h2>
-<form method="post" action="{{ url_for('inventory.create_restock') }}" class="form">
+<form method="post" action="{{ url_for('inventory.create_restock') }}" class="form" style="max-width: 680px;">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>供应商
     <input name="supplier_name" maxlength="100" required value="{{ v_supplier }}">
   </label>
-  <label>原料
-    <select name="material_id">
-      {% for m in all_materials %}
-        <option value="{{ m.material_id }}" {% if v_material == m.material_id %}selected{% endif %}>{{ m.material_id }} · {{ m.name }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <label>数量
-    <input name="qty" type="number" min="0.01" step="0.01" required value="{{ v_qty }}">
-  </label>
-  <button class="btn primary" type="submit">新建补货单</button>
+  <div id="restock-items" style="display: grid; gap: .5rem;">
+    {% for idx in range(row_count) %}
+    {% set sel_mid = submitted_materials[idx] if idx < (submitted_materials|length) else '' %}
+    {% set sel_qty = submitted_qtys[idx] if idx < (submitted_qtys|length) else '' %}
+    <div class="restock-row" style="display: flex; gap: .5rem; align-items: flex-end; flex-wrap: wrap;">
+      <label>原料
+        <select name="material_id" class="restock-material" required>
+          <option value="">请选择原料</option>
+          {% for m in all_materials %}
+            <option value="{{ m.material_id }}" data-unit="{{ m.unit }}" {% if sel_mid == m.material_id %}selected{% endif %}>{{ m.material_id }} · {{ m.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>数量
+        <input name="qty" type="number" min="0.01" step="0.01" required value="{{ sel_qty }}" style="width: 7rem;">
+      </label>
+      <span class="note restock-unit">单位：—</span>
+      <button type="button" class="btn tiny remove-restock-row">删除本行</button>
+    </div>
+    {% endfor %}
+  </div>
+  <template id="restock-row-template">
+    <div class="restock-row" style="display: flex; gap: .5rem; align-items: flex-end; flex-wrap: wrap;">
+      <label>原料
+        <select name="material_id" class="restock-material" required>
+          <option value="">请选择原料</option>
+          {% for m in all_materials %}
+            <option value="{{ m.material_id }}" data-unit="{{ m.unit }}">{{ m.material_id }} · {{ m.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>数量
+        <input name="qty" type="number" min="0.01" step="0.01" required style="width: 7rem;">
+      </label>
+      <span class="note restock-unit">单位：—</span>
+      <button type="button" class="btn tiny remove-restock-row">删除本行</button>
+    </div>
+  </template>
+  <div class="actions">
+    <button type="button" class="btn" id="add-restock-row">＋ 添加原料行</button>
+    <button class="btn primary" type="submit">新建补货单</button>
+  </div>
 </form>
-<p class="note">当前简化：一张补货单只补一种原料，多原料拆成多张单。</p>
+<p class="note">一张补货单可填写多种原料；每种原料一行，数量按对应单位填写。</p>
 
 <h2>补货单列表</h2>
 <div class="table-wrap">
@@ -49,22 +85,93 @@
       <td><code>{{ r.restock_id }}</code></td>
       <td>{{ r.supplier_name }}</td>
       <td>{{ D.RESTOCK_STATUS_LABELS.get(r.restock_status, r.restock_status) }}</td>
-      <td>{% for i in r['items'] %}{{ i.material_name }}×{{ i.qty }}{{ i.unit }}{% if not loop.last %}、{% endif %}{% endfor %}</td>
+      <td>
+        {% if v27 %}
+          {% for i in r['items'] %}
+            {{ i.material_name }}：计划 {{ i.qty }}{{ i.unit }}，已收 {{ i.received_qty or 0 }}{{ i.unit }}{% if not loop.last %}<br>{% endif %}
+          {% endfor %}
+        {% else %}
+          {% for i in r['items'] %}{{ i.material_name }}×{{ i.qty }}{{ i.unit }}{% if not loop.last %}、{% endif %}{% endfor %}
+        {% endif %}
+      </td>
       <td>{{ r.employee_id }}</td>
       <td>{{ D.dt(r.created_at) }}</td>
-      <td>{% if r.restock_status == 'PENDING' %}
-        {# 验收 = 加库存 + 写 IN 流水，且无撤销入口；供应商/明细走 data-* 属性
-           （属性值会被正确转义成数据），绝不能拼进 confirm 的 JS 字符串字面量。 #}
+      <td>
+        {% if v27 %}
+          {% if r.restock_status == 'PENDING' %}
+          <form method="post" action="{{ url_for('inventory.cancel_restock', restock_id=r.restock_id) }}"
+                class="cancel-restock-form" style="margin: 0;"
+                data-restock="{{ r.restock_id }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn danger" type="submit">取消补货单</button>
+          </form>
+          {% endif %}
+        {% elif r.restock_status == 'PENDING' %}
+          {# 非 2.7 版本保持整单验收方式；供应商/明细走 data-* 属性，不拼进 JS 字符串。 #}
+          <form method="post" action="{{ url_for('inventory.receive_restock', restock_id=r.restock_id) }}"
+                class="receive-form" style="margin: 0;"
+                data-restock="{{ r.restock_id }}"
+                data-supplier="{{ r.supplier_name }}"
+                data-items="{% for i in r['items'] %}{{ i.material_name }}×{{ i.qty }}{{ i.unit }}{% if not loop.last %}、{% endif %}{% endfor %}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn" type="submit">验收</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% if v27 and r.restock_status in ('PENDING', 'PARTIAL') %}
+    <tr class="restock-receive-row">
+      <td colspan="7">
         <form method="post" action="{{ url_for('inventory.receive_restock', restock_id=r.restock_id) }}"
-              class="receive-form" style="margin:0;"
+              class="receive-lines-form" style="margin: 0;"
               data-restock="{{ r.restock_id }}"
               data-supplier="{{ r.supplier_name }}"
-              data-items="{% for i in r['items'] %}{{ i.material_name }}×{{ i.qty }}{{ i.unit }}{% if not loop.last %}、{% endif %}{% endfor %}">
+              data-items="{% for i in r['items'] %}{{ i.material_name }}（计划 {{ i.qty }}{{ i.unit }}，已收 {{ i.received_qty or 0 }}{{ i.unit }}）{% if not loop.last %}、{% endif %}{% endfor %}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn" type="submit">验收</button>
+          <input type="hidden" name="receipt_no" value="{{ r.receipt_no }}">
+          <p class="note" style="margin: 0 0 .35rem;">填写本次实收数量（可只填部分原料）；留空或 0 表示本次不收。</p>
+          <div class="table-wrap">
+            <table class="table wide">
+              <thead>
+                <tr>
+                  <th scope="col">原料</th>
+                  <th scope="col">计划量</th>
+                  <th scope="col">累计已收</th>
+                  <th scope="col">剩余</th>
+                  <th scope="col">本次实收</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for i in r['items'] %}
+                {% set remaining = i.qty - (i.received_qty or 0) %}
+                {% set remaining_safe = remaining if remaining > 0 else 0 %}
+                <tr>
+                  <td>{{ i.material_name }} <span class="note"><code>{{ i.material_id }}</code></span></td>
+                  <td>{{ i.qty }} {{ i.unit }}</td>
+                  <td>{{ i.received_qty or 0 }} {{ i.unit }}</td>
+                  <td>{{ remaining_safe }} {{ i.unit }}</td>
+                  <td>
+                    <input name="received_{{ i.material_id }}" type="number" min="0" step="0.01"
+                           max="{{ remaining_safe }}" data-remaining="{{ remaining_safe }}"
+                           data-material="{{ i.material_name }}" data-unit="{{ i.unit }}"
+                           {% if remaining_safe == 0 %}disabled value="0"{% endif %}
+                           placeholder="空/0 不收" style="width: 8rem;"
+                           aria-label="{{ i.material_name }} 本次实收">
+                    {{ i.unit }}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="actions" style="margin-top: .5rem;">
+            <button type="button" class="btn fill-remaining-btn">填满全部剩余</button>
+            <button class="btn primary" type="submit">提交本次验收</button>
+          </div>
         </form>
-      {% endif %}</td>
+      </td>
     </tr>
+    {% endif %}
     {% else %}
     <tr><td colspan="7" class="note">暂无补货单。</td></tr>
     {% endfor %}
@@ -77,8 +184,54 @@
 <p><a class="btn" href="{{ url_for('inventory.list_stock') }}">返回库存</a></p>
 
 <script>
-/* 二次确认：把“哪张单、什么货、多少”摆出来再提交。
-   addEventListener + preventDefault（onclick="confirm()" 那种写法拦不住提交）。 */
+/* 新建补货单：动态增删原料行，并显示所选原料的单位。 */
+(function () {
+  var rows = document.getElementById('restock-items');
+  var addBtn = document.getElementById('add-restock-row');
+  var tpl = document.getElementById('restock-row-template');
+  if (!rows) { return; }
+
+  function syncUnit(row) {
+    if (!row) { return; }
+    var sel = row.querySelector('.restock-material');
+    var unitEl = row.querySelector('.restock-unit');
+    if (!sel || !unitEl) { return; }
+    var opt = sel.options[sel.selectedIndex];
+    var unit = opt ? (opt.dataset.unit || '') : '';
+    unitEl.textContent = '单位：' + (unit || '—');
+  }
+
+  rows.querySelectorAll('.restock-row').forEach(syncUnit);
+  rows.addEventListener('change', function (ev) {
+    if (ev.target.classList && ev.target.classList.contains('restock-material')) {
+      syncUnit(ev.target.closest('.restock-row'));
+    }
+  });
+  if (addBtn && tpl) {
+    addBtn.addEventListener('click', function () {
+      var node = tpl.content.firstElementChild.cloneNode(true);
+      rows.appendChild(node);
+      syncUnit(node);
+      var sel = node.querySelector('.restock-material');
+      if (sel) { sel.focus(); }
+    });
+  }
+  rows.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('.remove-restock-row') : null;
+    if (!btn) { return; }
+    var row = btn.closest('.restock-row');
+    if (!row) { return; }
+    if (rows.querySelectorAll('.restock-row').length > 1) {
+      row.remove();
+    } else {
+      row.querySelectorAll('input, select').forEach(function (el) { el.value = ''; });
+      syncUnit(row);
+    }
+  });
+})();
+
+{% if not v27 %}
+/* 非 2.7 版本整单验收二次确认。 */
 (function () {
   document.querySelectorAll('form.receive-form').forEach(function (form) {
     form.addEventListener('submit', function (ev) {
@@ -91,5 +244,69 @@
     });
   });
 })();
+{% else %}
+/* 2.7 部分实收：填满剩余、提交校验与二次确认；取消补货单二次确认。 */
+(function () {
+  function toNumber(value) {
+    var n = parseFloat(value);
+    return isFinite(n) ? n : 0;
+  }
+  document.querySelectorAll('form.receive-lines-form').forEach(function (form) {
+    var fillBtn = form.querySelector('.fill-remaining-btn');
+    if (fillBtn) {
+      fillBtn.addEventListener('click', function () {
+        form.querySelectorAll('input[data-remaining]').forEach(function (input) {
+          var rem = toNumber(input.dataset.remaining);
+          input.value = rem > 0 ? rem : 0;
+        });
+      });
+    }
+    form.addEventListener('submit', function (ev) {
+      var inputs = form.querySelectorAll('input[data-remaining]');
+      var arrivals = [];
+      for (var i = 0; i < inputs.length; i++) {
+        var input = inputs[i];
+        var raw = (input.value || '').trim();
+        if (raw === '') { continue; }
+        var v = parseFloat(raw);
+        var rem = toNumber(input.dataset.remaining);
+        if (!isFinite(v) || v < 0) {
+          alert('本次实收数量不能为负数或非数字。');
+          ev.preventDefault();
+          input.focus();
+          return;
+        }
+        if (v > rem) {
+          alert('本次实收不能超过该原料的剩余数量。');
+          ev.preventDefault();
+          input.focus();
+          return;
+        }
+        if (v > 0) { arrivals.push(input.dataset.material + ' ' + v + input.dataset.unit); }
+      }
+      if (!arrivals.length) {
+        alert('请至少填写一行本次实收数量（大于 0）。');
+        ev.preventDefault();
+        return;
+      }
+      var d = form.dataset;
+      var msg = '确认验收补货单 ' + (d.restock || '') + '？\n\n'
+        + '供应商：' + (d.supplier || '—') + '\n'
+        + '明细：' + (d.items || '—') + '\n\n'
+        + '本次入库：' + arrivals.join('、') + '\n确认后将增加库存并写入入库流水。';
+      if (!window.confirm(msg)) { ev.preventDefault(); }
+    });
+  });
+
+  document.querySelectorAll('form.cancel-restock-form').forEach(function (form) {
+    form.addEventListener('submit', function (ev) {
+      var d = form.dataset;
+      var msg = '确认取消补货单 ' + (d.restock || '') + '？\n\n'
+        + '取消后该单不能再验收，也不会增加库存。';
+      if (!window.confirm(msg)) { ev.preventDefault(); }
+    });
+  });
+})();
+{% endif %}
 </script>
 {% endblock %}

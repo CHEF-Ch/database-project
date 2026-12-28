@@ -198,3 +198,164 @@ def get_addon_option(
         material_id,
     )
     return fetch_one(cur)
+
+
+def list_material_options(cur, *, kind: str | None = None) -> list[dict[str, Any]]:
+    """维护页下拉用的原料列表；可按 ``material_kind`` 过滤。"""
+    sql = "SELECT material_id, name, unit, material_kind FROM dbo.item_material"
+    params: list[Any] = []
+    if kind is not None:
+        sql += " WHERE material_kind = ?"
+        params.append(kind)
+    sql += " ORDER BY material_id"
+    cur.execute(sql, *params)
+    return rows_to_dicts(cur)
+
+
+def get_material(cur, material_id: str, *, for_update: bool = False) -> dict[str, Any] | None:
+    """按主码取原料/加料基础信息。"""
+    lock = " WITH (UPDLOCK, ROWLOCK)" if for_update else ""
+    cur.execute(
+        f"SELECT material_id, name, unit, material_kind "
+        f"FROM dbo.item_material{lock} WHERE material_id = ?",
+        material_id,
+    )
+    return fetch_one(cur)
+
+
+def get_recipe_row(cur, product_id: str, material_id: str) -> dict[str, Any] | None:
+    """取某商品某原料的配方行（含原料名称、单位与类别）。"""
+    cur.execute(
+        """
+        SELECT r.product_id, r.material_id, m.name AS material_name, m.unit,
+               m.material_kind, r.qty
+        FROM dbo.item_recipe AS r
+        JOIN dbo.item_material AS m ON m.material_id = r.material_id
+        WHERE r.product_id = ? AND r.material_id = ?
+        """,
+        product_id,
+        material_id,
+    )
+    return fetch_one(cur)
+
+
+def count_recipe_rows(cur, product_id: str) -> int:
+    """统计某商品当前配方行数。"""
+    cur.execute("SELECT COUNT(*) FROM dbo.item_recipe WHERE product_id = ?", product_id)
+    return int(fetch_scalar(cur, 0) or 0)
+
+
+def create_recipe_row(
+    cur,
+    *,
+    product_id: str,
+    material_id: str,
+    qty: Decimal | int | float | str,
+) -> dict[str, Any] | None:
+    """新增一条配方行并返回该行。"""
+    cur.execute(
+        """
+        INSERT INTO dbo.item_recipe (product_id, material_id, qty)
+        VALUES (?, ?, ?)
+        """,
+        product_id,
+        material_id,
+        _money(qty),
+    )
+    return get_recipe_row(cur, product_id, material_id)
+
+
+def update_recipe_row(
+    cur,
+    product_id: str,
+    material_id: str,
+    qty: Decimal | int | float | str,
+) -> bool:
+    """按复合主码更新配方用量；返回是否命中一行。"""
+    cur.execute(
+        "UPDATE dbo.item_recipe SET qty = ? WHERE product_id = ? AND material_id = ?",
+        _money(qty),
+        product_id,
+        material_id,
+    )
+    return cur.rowcount == 1
+
+
+def delete_recipe_row(cur, product_id: str, material_id: str) -> bool:
+    """按复合主码删除配方行；返回是否命中一行。"""
+    cur.execute(
+        "DELETE FROM dbo.item_recipe WHERE product_id = ? AND material_id = ?",
+        product_id,
+        material_id,
+    )
+    return cur.rowcount == 1
+
+
+def create_addon_option(
+    cur,
+    *,
+    product_id: str,
+    material_id: str,
+    addon_price: Decimal | int | float | str,
+    addon_qty: Decimal | int | float | str,
+    addon_status: str = "AVAILABLE",
+) -> dict[str, Any] | None:
+    """新增加料选项；带触发器的表不使用裸 OUTPUT，插入后重新查询返回。"""
+    cur.execute(
+        """
+        INSERT INTO dbo.item_addon_option
+            (product_id, material_id, addon_price, addon_qty, addon_status)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        product_id,
+        material_id,
+        _money(addon_price),
+        _money(addon_qty),
+        addon_status,
+    )
+    return get_addon_option(cur, product_id, material_id)
+
+
+def update_addon_option(cur, product_id: str, material_id: str, **changes: Any) -> bool:
+    """按复合主码更新加料选项白名单字段，返回是否命中一行。"""
+    allowed = ("addon_price", "addon_qty", "addon_status")
+    fields: list[str] = []
+    params: list[Any] = []
+    for key in allowed:
+        if key not in changes or changes[key] is None:
+            continue
+        fields.append(f"{key} = ?")
+        value = changes[key]
+        if key in {"addon_price", "addon_qty"}:
+            value = _money(value)
+        params.append(value)
+    if not fields:
+        return False
+    params.extend([product_id, material_id])
+    cur.execute(
+        f"UPDATE dbo.item_addon_option SET {', '.join(fields)} "
+        "WHERE product_id = ? AND material_id = ?",
+        *params,
+    )
+    return cur.rowcount == 1
+
+
+def find_pending_order_without_usage(cur, product_id: str) -> str | None:
+    """查找含该商品、仍待支付且缺少原料耗用快照的订单号。"""
+    cur.execute(
+        """
+        SELECT TOP 1 o.order_id
+        FROM dbo.shop_order AS o
+        JOIN dbo.order_item AS i ON i.order_id = o.order_id
+        WHERE o.order_status = 'PENDING'
+          AND i.product_id = ?
+          AND NOT EXISTS (
+              SELECT 1 FROM dbo.order_material_usage AS u
+              WHERE u.order_id = o.order_id
+          )
+        ORDER BY o.order_id
+        """,
+        product_id,
+    )
+    value = fetch_scalar(cur)
+    return str(value) if value is not None else None

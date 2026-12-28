@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from decimal import Decimal
 from typing import Any, Iterable, Mapping
@@ -20,6 +21,7 @@ from app.dao._utils import (
     rows_to_dicts,
 )
 from app.errors import AppError, ErrCode
+from app.dao.connection import schema_version
 
 _MATERIAL_SELECT = """
 SELECT material_id, name, unit, material_kind,
@@ -519,6 +521,17 @@ def create_restock(
     """
     restock_id = restock_id or next_restock_id(cur)
     now = created_at or datetime.now()
+    if schema_version(cur) == "2.7":
+        lines = [{"material_id": mid, "qty": str(_positive(qty, label="补货数量"))}
+                 for mid, qty in items]
+        cur.execute("EXEC dbo.usp_create_restock ?, ?, ?, ?, ?",
+                    restock_id, supplier_name, employee_id, now, json.dumps(lines))
+        header = get_restock(cur, restock_id)
+        if header is None:
+            raise AppError(ErrCode.INTERNAL, detail="补货单创建后未找到记录")
+        header["receipt_no"] = 0
+        header["items"] = list_restock_items(cur, restock_id, receipts=True)
+        return header
     cur.execute(
         """
         INSERT INTO dbo.inv_restock
@@ -558,11 +571,12 @@ def add_restock_item(
     )
 
 
-def list_restock_items(cur, restock_id: str) -> list[dict[str, Any]]:
+def list_restock_items(cur, restock_id: str, *, receipts=False) -> list[dict[str, Any]]:
     """补货单明细。"""
+    extra = ", i.received_qty" if receipts else ""
     cur.execute(
-        """
-        SELECT i.restock_id, i.material_id, m.name AS material_name, m.unit, i.qty
+        f"""
+        SELECT i.restock_id, i.material_id, m.name AS material_name, m.unit, i.qty{extra}
         FROM dbo.inv_restock_item AS i
         JOIN dbo.item_material AS m ON m.material_id = i.material_id
         WHERE i.restock_id = ?
@@ -599,6 +613,9 @@ def receive_restock(
 
     返回验收后的补货单（含明细）；重复验收/单据不存在/不是 PENDING 时返回 None。
     """
+    if schema_version(cur) == "2.7":
+        return receive_restock_transaction(cur, restock_id, employee_id, receipts=True,
+                                           received_at=received_at)
     now = received_at or datetime.now()
     header = get_restock(cur, restock_id, for_update=True)
     if header is None or header["restock_status"] != "PENDING":
@@ -640,27 +657,39 @@ def receive_restock(
     return result
 
 
-def receive_restock_transaction(cur, restock_id: str, employee_id: str) -> dict[str, Any] | None:
+def receive_restock_transaction(cur, restock_id: str, employee_id: str, *,
+                                receipts=False, quantities=None, receipt_no=0,
+                                received_at=None) -> dict[str, Any] | None:
     """执行 v2.4 验收过程，再读取提交前的单据与明细。"""
-    cur.execute(
-        "EXEC dbo.usp_receive_restock @restock_id = ?, @employee_id = ?",
-        restock_id,
-        employee_id,
-    )
+    if receipts:
+        payload = None if quantities is None else json.dumps(quantities, default=str)
+        cur.execute("EXEC dbo.usp_receive_restock ?, ?, ?, ?, ?",
+                    restock_id, employee_id, received_at, payload, receipt_no)
+    else:
+        cur.execute("EXEC dbo.usp_receive_restock ?, ?", restock_id, employee_id)
     if fetch_scalar(cur, 0) != 1:
         return None
     result = get_restock(cur, restock_id)
     assert result is not None
-    result["items"] = list_restock_items(cur, restock_id)
+    result["items"] = list_restock_items(cur, restock_id, receipts=receipts)
+    if receipts:
+        result["receipt_no"] = receipt_no + 1
     return result
 
 
-def list_restocks(cur, *, limit: int | None = 100, offset: int | None = 0) -> list[dict[str, Any]]:
+def cancel_restock(cur, restock_id: str) -> bool:
+    cur.execute("EXEC dbo.usp_cancel_restock ?", restock_id)
+    return fetch_scalar(cur, 0) == 1
+
+
+def list_restocks(cur, *, limit: int | None = 100, offset: int | None = 0,
+                  receipts=False) -> list[dict[str, Any]]:
     """补货单列表（按创建时间倒序，供验收页展示）。"""
+    extra = ", receipt_no" if receipts else ""
     cur.execute(
-        """
+        f"""
         SELECT restock_id, supplier_name, restock_status, employee_id,
-               created_at, received_at
+               created_at, received_at{extra}
         FROM dbo.inv_restock
         ORDER BY created_at DESC, restock_id DESC
         OFFSET ? ROWS FETCH NEXT ? ROWS ONLY

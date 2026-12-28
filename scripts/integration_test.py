@@ -46,7 +46,7 @@ sys.path.insert(0, str(ROOT))
 from app import create_app
 from _csrf_client import make_client, raw_client                                        # noqa: E402
 from app.config import Config                                     # noqa: E402
-from app.dao.connection import connect, schema_version, EXPECTED_PARTS_BY_VERSION  # noqa: E402
+from app.dao.connection import connect, member_scope, schema_version, EXPECTED_PARTS_BY_VERSION  # noqa: E402
 from app.errors import AppError, classify_db_error                 # noqa: E402
 import app.services.inventory_service as inventory_svc             # noqa: E402
 import app.services.order_service as order_svc                     # noqa: E402
@@ -289,7 +289,8 @@ class Runner:
         def fake_db_cursor(role=None, commit=False):
             runner.cur.execute("SAVE TRANSACTION sp_call")
             try:
-                yield runner.cur
+                with member_scope(runner.cur, role):
+                    yield runner.cur
             except BaseException as exc:
                 try:
                     runner.cur.execute("ROLLBACK TRANSACTION sp_call")
@@ -493,6 +494,9 @@ def sql_permission_probes(r: Runner) -> None:
         try:
             conn = _sql_login_connect(login)
             cur = conn.cursor()
+            if cid == "PERM-16" and schema_version(cur) == "2.7":
+                # 2.7 撤销顾客最后一项列 UPDATE，拒绝由列级 230 变为表级 229。
+                expect = "229"
             cur.execute(sql)
             cur.fetchall() if cur.description else None
             conn.rollback()
@@ -1105,7 +1109,7 @@ def check_order_collision(r: Runner) -> None:
 @contextmanager
 def fail_after_order_write(version: str):
     """在真实写入之后抛错，覆盖旧版 DAO 和 R07 存储过程两条路径。"""
-    method = "create_order_proc" if version == "2.6" else "insert_order_item"
+    method = "create_order_proc" if version in {"2.6", "2.7"} else "insert_order_item"
     original = getattr(order_svc._order, method)
 
     def boom(*args, **kwargs):
@@ -2575,7 +2579,7 @@ def main() -> int:
     if concurrency:
         if not R07_DB:
             with connect() as current:
-                if schema_version(current.cursor()) == "2.6":
+                if schema_version(current.cursor()) in {"2.6", "2.7"}:
                     raise SystemExit("v2.6 请设置 R07_CONCURRENCY_DB，勿使用 v1.0 并发库。")
         if R07_DB:
             if (not re.fullmatch(r"MilkTeaShop_week11_week13_r07_[0-9]+", R07_DB)
@@ -2584,7 +2588,7 @@ def main() -> int:
             probe = direct(R07_DB)
             try:
                 cur = probe.cursor()
-                if schema_version(cur) != "2.6" or cur.execute("SELECT COUNT(*) FROM dbo.shop_order").fetchval() != 7:
+                if schema_version(cur) not in {"2.6", "2.7"} or cur.execute("SELECT COUNT(*) FROM dbo.shop_order").fetchval() != 7:
                     raise SystemExit("R07 并发库必须是新建的 v2.6 种子库。")
                 sandbox_ok = True
             finally:

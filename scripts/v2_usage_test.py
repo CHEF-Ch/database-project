@@ -10,7 +10,7 @@ def main() -> None:
         assert h.one(
             "SELECT CONVERT(nvarchar(20), value) FROM sys.extended_properties "
             "WHERE class = 0 AND name = N'milktea_schema_version'"
-        ) in {"2.1", "2.2", "2.5", "2.6"}
+        ) in {"2.1", "2.2", "2.5", "2.6", "2.7"}
         h.cur.execute("UPDATE dbo.item_material SET stock_qty = reserved_qty + 5000")
         h.login("customer1")
         form = {

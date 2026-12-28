@@ -17,6 +17,7 @@ from app.dao._utils import (
     rows_to_dicts,
 )
 from app.errors import AppError, ErrCode
+from app.dao.connection import schema_version
 
 _ORDER_COLUMNS = """
     order_id, channel, order_mode, order_status, member_id, employee_id,
@@ -61,16 +62,19 @@ def next_order_id(cur, *, day: date | datetime | str | None = None) -> str:
     会等待，拿到下一个序号。若仍撞主码，业务层可捕获 2627 重试。
     """
     prefix, next_prefix = _day_range(cur, day)
-    cur.execute(
-        """
-        SELECT ISNULL(MAX(TRY_CAST(RIGHT(order_id, 4) AS int)), 0) + 1
-        FROM dbo.shop_order WITH (UPDLOCK, HOLDLOCK)
-        WHERE order_id >= CAST(? AS CHAR(12))
-          AND order_id <  CAST(? AS CHAR(12))
-        """,
-        prefix,
-        next_prefix,
-    )
+    if schema_version(cur) == "2.7":
+        cur.execute("EXEC dbo.usp_next_order_sequence ?, ?", prefix, next_prefix)
+    else:
+        cur.execute(
+            """
+            SELECT ISNULL(MAX(TRY_CAST(RIGHT(order_id, 4) AS int)), 0) + 1
+            FROM dbo.shop_order WITH (UPDLOCK, HOLDLOCK)
+            WHERE order_id >= CAST(? AS CHAR(12))
+              AND order_id <  CAST(? AS CHAR(12))
+            """,
+            prefix,
+            next_prefix,
+        )
     sequence = int(fetch_scalar(cur, 1))
     if sequence > 9_999:
         raise AppError(ErrCode.BUSINESS_RULE, detail="当日订单号已超过 4 位")

@@ -594,7 +594,7 @@ def _create_order_tx(
     status = "PAID" if channel == "PLATFORM" or method == "CASH" else "PENDING"
     paid_at = created_at if status == "PAID" else None
 
-    if schema_version(cur) == "2.6":
+    if schema_version(cur) in {"2.6", "2.7"}:
         # R07：预占/扣减/流水/券/积分/明细写入统一交给过程（过程内做状态机与幂等）。
         # 页面需要指出缺货原料，过程仍以条件 UPDATE 作最终校验。
         materials = _inv.get_materials_for_update(cur, usages)
@@ -816,7 +816,7 @@ def pay_order(
             if _money(member["balance"]) < total:
                 raise AppError(ErrCode.BUSINESS_RULE, "会员余额不足。")
 
-        if schema_version(cur) == "2.6":
+        if schema_version(cur) in {"2.6", "2.7"}:
             # R07：余额扣减/库存确认/券核销/计分/支付字段统一交给过程。
             usages = _pending_order_usage(cur, order_id)
             materials = _inv.get_materials_for_update(cur, usages)
@@ -915,7 +915,7 @@ def cancel_order(
                 detail=f"订单状态 {order['order_status']} 不能取消（已付款请走退款）",
             )
 
-        if schema_version(cur) == "2.6":
+        if schema_version(cur) in {"2.6", "2.7"}:
             # R07：状态迁移/释放预占/退券统一交给过程。
             _pending_order_usage(cur, order_id)
             _order.cancel_order_proc(cur, order_id=order_id)
@@ -962,7 +962,7 @@ def refund_order(
                 detail=f"订单状态 {order['order_status']} 不能退款",
             )
 
-        if schema_version(cur) == "2.6":
+        if schema_version(cur) in {"2.6", "2.7"}:
             # R07：退款额/余额退回/积分冲正/退券统一交给过程（金额取订单，不信任客户端）。
             _order.refund_order_proc(cur, order_id=order_id)
             return _order.get_order_detail(cur, order_id)
@@ -1029,7 +1029,7 @@ def update_order_status(
                 ErrCode.BUSINESS_RULE,
                 detail=f"非法状态流转：{current} → {target}",
             )
-        if schema_version(cur) == "2.6":
+        if schema_version(cur) in {"2.6", "2.7"}:
             # R07：状态流转走过程（MAKING 用 usp_order_making，失败 THROW；COMPLETED 沿用 usp_complete_order）。
             if target == "COMPLETED":
                 if _order.complete_order(cur, order_id) != 1:

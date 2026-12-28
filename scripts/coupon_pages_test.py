@@ -9,7 +9,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import unittest
+from time import time
 from decimal import Decimal
+from flask import session
 
 from app import create_app
 from app.services import coupon_service, member_service
@@ -18,6 +20,7 @@ from app.dao.connection import db_cursor
 from app.errors import AppError
 
 MEMBER = "C0000002"              # 种子会员，无历史充值
+CUSTOMER = "C0000001"            # customer1 的启用绑定
 TEST_REF = "TESTRECHG20261201"
 TEST_RULE_NAME = "F02测试券"
 
@@ -29,22 +32,23 @@ class PermissionTests(unittest.TestCase):
         self.app = create_app()
         self.client = self.app.test_client()
 
-    def login(self, role, member_id=None):
+    def login(self, role):
         with self.client.session_transaction() as s:
+            s.clear()
             s["role"] = role
-            if member_id:
-                s["member_id"] = member_id
+            if role == "customer":
+                s.update(username="customer1", member_id=CUSTOMER, last_activity=int(time()))
 
     def test_coupon_rules_manager_only(self):
         self.login("manager")
         self.assertEqual(self.client.get("/coupons/").status_code, 200)
         self.login("clerk")
         self.assertEqual(self.client.get("/coupons/").status_code, 403)
-        self.login("customer", MEMBER)
+        self.login("customer")
         self.assertEqual(self.client.get("/coupons/").status_code, 403)
 
     def test_my_coupons_customer_only(self):
-        self.login("customer", MEMBER)
+        self.login("customer")
         self.assertEqual(self.client.get("/coupons/mine").status_code, 200)
         self.login("clerk")
         self.assertEqual(self.client.get("/coupons/mine").status_code, 403)
@@ -54,7 +58,7 @@ class PermissionTests(unittest.TestCase):
         self.assertEqual(self.client.get("/members/recharge").status_code, 200)
         self.login("manager")
         self.assertEqual(self.client.get("/members/recharge").status_code, 200)
-        self.login("customer", MEMBER)
+        self.login("customer")
         self.assertEqual(self.client.get("/members/recharge").status_code, 403)
 
 
@@ -72,9 +76,11 @@ class ServiceTests(unittest.TestCase):
             got = coupon_service.get_coupon_rule(rid)
             self.assertEqual(got["discount_amount"], Decimal("8.00"))
 
-            issued = coupon_service.issue_coupon(coupon_rule_id=rid, member_id=MEMBER)
+            issued = coupon_service.issue_coupon(coupon_rule_id=rid, member_id=CUSTOMER)
             self.assertEqual(issued["coupon_status"], "UNUSED")
-            mine = coupon_service.list_my_coupons(member_id=MEMBER)
+            with create_app().test_request_context("/"):
+                session.update(role="customer", username="customer1", member_id=CUSTOMER)
+                mine = coupon_service.list_my_coupons(member_id=CUSTOMER)
             self.assertTrue(any(c["member_coupon_id"] == issued["member_coupon_id"] for c in mine))
         finally:
             with db_cursor("app", commit=True) as cur:

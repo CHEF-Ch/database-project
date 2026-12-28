@@ -116,13 +116,13 @@ def check_quote_and_history(app):
 
 if __name__ == "__main__":
     assert Config.DB_NAME == "MilkTeaShop_week11_refactor" or re.fullmatch(
-        r"MilkTeaShop_week11_week13_r07_\d+", Config.DB_NAME
-    ), "必须使用独立 v2.5/v2.6 验收库"
+        r"MilkTeaShop_week11_week13_(?:r07|extensions)_\d+", Config.DB_NAME
+    ), "必须使用独立 v2.5 至 v2.7 验收库"
     Config.DB_AUTH = "sql"
     for name, password in _SQL_LOGIN_PWD.items():
         os.environ.setdefault(name, password)
     health = probe_database()
-    assert health["schema_version"] in {"2.5", "2.6"} and health["fingerprint"]["match"], health
+    assert health["schema_version"] in {"2.5", "2.6", "2.7"} and health["fingerprint"]["match"], health
     application = create_app()
     check_reports_and_login(application)
     check_quote_and_history(application)

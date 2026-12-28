@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT))
 from app import create_app
 from _csrf_client import make_client                                    # noqa: E402
 from app.config import Config                                 # noqa: E402
-from app.dao.connection import connect, schema_version        # noqa: E402
+from app.dao.connection import connect, member_scope, schema_version        # noqa: E402
 from unittest.mock import patch
 import app.services.inventory_service as inventory_svc        # noqa: E402
 import app.services.order_service as order_svc                # noqa: E402
@@ -72,7 +72,7 @@ class Harness:
     def __init__(self) -> None:
         # 外层事务连接：trusted 用当前 Windows 账户；sql 模式借用 role_app（能读写本用例涉及的表）
         self.conn = connect("app" if Config.DB_AUTH == "sql" else None)
-        self.impersonate = Config.DB_AUTH == "sql" and schema_version(self.conn.cursor()) == "2.6"
+        self.impersonate = Config.DB_AUTH == "sql" and schema_version(self.conn.cursor()) in {"2.6", "2.7"}
         if self.impersonate:
             # 单事务内既要准备缺货夹具，又要按真实业务角色切换（包括经理退款）。
             self.conn.close()
@@ -98,7 +98,8 @@ class Harness:
                 harness.cur.execute(f"EXECUTE AS USER = '{login}'")
                 assert harness.cur.execute("SELECT USER_NAME()").fetchval() == login
             try:
-                yield harness.cur
+                with member_scope(harness.cur, role):
+                    yield harness.cur
             except BaseException:
                 harness.cur.execute("ROLLBACK TRANSACTION sp_call")
                 raise

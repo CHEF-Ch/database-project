@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% import "_display.html" as D %}
+{% block title %}维护配方与加料 · MilkTeaShop{% endblock %}
+
+{% block content %}
+<h1>维护配方与加料</h1>
+<p class="crumb"><a href="{{ url_for('product.detail', product_id=product.product_id) }}">← 返回商品详情</a></p>
+<p class="kv">商品：<strong>{{ product.name }}</strong>（{{ D.SIZE_LABELS.get(product.size, product.size) }}）　编号：<code>{{ product.product_id }}</code></p>
+<p class="kv">状态：{{ D.SALE_STATUS_LABELS.get(product.sale_status, product.sale_status) }}　售价：{{ product.unit_price }}</p>
+
+{% if error %}
+<div class="banner error" role="alert">
+  <p><strong>提交未完成：</strong>{{ error.message }}<span class="note">（错误码 <code>{{ error.code }}</code>）</span></p>
+  <p class="note">可修改后重新提交；若反复失败，请把请求标识 <code>{{ g.request_id }}</code> 提供给管理员。</p>
+</div>
+{% endif %}
+{% if pending_missing %}
+<div class="banner error" role="alert">
+  <p>该商品存在缺少原料耗用快照的待支付订单，暂时不能维护配方或加料，请先核对处理。</p>
+</div>
+{% endif %}
+<p class="note">维护只影响后续下单；历史订单与已有待支付单按下单时的价格和耗用快照结算。在售商品至少保留一条配方。</p>
+
+<h2>基础配方</h2>
+<div class="table-wrap">
+<table class="table wide">
+  <thead><tr><th scope="col">原料</th><th scope="col">类别</th><th scope="col">单位</th><th scope="col">每杯用量</th><th scope="col">操作</th></tr></thead>
+  <tbody>
+    {% for r in product.recipe %}
+    {% set row_qty_form = error and form_endpoint == 'product.update_recipe' and form_material_id == r.material_id %}
+    <tr>
+      <td>{{ r.material_name }} <span class="note"><code>{{ r.material_id }}</code></span></td>
+      <td>{{ '加料' if r.material_kind == 'ADDON' else '原料' }}</td>
+      <td>{{ r.unit }}</td>
+      <td>
+        <form method="post" action="{{ url_for('product.update_recipe', product_id=product.product_id, material_id=r.material_id) }}" style="display:flex;gap:.35rem;align-items:center;margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input name="qty" aria-label="{{ r.material_name }}每杯用量（{{ r.unit }}）" type="number" min="0.01" step="0.01" required style="width:6.5rem;" value="{{ form.get('qty', '') if row_qty_form else r.qty }}">
+          <button class="btn" type="submit">保存</button>
+        </form>
+      </td>
+      <td>
+        <form method="post" action="{{ url_for('product.delete_recipe', product_id=product.product_id, material_id=r.material_id) }}" style="margin:0;" onsubmit="return confirm('确定删除这条配方吗？');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn danger" type="submit">删除</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="note">暂无配方。</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>添加配方行</h2>
+<form method="post" action="{{ url_for('product.add_recipe', product_id=product.product_id) }}" class="form inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>原料
+    <select name="material_id" required>
+      <option value="">请选择原料</option>
+      {% for m in materials %}
+      <option value="{{ m.material_id }}" {% if error and form_endpoint == 'product.add_recipe' and form.get('material_id') == m.material_id %}selected{% endif %}>{{ m.material_id }} · {{ m.name }}（{{ '加料' if m.material_kind == 'ADDON' else '原料' }}，{{ m.unit }}）</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>每杯用量
+    <input name="qty" type="number" min="0.01" step="0.01" required value="{{ form.get('qty', '') if error and form_endpoint == 'product.add_recipe' else '' }}">
+  </label>
+  <button class="btn primary" type="submit">添加配方</button>
+</form>
+
+<h2>加料选项</h2>
+{% for a in product.addons %}
+{% set row_addon_form = error and form_endpoint == 'product.update_addon' and form_material_id == a.material_id %}
+<div class="panel" style="margin:.5rem 0;padding:.5rem .75rem;border:1px solid var(--line);border-radius:8px;background:#fff;">
+  <p class="kv"><strong>{{ a.material_name }}</strong> <span class="note"><code>{{ a.material_id }}</code> · 单位 {{ a.unit }} · 当前{{ D.ADDON_STATUS_LABELS.get(a.addon_status, a.addon_status) }}</span></p>
+  <form method="post" action="{{ url_for('product.update_addon', product_id=product.product_id, material_id=a.material_id) }}" class="form inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>单价（元）
+      <input name="addon_price" type="number" min="0.01" step="0.01" required value="{{ form.get('addon_price', '') if row_addon_form else a.addon_price }}">
+    </label>
+    <label>每份用量
+      <input name="addon_qty" type="number" min="0.01" step="0.01" required value="{{ form.get('addon_qty', '') if row_addon_form else a.addon_qty }}">
+    </label>
+    <label>状态
+      <select name="addon_status">
+        {% set cur_status = (form.get('addon_status', '') if row_addon_form else a.addon_status) or a.addon_status %}
+        <option value="AVAILABLE" {% if cur_status == 'AVAILABLE' %}selected{% endif %}>可选（上架）</option>
+        <option value="UNAVAILABLE" {% if cur_status == 'UNAVAILABLE' %}selected{% endif %}>不可选（下架）</option>
+      </select>
+    </label>
+    <button class="btn" type="submit">保存</button>
+  </form>
+</div>
+{% else %}
+<p class="note">暂无可选加料。</p>
+{% endfor %}
+
+<h2>添加加料选项</h2>
+<form method="post" action="{{ url_for('product.add_addon', product_id=product.product_id) }}" class="form inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>加料
+    <select name="material_id" required>
+      <option value="">请选择加料</option>
+      {% for m in addon_materials %}
+      <option value="{{ m.material_id }}" {% if error and form_endpoint == 'product.add_addon' and form.get('material_id') == m.material_id %}selected{% endif %}>{{ m.material_id }} · {{ m.name }}（{{ m.unit }}）</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>单价（元）
+    <input name="addon_price" type="number" min="0.01" step="0.01" required value="{{ form.get('addon_price', '') if error and form_endpoint == 'product.add_addon' else '' }}">
+  </label>
+  <label>每份用量
+    <input name="addon_qty" type="number" min="0.01" step="0.01" required value="{{ form.get('addon_qty', '') if error and form_endpoint == 'product.add_addon' else '' }}">
+  </label>
+  <label>状态
+    {% set new_status = (form.get('addon_status', '') if error and form_endpoint == 'product.add_addon' else '') or 'AVAILABLE' %}
+    <select name="addon_status">
+      <option value="AVAILABLE" {% if new_status == 'AVAILABLE' %}selected{% endif %}>可选（上架）</option>
+      <option value="UNAVAILABLE" {% if new_status == 'UNAVAILABLE' %}selected{% endif %}>不可选（下架）</option>
+    </select>
+  </label>
+  <button class="btn primary" type="submit">添加加料</button>
+</form>
+
+<p><a class="btn" href="{{ url_for('product.detail', product_id=product.product_id) }}">返回商品详情</a></p>
+{% endblock %}

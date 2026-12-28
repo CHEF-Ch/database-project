@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 
 from app.dao import inventory as _inv
@@ -26,13 +27,6 @@ def _non_zero_delta(value) -> Decimal:
     if delta == 0:
         raise AppError(ErrCode.PARAM_INVALID, "调整数量不能为 0。")
     return delta
-
-
-def _positive_qty(value, *, label: str = "数量") -> Decimal:
-    qty = _dec(value)
-    if qty <= 0:
-        raise AppError(ErrCode.PARAM_INVALID, f"{label}必须大于 0。")
-    return qty
 
 
 def _require_employee(employee_id) -> str:
@@ -77,9 +71,10 @@ def list_stock_logs(
 def list_restocks(limit: int | None = None, offset: int | None = None) -> list[dict]:
     """补货单列表（含明细，供验收页展示）。"""
     with db_cursor(current_role()) as cur:
-        rows = _inv.list_restocks(cur, limit=limit, offset=offset)
+        receipts = schema_version(cur) == "2.7"
+        rows = _inv.list_restocks(cur, limit=limit, offset=offset, receipts=receipts)
         for r in rows:
-            r["items"] = _inv.list_restock_items(cur, r["restock_id"])
+            r["items"] = _inv.list_restock_items(cur, r["restock_id"], receipts=receipts)
         return rows
 
 
@@ -120,6 +115,29 @@ def adjust_stock(material_id: str, delta, employee_id: str, log_type: str | None
         )
 
 
+def _restock_lines(items, *, receiving=False) -> dict[str, Decimal]:
+    lines = {}
+    seen = set()
+    for mid, raw in items:
+        mid = (mid or "").strip().upper()
+        if not re.fullmatch(r"M[0-9]{7}", mid) or mid in seen:
+            raise AppError(ErrCode.PARAM_INVALID, "原料编号无效或同一原料重复填写。")
+        seen.add(mid)
+        if receiving and not str(raw).strip():
+            continue
+        qty = _dec(raw)
+        if Decimal(str(raw)) != qty:
+            raise AppError(ErrCode.PARAM_INVALID, "数量最多保留两位小数。")
+        if receiving and qty == 0:
+            continue
+        if qty <= 0:
+            raise AppError(ErrCode.PARAM_INVALID, "数量必须大于 0。")
+        lines[mid] = qty
+    if not lines:
+        raise AppError(ErrCode.PARAM_INVALID, "请至少填写一项正数数量。")
+    return lines
+
+
 def create_restock(supplier_name: str, employee_id: str, items) -> dict:
     """创建补货单（单头 PENDING + 明细），不写库存流水。
 
@@ -132,43 +150,56 @@ def create_restock(supplier_name: str, employee_id: str, items) -> dict:
         raise AppError(ErrCode.PARAM_INVALID, "供应商名称过长。")
     eid = _require_employee(employee_id)
 
-    cleaned_items: list[tuple[str, Decimal]] = []
-    for item in items:
-        material_id, qty = item
-        material_id = (material_id or "").strip()
-        if not material_id:
-            raise AppError(ErrCode.PARAM_INVALID, "补货明细缺少原料编号。")
-        cleaned_items.append((material_id, _positive_qty(qty, label="补货数量")))
-
-    if not cleaned_items:
-        raise AppError(ErrCode.PARAM_INVALID, "补货单至少需要一条明细。")
+    cleaned_items = _restock_lines(items)
 
     with db_cursor("stock", commit=True) as cur:
         return _inv.create_restock(
             cur,
             supplier_name=supplier_name,
             employee_id=eid,
-            items=cleaned_items,
+            items=cleaned_items.items(),
         )
 
 
-def receive_restock(restock_id: str, employee_id: str) -> dict:
-    """验收入库：PENDING → RECEIVED，加库存并写 IN 流水（同一事务）。
-
-    单据不存在 → 404；不是 PENDING（重复验收 / 已取消）→ 409 E4001。
-    """
+def receive_restock(restock_id: str, employee_id: str, *, items=None, receipt_no=None) -> dict:
+    """实收数为本批增量。旧版空表单仅能对未收货单执行首次整单验收。"""
     restock_id = (restock_id or "").strip()
-    if not restock_id:
-        raise AppError(ErrCode.PARAM_INVALID, "缺少补货单编号。")
+    if not re.fullmatch(r"R[0-9]{7}", restock_id):
+        raise AppError(ErrCode.PARAM_INVALID, "补货单编号无效。")
     eid = _require_employee(employee_id)
+    quantities = None
+    if items is not None or receipt_no is not None:
+        if not re.fullmatch(r"[0-9]{1,9}", str(receipt_no)):
+            raise AppError(ErrCode.PARAM_INVALID, "请刷新补货单后重新验收。")
+        quantities = _restock_lines(items or [], receiving=True)
 
     with db_cursor("stock", commit=True) as cur:
         if _inv.get_restock(cur, restock_id) is None:
             raise AppError(ErrCode.NOT_FOUND)
-        if schema_version(cur) not in {"1.0", "2.0", "2.1", "2.2", "2.3"}:
-            result = _inv.receive_restock_transaction(cur, restock_id, eid)
+        version = schema_version(cur)
+        if quantities is not None and version != "2.7":
+            raise AppError(ErrCode.BUSINESS_RULE, "分批验收需要 v2.7。")
+        if version not in {"1.0", "2.0", "2.1", "2.2", "2.3"}:
+            result = _inv.receive_restock_transaction(
+                cur, restock_id, eid, receipts=version == "2.7",
+                quantities=quantities, receipt_no=int(receipt_no or 0),
+            )
         else:
             result = _inv.receive_restock(cur, restock_id, employee_id=eid)
         if result is None:
-            raise AppError(ErrCode.BUSINESS_RULE, "补货单不是待验收状态，无法验收。")
+            raise AppError(ErrCode.BUSINESS_RULE, "补货单已变更，请刷新并核对已收数量。")
         return result
+
+
+def cancel_restock(restock_id: str) -> None:
+    if current_role() != "stock":
+        raise AppError(ErrCode.FORBIDDEN)
+    if not re.fullmatch(r"R[0-9]{7}", restock_id):
+        raise AppError(ErrCode.PARAM_INVALID, "补货单编号无效。")
+    with db_cursor("stock", commit=True) as cur:
+        if schema_version(cur) != "2.7":
+            raise AppError(ErrCode.BUSINESS_RULE, "取消补货单需要 v2.7。")
+        if _inv.get_restock(cur, restock_id) is None:
+            raise AppError(ErrCode.NOT_FOUND)
+        if not _inv.cancel_restock(cur, restock_id):
+            raise AppError(ErrCode.BUSINESS_RULE, "只能取消尚未收货的待验收单。")

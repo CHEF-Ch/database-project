@@ -118,7 +118,7 @@ def main() -> None:
     if not Config.DB_NAME.startswith(("MilkTeaShop_week11_week12", "MilkTeaShop_week11_week13_r07_")) or Config.DB_AUTH != "sql":
         raise SystemExit("请使用独立第十二周验收库和 SQL 登录。")
     health = probe_database()
-    if health["schema_version"] not in {"2.4", "2.5", "2.6"} or not health["fingerprint"]["match"]:
+    if health["schema_version"] not in {"2.4", "2.5", "2.6", "2.7"} or not health["fingerprint"]["match"]:
         raise SystemExit("事务版本或结构指纹不匹配。")
     check_restock()
     check_payment_rollback()
