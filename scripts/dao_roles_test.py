@@ -73,7 +73,7 @@ def clerk_order_flow() -> None:
         "M0000004": 25, "M0000006": 20, "M0000007": 1,
     }
     with db_cursor("app") as cur:
-        if schema_version(cur) in {"2.6", "2.7"}:
+        if schema_version(cur) in {"2.6", "2.7", "3.0"}:
             with patch.object(order_service, "db_cursor", return_value=nullcontext(cur)):
                 created = order_service.create_order(
                     items=[{"product_id": "P0000001", "qty": 1,
@@ -114,7 +114,7 @@ def clerk_order_flow() -> None:
 
 def clerk_platform_order() -> None:
     with db_cursor("app") as cur:
-        if schema_version(cur) in {"2.6", "2.7"}:
+        if schema_version(cur) in {"2.6", "2.7", "3.0"}:
             with patch.object(order_service, "db_cursor", return_value=nullcontext(cur)):
                 detail = order_service.create_order(
                     items=[{"product_id": "P0000001", "qty": 2}],
@@ -143,7 +143,7 @@ def customer_scope() -> None:
     from app import create_app
     from flask import session
     with db_cursor("customer") as cur:
-        scoped = schema_version(cur) == "2.7"
+        scoped = schema_version(cur) in {"2.7", "3.0"}
         if scoped:
             assert cur.execute("SELECT COUNT(*) FROM dbo.shop_order").fetchval() == 0
             assert cur.execute("SELECT HAS_PERMS_BY_NAME('dbo.item_material', 'OBJECT', "

@@ -212,7 +212,7 @@ def _check_addon_status(value, *, default: str | None = None) -> str:
 
 def _require_writable_version(cur) -> str:
     version = schema_version(cur)
-    if version not in {"2.5", "2.6", "2.7"}:
+    if version not in {"2.5", "2.6", "2.7", "3.0"}:
         raise AppError(
             ErrCode.BUSINESS_RULE,
             "当前数据库版本过低（需 v2.5 及以上），不能维护配方与加料。",

@@ -14,6 +14,7 @@
 {% set SALE_STATUS_LABELS = {'ON_SALE': '在售', 'OFF_SHELF': '已下架'} %}
 {% set ADDON_STATUS_LABELS = {'AVAILABLE': '可选', 'UNAVAILABLE': '不可选'} %}
 {% set RESTOCK_STATUS_LABELS = {'PENDING': '待验收', 'PARTIAL': '部分入库', 'RECEIVED': '已入库', 'CANCELLED': '已取消'} %}
+{% set FEEDBACK_STATUS_LABELS = {'PENDING': '补货单待验收', 'PARTIAL': '部分入库', 'RECEIVED': '已入库', 'CANCELLED': '已取消', 'FAILED': '失败回滚'} %}
 {% set LOG_TYPE_LABELS = {'IN': '入库', 'SALE': '销售扣料', 'LOSS': '损耗', 'GAIN': '盘盈', 'SHORT': '盘亏'} %}
 
 {# 三类流水“数值存正数绝对值、方向由 type 决定”（docs/02 §8）：

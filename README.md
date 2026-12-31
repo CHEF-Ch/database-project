@@ -1,8 +1,10 @@
 # 数据库大作业
 
+> **v3.0 预测与补货**已完成第十六、十七周：数据库内保存销量数据集版本、线性回归预测、测试指标、按商品×原料展开的需求、按原料汇总的补货建议，以及预测驱动的补货单和回执反馈。见[预测与补货设计](docs/10-数据库编程/预测与补货设计.md)、[第十六周结果](result/week16/README.md)、[第十七周结果](result/week17/README.md)。
+>
 > **v2.7 扩展**已实现店长维护配方与加料、库存员分批验收与取消补货单、顾客行级安全。见[操作与迁移](docs/10-数据库编程/扩展功能验收.md)和[隔离库验收记录](result/v2.7-扩展验收-20261228.md)。第三阶段提交基线仍为 v2.5。
 
-> 一个真实经营场景贯穿 17 周的关系数据库项目。第三阶段 v2.5 已验收。第四阶段已完成[第十四周自然语言转 SQL 实验](result/week14/README.md)与[第十五周商品每日销量数据集](result/week15/README.md)。
+> 一个真实经营场景贯穿 17 周的关系数据库项目。第三阶段 v2.5 已验收。第四阶段已完成[第十四周自然语言转 SQL 实验](result/week14/README.md)、[第十五周商品每日销量数据集](result/week15/README.md)、[第十六周线性回归预测](result/week16/README.md)与[第十七周预测驱动补货闭环](result/week17/README.md)。
 
 ## 项目简介
 
@@ -20,13 +22,13 @@
 | 第三阶段 v2.0 | 第 10—13 周 | 存储过程 / 触发器 / 事务 |
 | 第四阶段 v3.0 | 第 14—17 周 | 自然语言转 SQL / 预测 / 补货 |
 
-> **版本口径**：第三阶段的任务版本是 v2.0；本仓库在 v2.0 上按结构增量一路升到 **v2.5**（v2.0→v2.1→v2.2→v2.3→v2.4→v2.5），提交形态为 v2.5，`/health` 报 `schema_version=2.5`、结构指纹 **281**；库内 **21 张表**（v1.0 的 17 张 + 耗用快照、账号表、审计表、用券事件表）。
+> **版本口径**：第三阶段的任务版本是 v2.0；本仓库在 v2.0 上按结构增量一路升到 **v2.5**（v2.0→v2.1→v2.2→v2.3→v2.4→v2.5），提交形态为 v2.5，`/health` 报 `schema_version=2.5`、结构指纹 **281**；库内 **21 张表**（v1.0 的 17 张 + 耗用快照、账号表、审计表、用券事件表）。第三阶段后的 R07 兼容修复与 v2.7 扩展继续到 **v2.7**（22 张表、指纹 291）。第四阶段最终形态为 **v3.0**：在 v2.7 基础上新增 9 张预测与补货表，`inv_restock` 只增加一列 `prediction_run_id`；`/health` 报 `schema_version=3.0`、结构指纹 **412**、库内 **31 张表**。
 
 ## 目录结构
 
 ```
 ├── README.md                  # 项目范围、环境、整体链路与复现步骤
-├── requirements.txt           # 第七至九周：Web 应用依赖（Flask / pyodbc）
+├── requirements.txt           # Web 应用依赖（Flask / pyodbc）+ 第十六周预测依赖（scikit-learn）
 ├── run.py                     # 第七至九周：应用启动入口
 ├── .env.example               # 环境变量示例（复制为 .env；.env 不入库）
 ├── docs/
@@ -39,7 +41,8 @@
 │   ├── 07-ER模型/                # 第五周：ER 图（每人一份）+ 映射清单、问题清单
 │   ├── 08-规范化/                # 第六周：依赖与范式分析、重构方案
 │   ├── 09-应用开发/              # 第七至九周：应用分层结构、运行与复现、操作手册、测试用例
-│   └── 10-数据库编程/            # 第十至十三周：过程/函数、触发器/窗口、订单写权限、功能补全设计
+│   ├── 10-数据库编程/            # 第十至十三周：过程/函数、触发器/窗口、订单写权限、功能补全设计
+│   └── 11-课程总结/              # 成员个人课程总结（zeng 已交）
 ├── app/                       # 第七至九周：Web 应用（分层）
 │   ├── pages/                 #   页面层：蓝图/路由，只接参、校验、渲染
 │   ├── services/              #   业务层：认证、权限矩阵、业务规则、事务边界
@@ -89,7 +92,12 @@
 │   ├── week13_purchase_{A,B}.sql       # 第十三周⑤：并发购买（B 先建待支付单）
 │   ├── week13_concurrency_test.py      # 第十三周②—⑤：双 ODBC 会话自动验收
 │   ├── week15_synth_data.sql          # 第十五周：合成日历、订单、明细与原料日库存
-│   └── week15_dataset.py              # 第十五周：独立建库、导出与核验
+│   ├── week15_dataset.py              # 第十五周：独立建库、导出与核验
+│   ├── import_prediction_dataset.py   # 第十六周：把第十五周 full.csv 导入数据库并校验
+│   ├── train_predict.py               # 第十六周：读库训练线性回归、预测次日并写回
+│   ├── prediction_restock_test.py     # 第十七周：预测补货闭环与失败回滚验收
+│   ├── prediction_report.py           # 第十六/十七周：只读预测与补货反馈报表
+│   └── create_v30_acceptance_db.ps1   # 第十七周：从空库建到 v3.0 并导入数据集
 ├── sql/
 │   ├── README.md              # SQL 运行说明（建库链、迁移、验收命令）
 │   ├── 00-create.sql          # 删库重建（先 DROP 后 CREATE），使脚本回到空库起点
@@ -118,10 +126,16 @@
 │   ├── restock_transaction.sql # 第十二周：模拟补货入库事务过程（内部按原料号排序）
 │   ├── migration_v2_4_transactions.sql # 第十二周：v2.3 → v2.4（两个事务过程）
 │   ├── migration_v2_5_integrity.sql    # v2.4 → v2.5：跨表规则、用券历史、报表与报价
+│   ├── migration_v2_6_order_permissions.sql # v2.5 → v2.6：订单写权限收窄
+│   ├── migration_v2_7_extensions.sql   # v2.6 → v2.7：配方维护、分批补货与行级安全
+│   ├── prediction_v3.sql               # v3.0：预测/补货表、视图、过程与授权
+│   ├── migration_v3_0_prediction.sql   # v2.7 → v3.0：调用 prediction_v3.sql 并更新版本
 │   ├── regression.sql         # 第六周：迁移后回归测试
 │   └── feature_dataset.sql    # 第十五周：按商品和日期汇总销量并补零
 └── result/                    # 实际运行验证证据（sqlcmd 输出 / 自检输出 / 应用界面截图，索引见 result/README.md）
-    └── week15/                # 第十五周：合成源表、完整集、训练集、测试集及质检记录
+    ├── week15/                # 第十五周：合成源表、完整集、训练集、测试集及质检记录
+    ├── week16/                # 第十六周：预测结果、测试指标、输入输出与运行记录
+    └── week17/                # 第十七周：预测补货闭环、取消/分批/回滚/反馈证据
 ```
 
 ## 设计要点速览（第二阶段 v1.0）
@@ -142,7 +156,7 @@
 
 ## 环境与复现
 
-第十五周使用[独立实验库和专用复现命令](sql/README.md#第十五周销量数据集)，无需执行下方的删库重建步骤。
+第十五周使用[独立实验库和专用复现命令](sql/README.md#第十五周销量数据集)，无需执行下方的删库重建步骤。第十六、十七周使用 [v3.0 专用验收库脚本](scripts/create_v30_acceptance_db.ps1)，它从空库建到 v3.0 并导入第十五周数据集，见下方「v3.0 预测与补货」。
 
 - 数据库：Microsoft SQL Server（建议 2019+，可用 Express）
 - 工具：SSMS 或 sqlcmd
@@ -275,9 +289,32 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -W -d $testDb -i scripts/week12_trans
 ④ 用交叉顺序复现死锁并保存 `1205` 与受害方回滚证据、再按原料编号同序消除死锁，⑤ 则让两个会话在 P=10 时各购 P×6（B 先建自己的待支付单）：只有一单成单、P 最终为 4，另一单因库存不足停在 `PENDING`、未被标为完成；② 之后重复调用真实过程、⑤ 之后重放条件更新，均验证 `affected=0` 的幂等。
 自动验收和手工分步命令见 [SQL 运行说明](sql/README.md#第十三周锁等待与隔离级别)，实测证据见 [结果索引](result/README.md#第十三周并发控制)。
 
+### 第十六、十七周 v3.0 预测与补货
+
+依赖已在 `requirements.txt` 中补充 `scikit-learn>=1.5`（本机实测 1.9.1）。在仓库根目录执行：
+
+```powershell
+# 从空库建 v1.0 种子 → v2.2 演示账号 → v2.3…v2.7 → v3.0，并导入第十五周 full.csv
+.\scripts\create_v30_acceptance_db.ps1 -Database MilkTeaShop_week11_v30_demo
+
+# 从数据库读取数据集、按商品训练线性回归、预测次日并写回运行/结果/指标/建议
+python -X utf8 scripts/train_predict.py --database MilkTeaShop_week11_v30_demo
+
+# 第十七周闭环验收：取消、重新生成、分批验收、超收回滚、失败反馈、重复运行保护
+$env:DB_NAME = 'MilkTeaShop_week11_v30_demo'
+$env:DB_AUTH = 'trusted'
+$env:USER_STORE = 'db'
+python -X utf8 scripts/prediction_restock_test.py
+
+# 只读查看预测、补货单和回执
+python -X utf8 scripts/prediction_report.py --database MilkTeaShop_week11_v30_demo
+```
+
+已有 v2.7 副本升级时，先备份并暂停业务写入，再执行 `sql/migration_v3_0_prediction.sql`。迁移在一个事务内建表、部署过程、补授权并写入版本 3.0；重复执行保留已有预测、补货和反馈数据。应用启动后 `/health` 应报告 `schema_version=3.0`、`fingerprint.total=412`、`match=true`。操作入口与演示步骤见[预测补货操作](docs/09-应用开发/操作手册.md#11-v30-预测补货演示用)。
+
 ## 提交入口
 
-作业按阶段统一提交。下表按周索引材料，第四阶段（第 14—17 周）仍在进行中。
+作业按阶段统一提交。下表按周索引材料，第四阶段（第 14—17 周）已完成。
 
 | 材料 | 文件 |
 | --- | --- |
@@ -296,6 +333,8 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -W -d $testDb -i scripts/week12_trans
 | v2.5：跨表规则、用券历史、报表与报价 | `sql/migration_v2_5_integrity.sql`、`sql/coupon_grants.sql`、`scripts/v2_5_integrity_test.sql`、`scripts/v2_5_app_test.py`、`scripts/coupon_pages_test.py`、`scripts/account_pages_test.py`、`scripts/account_db_check.py`、`scripts/seed_app_users.py`、`docs/10-数据库编程/功能补全与重构设计.md`、`result/v2.5-独立重构验收.txt`、`result/v2-*.txt` |
 | 第十四周：自然语言转 SQL | [任务流程](docs/06-进度/第十四周任务流程与状态.md) · [DeepSeek 在线 API 实验](result/week14/README.md) · [逐题结果](result/week14/comparison.md)（两轮均可执行 12/12，正确 10/12 → 12/12） |
 | 第十五周：商品每日销量数据集 | [生成与验证](scripts/week15_dataset.py)、[合成 SQL](scripts/week15_synth_data.sql)、[提取 SQL](sql/feature_dataset.sql)、[数据与质检](result/week15/README.md)（已完成） |
+| 第十六周：简单线性回归预测 | [数据导入](scripts/import_prediction_dataset.py)、[训练预测](scripts/train_predict.py)、[结果与指标](result/week16/README.md)、[v3.0 迁移](sql/migration_v3_0_prediction.sql)、[设计说明](docs/10-数据库编程/预测与补货设计.md) |
+| 第十七周：预测驱动补货闭环 | [闭环验收](scripts/prediction_restock_test.py)、[回执与补货状态](result/week17/README.md)、[只读报表](scripts/prediction_report.py)、[v3.0 验收库脚本](scripts/create_v30_acceptance_db.ps1) |
 | 进度记录（按周） | [周任务索引](docs/06-进度/README.md) |
 | 结果目录（证据与截图） | `result/`（索引：`result/README.md`；界面截图 `result/fig/web-01 … web-15`） |
 | 阶段报告 | `docs/03-阶段报告.md` |

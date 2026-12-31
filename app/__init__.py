@@ -55,7 +55,7 @@ def create_app() -> Flask:
         role = current_role()
         return {"perms": PERMISSIONS.get(role or "", set()), "role": role}
 
-    # 顶栏版本号取数据库的实际 schema 版本（v1.0—v2.5），不再写死。
+    # 顶栏版本号取数据库的实际 schema 版本（v1.0—v3.0），不再写死。
     # 只成功时缓存：数据库暂时不可用时下次请求重试，不把 "unknown" 永久钉住。
     @app.context_processor
     def _inject_db_version():

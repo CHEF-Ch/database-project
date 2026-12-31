@@ -1,0 +1,86 @@
+{
+  "run_id": 1,
+  "status": "SUCCESS",
+  "run_at": "2026-12-31T14:34:46",
+  "target_date": "2026-12-14",
+  "dataset_version": "week15-20261214",
+  "dataset_sha256": "e45cc9c8dae96f167a527719187de3fed78c7a91957884af47e0c9ed7928da36",
+  "dataset_period": [
+    "2026-09-15",
+    "2026-12-13"
+  ],
+  "dataset_rows": 450,
+  "train_start": "2026-09-22",
+  "train_end": "2026-11-29",
+  "test_start": "2026-11-30",
+  "test_end": "2026-12-13",
+  "warmup_days": 7,
+  "test_days": 14,
+  "model_name": "sklearn.linear_model.LinearRegression",
+  "sklearn_version": "1.9.1",
+  "features": [
+    "weekday_no",
+    "is_weekend",
+    "is_holiday",
+    "is_workday",
+    "lag_1",
+    "lag_2",
+    "lag_3",
+    "rolling_7"
+  ],
+  "safety_stock_rule": "按商品配方展开：建议量 = max(0, CEILING(向上取整预测杯数 × 单杯配方用量 + 安全库存 - (当前库存 - 预占量)))，再按原料汇总",
+  "prediction": {
+    "P0000001": {
+      "raw_predicted_qty": 24.219394555308334,
+      "predicted_qty": 24.219394555308334,
+      "rounded_qty": 25,
+      "mae": 5.595882758372056,
+      "rmse": 7.929993492680368,
+      "r2": 0.223448829913383,
+      "train_rows": 69,
+      "test_rows": 14
+    },
+    "P0000002": {
+      "raw_predicted_qty": 15.877251295672124,
+      "predicted_qty": 15.877251295672124,
+      "rounded_qty": 16,
+      "mae": 3.1463532783730814,
+      "rmse": 3.900677302381287,
+      "r2": 0.2323820978653126,
+      "train_rows": 69,
+      "test_rows": 14
+    },
+    "P0000003": {
+      "raw_predicted_qty": 10.672245743909702,
+      "predicted_qty": 10.672245743909702,
+      "rounded_qty": 11,
+      "mae": 5.82710772765578,
+      "rmse": 8.015601810840675,
+      "r2": -0.3189123364506339,
+      "train_rows": 69,
+      "test_rows": 14
+    },
+    "P0000004": {
+      "raw_predicted_qty": 14.06126045003507,
+      "predicted_qty": 14.06126045003507,
+      "rounded_qty": 15,
+      "mae": 4.868978478417662,
+      "rmse": 6.06747711827253,
+      "r2": -0.16230647581009983,
+      "train_rows": 69,
+      "test_rows": 14
+    },
+    "P0000005": {
+      "raw_predicted_qty": 13.370727333507787,
+      "predicted_qty": 13.370727333507787,
+      "rounded_qty": 14,
+      "mae": 5.843592089031063,
+      "rmse": 6.3918006266825085,
+      "r2": 0.27368683997761933,
+      "train_rows": 69,
+      "test_rows": 14
+    }
+  },
+  "material_suggestion_rows": 7,
+  "product_material_demand_rows": 23
+}

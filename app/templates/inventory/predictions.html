@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% import "_display.html" as D %}
+{% block title %}预测补货 · MilkTeaShop{% endblock %}
+
+{% block content %}
+<h1>预测补货</h1>
+<p class="crumb">
+  <a href="{{ url_for('inventory.list_stock') }}">← 返回库存</a> ·
+  <a href="{{ url_for('inventory.restocks') }}">补货单管理</a>
+</p>
+
+{% if error %}
+<div class="banner error" role="alert">
+  <p><strong>提交未完成：</strong>{{ error.message }}<span class="note">（错误码 <code>{{ error.code }}</code>）</span></p>
+</div>
+{% endif %}
+
+{% if not prediction %}
+<p class="note">
+  当前没有有效的预测运行。请先运行 <code>scripts/import_prediction_dataset.py</code> 导入第 15 周数据集，
+  再运行 <code>scripts/train_predict.py</code>，成功运行并生成建议后这里才会出现可补货的预测。
+</p>
+{% else %}
+{% set run = prediction.run %}
+{% set ns = namespace(any=false) %}
+{% for s in prediction.suggestions %}{% if s.suggested_qty > 0 %}{% set ns.any = true %}{% endif %}{% endfor %}
+
+<h2>最新有效预测 <small class="note">运行 {{ run.run_id }}</small></h2>
+<table class="kv-table">
+  <tbody>
+    <tr><th>运行时间</th><td>{{ D.dt(run.run_at) }}</td></tr>
+    <tr><th>预测日期</th><td>{{ run.target_date }}</td></tr>
+    <tr><th>数据集版本</th><td><code>{{ run.dataset_version }}</code></td></tr>
+    <tr><th>训练窗口</th><td>{{ run.train_start }} 至 {{ run.train_end }}</td></tr>
+    <tr><th>测试窗口</th><td>{{ run.test_start }} 至 {{ run.test_end }}</td></tr>
+    <tr><th>模型</th><td><code>{{ run.model_name }}</code></td></tr>
+    <tr><th>补货口径</th><td>{{ run.safety_stock_rule or '—' }}</td></tr>
+  </tbody>
+</table>
+
+<h2>商品次日预测</h2>
+<div class="table-wrap">
+<table class="table wide">
+  <thead>
+    <tr>
+      <th scope="col">商品</th><th scope="col">原值</th><th scope="col">非负预测</th>
+      <th scope="col">向上取整</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">R²</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in prediction.results %}
+    <tr>
+      <td><code>{{ r.product_id }}</code> {{ r.product_name }}（{{ D.SIZE_LABELS.get(r.size, r.size) }}）</td>
+      <td>{{ r.raw_predicted_qty }}</td>
+      <td>{{ r.predicted_qty }}</td>
+      <td>{{ r.rounded_qty }}</td>
+      <td>{{ r.mae }}</td>
+      <td>{{ r.rmse }}</td>
+      <td>{% if r.r2 is none %}—{% else %}{{ r.r2 }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>补货建议 <small class="note">按原料汇总，同一种原料只扣一次可用库存和安全库存</small></h2>
+<div class="table-wrap">
+<table class="table wide">
+  <thead>
+    <tr>
+      <th scope="col">原料</th><th scope="col">预测用量</th><th scope="col">可用库存</th>
+      <th scope="col">安全库存</th><th scope="col">建议补货</th><th scope="col">涉及商品</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in prediction.suggestions %}
+    <tr>
+      <td><code>{{ s.material_id }}</code> {{ s.material_name }}（{{ s.unit }}）</td>
+      <td>{{ s.material_demand }}</td>
+      <td>{{ s.available_qty }}</td>
+      <td>{{ s.safety_stock }}</td>
+      <td>{% if s.suggested_qty > 0 %}<strong>{{ s.suggested_qty }}</strong>{% else %}{{ s.suggested_qty }}{% endif %}</td>
+      <td>{{ s.product_ids or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if ns.any %}
+<form method="post" action="{{ url_for('inventory.create_prediction_restock') }}" class="form inline" style="margin-top: .75rem;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="target_date" value="{{ run.target_date }}">
+  <label>供应商
+    <input name="supplier_name" required maxlength="100" value="{{ (form.get('supplier_name', '') if form else '') }}">
+  </label>
+  <button class="btn primary" type="submit">按最新有效预测生成补货单</button>
+</form>
+<p class="note">计划量取自本次运行的建议表，页面不提供人工修改数量；生成后到补货单管理按实际到货分批验收。</p>
+{% else %}
+<p class="note">本次预测所有原料的可用库存均不低于“预测用量 + 安全库存”，建议补货量为 0。</p>
+{% endif %}
+{% endif %}
+
+{% if feedback %}
+<h2>最近补货反馈</h2>
+<div class="table-wrap">
+<table class="table wide">
+  <thead>
+    <tr>
+      <th scope="col">时间</th><th scope="col">运行</th><th scope="col">补货单</th>
+      <th scope="col">商品</th><th scope="col">原料</th><th scope="col">建议量</th>
+      <th scope="col">实际量</th><th scope="col">库存变化</th><th scope="col">状态</th><th scope="col">说明</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for f in feedback %}
+    <tr>
+      <td>{{ D.dt(f.executed_at) }}</td>
+      <td>{{ f.run_id }}</td>
+      <td>{% if f.restock_id %}<code>{{ f.restock_id }}</code>{% else %}—{% endif %}</td>
+      <td>{% if f.product_id %}<code>{{ f.product_id }}</code> {{ f.product_name or '' }}{% else %}—{% endif %}</td>
+      <td>{% if f.material_id %}<code>{{ f.material_id }}</code> {{ f.material_name or '' }}{% else %}—{% endif %}</td>
+      <td>{{ f.material_suggested_qty if f.material_suggested_qty is not none else '—' }}</td>
+      <td>{{ f.material_actual_qty if f.material_actual_qty is not none else '—' }}</td>
+      <td>{% if f.material_stock_before is not none %}{{ f.material_stock_before }} → {{ f.material_stock_after }}{% else %}—{% endif %}</td>
+      <td>{{ D.FEEDBACK_STATUS_LABELS.get(f.status, f.status) }}</td>
+      <td class="note">{{ f.message or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

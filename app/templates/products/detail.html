@@ -12,7 +12,7 @@
 {% if 'product.write' in perms %}
   <p class="actions">
     <a class="btn" href="{{ url_for('product.edit_product', product_id=product.product_id) }}">编辑</a>
-    {% if db_version in ('2.5', '2.6', '2.7') %}
+    {% if db_version in ('2.5', '2.6', '2.7', '3.0') %}
       <a class="btn" href="{{ url_for('product.maintenance', product_id=product.product_id) }}">维护配方与加料</a>
     {% endif %}
   </p>

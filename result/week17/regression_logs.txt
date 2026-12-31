@@ -1,0 +1,1704 @@
+===== final_account_pages_test_v30.txt =====
+python : test_bad_paging (__main__.AccountTests.test_bad_paging) ... [2026-12-31 14:32:16,970] INFO in __init__: 应用启动 d
+b=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+所在位置 行:4 字符: 3
++   python -X utf8 "scripts/$name.py" > "logs/final_${name}_v30.txt" 2> ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_bad_paging...d user_store=db:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[2026-12-31 14:32:16,989] WARNING in errors: rid=947d9424d086 code=E1001 status=400 path=/account detail=-
+[2026-12-31 14:32:17,347] INFO in errors: rid=947d9424d086 role=customer GET /account -> 400
+ok
+test_dao_filters_member_and_stable_order (__main__.AccountTests.test_dao_filters_member_and_stable_order) ... [2026-12-
+31 14:32:17,383] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+ok
+test_employee_rejected (__main__.AccountTests.test_employee_rejected) ... [2026-12-31 14:32:17,413] INFO in __init__: 应
+用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+[2026-12-31 14:32:17,422] WARNING in errors: rid=0927e263425e code=E2003 status=403 path=/account detail=-
+[2026-12-31 14:32:17,461] INFO in errors: rid=0927e263425e role=clerk GET /account -> 403
+ok
+test_identity_and_paging (__main__.AccountTests.test_identity_and_paging) ... [2026-12-31 14:32:17,494] INFO in __init_
+_: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+[2026-12-31 14:32:17,564] INFO in errors: rid=cd642161893d role=customer GET /account -> 200
+ok
+test_missing_binding (__main__.AccountTests.test_missing_binding) ... [2026-12-31 14:32:17,602] INFO in __init__: 应用启动 
+db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+[2026-12-31 14:32:17,606] WARNING in errors: rid=3e50c777e468 code=E4001 status=409 path=/account detail=-
+[2026-12-31 14:32:17,648] INFO in errors: rid=3e50c777e468 role=customer GET /account -> 409
+ok
+test_requires_login (__main__.AccountTests.test_requires_login) ... [2026-12-31 14:32:17,683] INFO in __init__: 应用启动 db
+=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+[2026-12-31 14:32:17,685] WARNING in errors: rid=2653338b479d code=E2001 status=401 path=/account detail=-
+[2026-12-31 14:32:17,726] INFO in errors: rid=2653338b479d role=anonymous GET /account -> 401
+ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.816s
+
+OK
+
+===== final_coupon_pages_test_v30.txt =====
+python : test_coupon_rules_manager_only (__main__.PermissionTests.test_coupon_rules_manager_only) ... [2026-12-31 14:32
+:18,463] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+所在位置 行:4 字符: 3
++   python -X utf8 "scripts/$name.py" > "logs/final_${name}_v30.txt" 2> ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_coupon_rul...d user_store=db:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[2026-12-31 14:32:18,837] INFO in errors: rid=bda5cd32a10b role=manager GET /coupons/ -> 200
+[2026-12-31 14:32:18,837] WARNING in errors: rid=dde75d6c71ca code=E2003 status=403 path=/coupons/ detail=role=clerk la
+cks coupon.write
+[2026-12-31 14:32:18,844] INFO in errors: rid=dde75d6c71ca role=clerk GET /coupons/ -> 403
+[2026-12-31 14:32:18,844] WARNING in errors: rid=67a4f3f2e8b3 code=E2003 status=403 path=/coupons/ detail=role=customer
+ lacks coupon.write
+[2026-12-31 14:32:18,844] INFO in errors: rid=67a4f3f2e8b3 role=customer GET /coupons/ -> 403
+ok
+test_my_coupons_customer_only (__main__.PermissionTests.test_my_coupons_customer_only) ... [2026-12-31 14:32:18,889] IN
+FO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+[2026-12-31 14:32:19,002] INFO in errors: rid=5e0ce0f7821c role=customer GET /coupons/mine -> 200
+[2026-12-31 14:32:19,006] WARNING in errors: rid=263f89cc78ad code=E2003 status=403 path=/coupons/mine detail=role=cler
+k lacks coupon.read_own
+[2026-12-31 14:32:19,012] INFO in errors: rid=263f89cc78ad role=clerk GET /coupons/mine -> 403
+ok
+test_recharge_clerk_manager_only (__main__.PermissionTests.test_recharge_clerk_manager_only) ... [2026-12-31 14:32:19,0
+51] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+[2026-12-31 14:32:19,135] INFO in errors: rid=257acdda0ef9 role=clerk GET /members/recharge -> 200
+[2026-12-31 14:32:19,139] INFO in errors: rid=a9c1479b25f2 role=manager GET /members/recharge -> 200
+[2026-12-31 14:32:19,141] WARNING in errors: rid=b1a313987cd2 code=E2003 status=403 path=/members/recharge detail=role=
+customer lacks recharge
+[2026-12-31 14:32:19,149] INFO in errors: rid=b1a313987cd2 role=customer GET /members/recharge -> 403
+ok
+test_coupon_rule_and_issue (__main__.ServiceTests.test_coupon_rule_and_issue) ... [2026-12-31 14:32:19,294] INFO in __i
+nit__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+ok
+test_issue_validation (__main__.ServiceTests.test_issue_validation) ... ok
+test_recharge_and_idempotency (__main__.ServiceTests.test_recharge_and_idempotency) ... ok
+test_recharge_invalid (__main__.ServiceTests.test_recharge_invalid) ... ok
+test_rule_validation (__main__.ServiceTests.test_rule_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.092s
+
+OK
+
+===== final_dao_test_v30.txt =====
+python : test_adjust_stock_preserves_reserved (__main__.DaoGuardTests.test_adjust_stock_preserves_reserved) ... ok
+所在位置 行:4 字符: 3
++   python -X utf8 "scripts/$name.py" > "logs/final_${name}_v30.txt" 2> ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_adjust_sto...eserved) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_cancel_order_with_stock (__main__.DaoGuardTests.test_cancel_order_with_stock) ... ok
+test_confirm_order_stock_idempotent (__main__.DaoGuardTests.test_confirm_order_stock_idempotent) ... ok
+test_coupon_cross_order_rejected (__main__.DaoGuardTests.test_coupon_cross_order_rejected) ... ok
+test_deduct_order_stock_idempotent (__main__.DaoGuardTests.test_deduct_order_stock_idempotent) ... ok
+test_duplicate_product_2627 (__main__.DaoGuardTests.test_duplicate_product_2627) ... ok
+test_error_classification_tx_and_unknown (__main__.DaoGuardTests.test_error_classification_tx_and_unknown) ... ok
+test_for_update_branches (__main__.DaoGuardTests.test_for_update_branches) ... ok
+test_loss_log_type (__main__.DaoGuardTests.test_loss_log_type) ... ok
+test_negative_qty_rejected (__main__.DaoGuardTests.test_negative_qty_rejected) ... ok
+test_order_detail_for_member (__main__.DaoGuardTests.test_order_detail_for_member) ... ok
+test_paired_member_helpers (__main__.DaoGuardTests.test_paired_member_helpers) ... ok
+test_points_balance_no_overdraw (__main__.DaoGuardTests.test_points_balance_no_overdraw) ... ok
+test_refund_and_status_guards (__main__.DaoGuardTests.test_refund_and_status_guards) ... ok
+test_usable_coupon_filters (__main__.DaoGuardTests.test_usable_coupon_filters) ... ok
+test_utils_normalise (__main__.DaoGuardTests.test_utils_normalise) ... ok
+test_fingerprint (__main__.DaoReadTests.test_fingerprint) ... ok
+test_inventory_reads (__main__.DaoReadTests.test_inventory_reads) ... ok
+test_member_reads (__main__.DaoReadTests.test_member_reads) ... ok
+test_order_parameterized (__main__.DaoReadTests.test_order_parameterized) ... ok
+test_order_reads (__main__.DaoReadTests.test_order_reads) ... ok
+test_product_parameterized (__main__.DaoReadTests.test_product_parameterized) ... ok
+test_product_reads (__main__.DaoReadTests.test_product_reads) ... ok
+test_report_queries (__main__.DaoReadTests.test_report_queries) ... ok
+test_adjust_stock_rejects_negative (__main__.DaoWriteTests.test_adjust_stock_rejects_negative) ... ok
+test_adjust_stock_with_log (__main__.DaoWriteTests.test_adjust_stock_with_log) ... ok
+test_constraint_error_classified (__main__.DaoWriteTests.test_constraint_error_classified) ... ok
+test_coupon_flow (__main__.DaoWriteTests.test_coupon_flow) ... ok
+test_member_points_and_balance (__main__.DaoWriteTests.test_member_points_and_balance) ... ok
+test_order_cancel (__main__.DaoWriteTests.test_order_cancel) ... ok
+test_order_payment_guard (__main__.DaoWriteTests.test_order_payment_guard) ... ok
+test_order_write_flow (__main__.DaoWriteTests.test_order_write_flow) ... ok
+test_platform_order_insert (__main__.DaoWriteTests.test_platform_order_insert) ... ok
+test_product_write_and_rollback (__main__.DaoWriteTests.test_product_write_and_rollback) ... ok
+test_restock_flow (__main__.DaoWriteTests.test_restock_flow) ... ok
+test_stock_actions (__main__.DaoWriteTests.test_stock_actions) ... ok
+test_transaction_rollback_on_exception (__main__.DaoWriteTests.test_transaction_rollback_on_exception) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 2.494s
+
+OK
+
+===== final_integration_test_v30.txt =====
+python : [2026-12-31 14:32:24,940] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_
+store=db
+所在位置 行:1 字符: 231
++ ... STORE='db'; python -X utf8 scripts\integration_test.py > logs\final_i ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([2026-12-31 14:...d user_store=db:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[run] 组 REPRO …
+[2026-12-31 14:32:25,454] INFO in errors: rid=9694799fff40 role=anonymous GET /health -> 200
+[2026-12-31 14:32:25,713] INFO in errors: rid=b0be3b8dba92 role=clerk POST /login -> 302
+[2026-12-31 14:32:25,972] INFO in errors: rid=97a9d4374814 role=customer POST /login -> 302
+[2026-12-31 14:32:26,229] INFO in errors: rid=c9da4e07233b role=maker POST /login -> 302
+[2026-12-31 14:32:26,483] INFO in errors: rid=fc168639c91a role=stock POST /login -> 302
+[2026-12-31 14:32:26,737] INFO in errors: rid=9a494ce4500f role=manager POST /login -> 302
+[2026-12-31 14:32:27,005] INFO in errors: rid=f785fe785699 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:27,256] INFO in errors: rid=ae0c5329a415 role=clerk POST /login -> 302
+[2026-12-31 14:32:27,855] INFO in errors: rid=b3b14dc56c5d role=clerk POST /orders/ -> 302
+[2026-12-31 14:32:27,862] INFO in errors: rid=13fd8c6ae5be role=anonymous POST /logout -> 302
+[run] 组 AUTH …
+[2026-12-31 14:32:27,926] INFO in errors: rid=aad9d9a2aa43 role=anonymous GET /login -> 200
+[2026-12-31 14:32:28,196] INFO in errors: rid=0e9b1c5ba5fb role=clerk POST /login -> 302
+[2026-12-31 14:32:28,196] INFO in errors: rid=1990f1d1fd1e role=anonymous POST /logout -> 302
+[2026-12-31 14:32:28,449] WARNING in auth_routes: rid=97379cce1ed3 auth-failed path=/login detail=None
+[2026-12-31 14:32:28,449] INFO in errors: rid=97379cce1ed3 role=anonymous POST /login -> 401
+[2026-12-31 14:32:28,465] WARNING in auth_routes: rid=7d4da15e9b9a auth-failed path=/login detail=None
+[2026-12-31 14:32:28,465] INFO in errors: rid=7d4da15e9b9a role=anonymous POST /login -> 401
+[2026-12-31 14:32:28,465] WARNING in auth_routes: rid=aa6c87344c4c form-error code=E1001 path=/login fields=['username'
+]
+[2026-12-31 14:32:28,465] INFO in errors: rid=aa6c87344c4c role=anonymous POST /login -> 400
+[2026-12-31 14:32:28,465] WARNING in auth_routes: rid=9a1e12c246d9 form-error code=E1001 path=/login fields=['password'
+]
+[2026-12-31 14:32:28,465] INFO in errors: rid=9a1e12c246d9 role=anonymous POST /login -> 400
+[2026-12-31 14:32:28,465] WARNING in auth_routes: rid=49a684c6463d form-error code=E1001 path=/login fields=['username'
+]
+[2026-12-31 14:32:28,465] INFO in errors: rid=49a684c6463d role=anonymous POST /login -> 400
+[2026-12-31 14:32:28,465] WARNING in auth_routes: rid=3a7d0455842f form-error code=E1001 path=/login fields=['password'
+]
+[2026-12-31 14:32:28,481] INFO in errors: rid=3a7d0455842f role=anonymous POST /login -> 400
+[2026-12-31 14:32:28,738] INFO in errors: rid=3858a9804ee3 role=clerk POST /login -> 302
+[2026-12-31 14:32:28,738] INFO in errors: rid=68cb7cf748f7 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:28,750] INFO in errors: rid=ae173da9539a role=anonymous GET /logout -> 405
+[2026-12-31 14:32:28,750] WARNING in errors: rid=5fbc691521cd code=E2001 status=401 path=/products/ detail=-
+[2026-12-31 14:32:28,750] INFO in errors: rid=5fbc691521cd role=anonymous GET /products/ -> 401
+[2026-12-31 14:32:28,750] WARNING in errors: rid=302f5ed073de code=E2001 status=401 path=/products/ detail=-
+[2026-12-31 14:32:28,750] INFO in errors: rid=302f5ed073de role=anonymous GET /products/ -> 401
+[2026-12-31 14:32:28,750] WARNING in errors: rid=c2ac1dc77f1a code=E2001 status=401 path=/inventory/ detail=-
+[2026-12-31 14:32:28,750] INFO in errors: rid=c2ac1dc77f1a role=anonymous GET /inventory/ -> 401
+[2026-12-31 14:32:28,750] WARNING in errors: rid=a824948d5cd8 code=E2001 status=401 path=/orders/ detail=-
+[2026-12-31 14:32:28,750] INFO in errors: rid=a824948d5cd8 role=anonymous GET /orders/ -> 401
+[2026-12-31 14:32:29,031] INFO in errors: rid=6c07f3717e38 role=customer POST /login -> 302
+[2026-12-31 14:32:29,292] INFO in errors: rid=b35f4998244f role=clerk POST /login -> 302
+[2026-12-31 14:32:29,294] WARNING in errors: rid=638dbc6d57d1 code=E2001 status=401 path=/products/ detail=-
+[2026-12-31 14:32:29,294] INFO in errors: rid=638dbc6d57d1 role=anonymous GET /products/ -> 401
+[2026-12-31 14:32:29,296] WARNING in errors: rid=8b61541cac0e code=E2001 status=401 path=/orders/ detail=-
+[2026-12-31 14:32:29,296] INFO in errors: rid=8b61541cac0e role=anonymous GET /orders/ -> 401
+[2026-12-31 14:32:29,298] INFO in errors: rid=5c8cb43a862e role=anonymous POST /logout -> 302
+[2026-12-31 14:32:29,560] INFO in errors: rid=1009e9749aa8 role=clerk POST /login -> 302
+[2026-12-31 14:32:29,560] INFO in errors: rid=c9d002adf43e role=clerk POST /inventory/logs -> 405
+[2026-12-31 14:32:29,560] INFO in errors: rid=e46953ec2bfc role=anonymous POST /logout -> 302
+[run] 组 PERM …
+[2026-12-31 14:32:29,560] WARNING in errors: rid=22371e7efa5d code=E2001 status=401 path=/products/ detail=-
+[2026-12-31 14:32:29,560] INFO in errors: rid=22371e7efa5d role=anonymous GET /products/ -> 401
+[2026-12-31 14:32:29,575] INFO in errors: rid=9f53c2cb3dfb role=anonymous POST /logout -> 302
+[2026-12-31 14:32:29,843] INFO in errors: rid=8165d01f34e1 role=customer POST /login -> 302
+[2026-12-31 14:32:29,847] WARNING in errors: rid=0493fc347a0f code=E2003 status=403 path=/inventory/ detail=role=custom
+er lacks inventory.read
+[2026-12-31 14:32:29,847] INFO in errors: rid=0493fc347a0f role=customer GET /inventory/ -> 403
+[2026-12-31 14:32:29,847] WARNING in errors: rid=6ca54f8556f3 code=E2003 status=403 path=/orders/ detail=role=customer 
+lacks order.read
+[2026-12-31 14:32:29,847] INFO in errors: rid=6ca54f8556f3 role=customer GET /orders/ -> 403
+[2026-12-31 14:32:29,958] INFO in errors: rid=be5370c39fb9 role=customer GET /orders/mine -> 200
+[2026-12-31 14:32:29,978] INFO in errors: rid=80c878a9c8af role=anonymous POST /logout -> 302
+[2026-12-31 14:32:30,250] INFO in errors: rid=a330f1adbe73 role=maker POST /login -> 302
+[2026-12-31 14:32:30,254] WARNING in errors: rid=d22fcd14a2fb code=E2003 status=403 path=/inventory/ detail=role=maker 
+lacks inventory.read
+[2026-12-31 14:32:30,254] INFO in errors: rid=d22fcd14a2fb role=maker GET /inventory/ -> 403
+[2026-12-31 14:32:30,258] INFO in errors: rid=50117e04e46a role=anonymous POST /logout -> 302
+[2026-12-31 14:32:30,534] INFO in errors: rid=212ec319ec46 role=stock POST /login -> 302
+[2026-12-31 14:32:30,536] WARNING in errors: rid=5671fd92b875 code=E2003 status=403 path=/orders/ detail=role=stock lac
+ks order.read
+[2026-12-31 14:32:30,536] INFO in errors: rid=5671fd92b875 role=stock GET /orders/ -> 403
+[2026-12-31 14:32:30,541] INFO in errors: rid=5ee145303adf role=anonymous POST /logout -> 302
+[2026-12-31 14:32:30,831] INFO in errors: rid=efe702087b30 role=clerk POST /login -> 302
+[2026-12-31 14:32:30,857] INFO in errors: rid=036b53f9f478 role=clerk GET /products/ -> 200
+[2026-12-31 14:32:30,893] INFO in errors: rid=0b5a6d7a81d8 role=clerk GET /inventory/ -> 200
+[2026-12-31 14:32:30,915] INFO in errors: rid=e2282c6cc851 role=clerk GET /orders/ -> 200
+[2026-12-31 14:32:30,915] INFO in errors: rid=cf6332cc6865 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:31,364] INFO in errors: rid=6aa6b82585fe role=manager POST /login -> 302
+[2026-12-31 14:32:31,374] INFO in errors: rid=fb459434e125 role=manager GET /products/ -> 200
+[2026-12-31 14:32:31,391] INFO in errors: rid=f36a86220581 role=manager GET /inventory/ -> 200
+[2026-12-31 14:32:31,398] INFO in errors: rid=0f22f7e9ae73 role=manager GET /orders/ -> 200
+[2026-12-31 14:32:31,400] INFO in errors: rid=4c322e08f404 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:31,802] INFO in errors: rid=7fe5df5e3c35 role=customer POST /login -> 302
+[2026-12-31 14:32:31,807] WARNING in errors: rid=8f0aa15138a2 code=E2003 status=403 path=/products/ detail=role=custome
+r lacks product.write
+[2026-12-31 14:32:31,807] INFO in errors: rid=8f0aa15138a2 role=customer POST /products/ -> 403
+[2026-12-31 14:32:31,811] INFO in errors: rid=6713cdde3179 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:32,067] INFO in errors: rid=c74d9e11c8f2 role=clerk POST /login -> 302
+[2026-12-31 14:32:32,082] WARNING in errors: rid=f227d25766d6 code=E2003 status=403 path=/inventory/adjust detail=role=
+clerk lacks inventory.adjust
+[2026-12-31 14:32:32,082] INFO in errors: rid=f227d25766d6 role=clerk POST /inventory/adjust -> 403
+[2026-12-31 14:32:32,086] INFO in errors: rid=4648d8714f4b role=anonymous POST /logout -> 302
+[2026-12-31 14:32:32,345] INFO in errors: rid=9d67ba0c7105 role=maker POST /login -> 302
+[2026-12-31 14:32:32,368] WARNING in errors: rid=948e2533262f code=E2003 status=403 path=/orders/202609160002/refund de
+tail=role=maker lacks order.refund
+[2026-12-31 14:32:32,368] INFO in errors: rid=948e2533262f role=maker POST /orders/202609160002/refund -> 403
+[2026-12-31 14:32:32,369] INFO in errors: rid=002299d1f253 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:32,636] INFO in errors: rid=612b5f9334d8 role=manager POST /login -> 302
+[2026-12-31 14:32:32,641] WARNING in errors: rid=d2527310d40a code=E2003 status=403 path=/inventory/adjust detail=role=
+manager lacks inventory.adjust
+[2026-12-31 14:32:32,645] INFO in errors: rid=d2527310d40a role=manager POST /inventory/adjust -> 403
+[2026-12-31 14:32:32,650] INFO in errors: rid=6ce98a0652df role=anonymous POST /logout -> 302
+[2026-12-31 14:32:32,937] INFO in errors: rid=bdce89133b24 role=customer POST /login -> 302
+[2026-12-31 14:32:33,066] INFO in errors: rid=3d1fa3fde482 role=customer POST /orders/ -> 302
+[2026-12-31 14:32:33,155] INFO in errors: rid=ed4ce13801f5 role=customer GET /orders/202609160002 -> 200
+[2026-12-31 14:32:33,165] WARNING in errors: rid=377378d49d34 code=E3001 status=404 path=/orders/202609160005 detail=-
+[2026-12-31 14:32:33,165] INFO in errors: rid=377378d49d34 role=customer GET /orders/202609160005 -> 404
+[2026-12-31 14:32:33,183] INFO in errors: rid=3f3ce2e79e96 role=customer GET / -> 200
+[2026-12-31 14:32:33,187] INFO in errors: rid=16074031e2df role=anonymous POST /logout -> 302
+[run] 组 PROD …
+[2026-12-31 14:32:33,189] INFO in errors: rid=93aa428fb645 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:33,471] INFO in errors: rid=a53b7e7101bc role=clerk POST /login -> 302
+[2026-12-31 14:32:33,492] INFO in errors: rid=70dbc916f1e5 role=clerk GET /products/ -> 200
+[2026-12-31 14:32:33,502] INFO in errors: rid=6e6c7235097a role=clerk GET /products/ -> 200
+[2026-12-31 14:32:33,508] INFO in errors: rid=71ce3c6a4588 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:33,786] INFO in errors: rid=ee1e09a31a20 role=manager POST /login -> 302
+[2026-12-31 14:32:33,799] INFO in errors: rid=374ff18a40b1 role=manager POST /products/ -> 302
+[2026-12-31 14:32:33,814] WARNING in product_routes: rid=95ac20149642 form-error code=E5002 path=/products/ detail=('23
+000', "[23000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Violation of UNIQUE KEY constraint 'UQ_item_produc
+t_name_size'. Cannot insert duplicate key in object 'dbo.item_product'. The duplicate key value is (⑦集成测试-芋圆奶茶, MEDIUM)
+. (2627) (SQLExecDirectW); [23000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]The statement has been termina
+ted. (3621)")
+[2026-12-31 14:32:33,831] INFO in errors: rid=95ac20149642 role=manager POST /products/ -> 409
+[2026-12-31 14:32:33,838] WARNING in product_routes: rid=18e6caf2810b form-error code=E1001 path=/products/ detail=杯型不合
+法：'HUGE'
+[2026-12-31 14:32:33,838] INFO in errors: rid=18e6caf2810b role=manager POST /products/ -> 400
+[2026-12-31 14:32:33,844] WARNING in product_routes: rid=1971ad8664bd form-error code=E1001 path=/products/ detail=-
+[2026-12-31 14:32:33,844] INFO in errors: rid=1971ad8664bd role=manager POST /products/ -> 400
+[2026-12-31 14:32:33,844] INFO in errors: rid=9f63ca3cce3a role=anonymous POST /logout -> 302
+[2026-12-31 14:32:34,124] INFO in errors: rid=2d757081ee61 role=clerk POST /login -> 302
+[2026-12-31 14:32:34,136] WARNING in errors: rid=6908b50f7b5e code=E2003 status=403 path=/products/ detail=role=clerk l
+acks product.write
+[2026-12-31 14:32:34,137] INFO in errors: rid=6908b50f7b5e role=clerk POST /products/ -> 403
+[2026-12-31 14:32:34,142] INFO in errors: rid=b718a1c9a39d role=anonymous POST /logout -> 302
+[2026-12-31 14:32:34,423] INFO in errors: rid=e9854b8dfdd5 role=manager POST /login -> 302
+[2026-12-31 14:32:34,452] INFO in errors: rid=c457f85fa3d7 role=manager POST /products/P0000001/edit -> 302
+[2026-12-31 14:32:34,457] INFO in errors: rid=04eb0facf3c2 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:34,727] INFO in errors: rid=6d78a3f06d1b role=clerk POST /login -> 302
+[2026-12-31 14:32:34,759] WARNING in errors: rid=4389d57bdb6f code=E3001 status=404 path=/products/P9999999 detail=-
+[2026-12-31 14:32:34,759] INFO in errors: rid=4389d57bdb6f role=clerk GET /products/P9999999 -> 404
+[2026-12-31 14:32:34,763] INFO in errors: rid=4e4b363d2c6d role=clerk GET /products/ -> 200
+[2026-12-31 14:32:34,775] INFO in errors: rid=5db9ecf21af2 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:35,073] INFO in errors: rid=28aabff1bd02 role=manager POST /login -> 302
+[2026-12-31 14:32:35,080] INFO in errors: rid=9a0f7c749556 role=manager POST /products/ -> 302
+[2026-12-31 14:32:35,092] INFO in errors: rid=f9828e9b2e3a role=manager GET /products/ -> 200
+[2026-12-31 14:32:35,096] WARNING in product_routes: rid=505eb2a26bd3 form-error code=E1001 path=/products/ detail=-
+[2026-12-31 14:32:35,098] INFO in errors: rid=505eb2a26bd3 role=manager POST /products/ -> 400
+[2026-12-31 14:32:35,100] WARNING in product_routes: rid=e7b06afec8f1 form-error code=E1001 path=/products/ detail=-
+[2026-12-31 14:32:35,104] INFO in errors: rid=e7b06afec8f1 role=manager POST /products/ -> 400
+[2026-12-31 14:32:35,108] WARNING in product_routes: rid=322acb36fbf8 form-error code=E1001 path=/products/ detail=-
+[2026-12-31 14:32:35,108] INFO in errors: rid=322acb36fbf8 role=manager POST /products/ -> 400
+[run] 组 INV …
+[2026-12-31 14:32:35,112] INFO in errors: rid=1f850fd2bddb role=anonymous POST /logout -> 302
+[2026-12-31 14:32:35,393] INFO in errors: rid=060461b0d0a3 role=stock POST /login -> 302
+[2026-12-31 14:32:35,424] INFO in errors: rid=6fda483d80be role=stock GET /inventory/ -> 200
+[2026-12-31 14:32:35,430] INFO in errors: rid=fac4baed2aaf role=anonymous POST /logout -> 302
+[2026-12-31 14:32:35,699] INFO in errors: rid=b26718b6f504 role=clerk POST /login -> 302
+[2026-12-31 14:32:35,719] INFO in errors: rid=205bf9a4a795 role=clerk GET /inventory/ -> 200
+[2026-12-31 14:32:35,719] INFO in errors: rid=adfe6bec9474 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:36,007] INFO in errors: rid=306bb566c9c9 role=customer POST /login -> 302
+[2026-12-31 14:32:36,012] WARNING in errors: rid=3e1203862903 code=E2003 status=403 path=/inventory/ detail=role=custom
+er lacks inventory.read
+[2026-12-31 14:32:36,012] INFO in errors: rid=3e1203862903 role=customer GET /inventory/ -> 403
+[2026-12-31 14:32:36,012] INFO in errors: rid=2cec5b40c158 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:36,288] INFO in errors: rid=f4ae34138f13 role=stock POST /login -> 302
+[2026-12-31 14:32:36,337] INFO in errors: rid=ae06f4724908 role=stock POST /inventory/adjust -> 302
+[2026-12-31 14:32:36,354] INFO in errors: rid=e94e06291200 role=stock POST /inventory/adjust -> 302
+[2026-12-31 14:32:36,357] INFO in errors: rid=5f6f1f7786ef role=stock POST /inventory/adjust -> 302
+[2026-12-31 14:32:36,373] INFO in errors: rid=b0035cfc53ec role=stock POST /inventory/adjust -> 302
+[2026-12-31 14:32:36,392] WARNING in inventory_routes: rid=a99cd15109ee form-error code=E4001 path=/inventory/adjust de
+tail=-
+[2026-12-31 14:32:36,400] INFO in errors: rid=a99cd15109ee role=stock POST /inventory/adjust -> 409
+[2026-12-31 14:32:36,404] WARNING in inventory_routes: rid=707c74e92638 form-error code=E4001 path=/inventory/adjust de
+tail=-
+[2026-12-31 14:32:36,421] INFO in errors: rid=707c74e92638 role=stock POST /inventory/adjust -> 409
+[2026-12-31 14:32:36,421] INFO in errors: rid=93b1321cfc6a role=anonymous POST /logout -> 302
+[2026-12-31 14:32:36,717] INFO in errors: rid=17b27a50ddf6 role=clerk POST /login -> 302
+[2026-12-31 14:32:36,725] WARNING in errors: rid=e11d38a40474 code=E2003 status=403 path=/inventory/adjust detail=role=
+clerk lacks inventory.adjust
+[2026-12-31 14:32:36,725] INFO in errors: rid=e11d38a40474 role=clerk POST /inventory/adjust -> 403
+[2026-12-31 14:32:36,732] INFO in errors: rid=7ffd6ab719a7 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:37,031] INFO in errors: rid=d1bf935ed93e role=manager POST /login -> 302
+[2026-12-31 14:32:37,036] WARNING in errors: rid=e1a3a9fdf3bd code=E2003 status=403 path=/inventory/adjust detail=role=
+manager lacks inventory.adjust
+[2026-12-31 14:32:37,036] INFO in errors: rid=e1a3a9fdf3bd role=manager POST /inventory/adjust -> 403
+[2026-12-31 14:32:37,040] INFO in errors: rid=688e2a6cb034 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:37,322] INFO in errors: rid=789362ca94dc role=stock POST /login -> 302
+[2026-12-31 14:32:37,362] INFO in errors: rid=604a8073249a role=stock POST /inventory/restocks -> 302
+[2026-12-31 14:32:37,417] INFO in errors: rid=1660cc4e73c0 role=stock POST /inventory/restocks/R0000002/receive -> 302
+[2026-12-31 14:32:37,452] WARNING in errors: rid=ec4bf19d0609 code=E4001 status=409 path=/inventory/restocks/R0000002/r
+eceive detail=-
+[2026-12-31 14:32:37,452] INFO in errors: rid=ec4bf19d0609 role=stock POST /inventory/restocks/R0000002/receive -> 409
+[2026-12-31 14:32:37,465] WARNING in errors: rid=8d54610ba7ce code=E3001 status=404 path=/inventory/restocks/R9999999/r
+eceive detail=-
+[2026-12-31 14:32:37,465] INFO in errors: rid=8d54610ba7ce role=stock POST /inventory/restocks/R9999999/receive -> 404
+[2026-12-31 14:32:37,498] WARNING in errors: rid=3d91c832f671 code=E3001 status=404 path=/inventory/adjust detail=-
+[2026-12-31 14:32:37,502] INFO in errors: rid=3d91c832f671 role=stock POST /inventory/adjust -> 404
+[2026-12-31 14:32:37,508] WARNING in inventory_routes: rid=d675b0746f34 form-error code=E1001 path=/inventory/adjust de
+tail=数量不合法
+[2026-12-31 14:32:37,519] INFO in errors: rid=d675b0746f34 role=stock POST /inventory/adjust -> 400
+[2026-12-31 14:32:37,521] WARNING in inventory_routes: rid=692b6e51b140 form-error code=E1001 path=/inventory/adjust de
+tail=数量不合法
+[2026-12-31 14:32:37,532] INFO in errors: rid=692b6e51b140 role=stock POST /inventory/adjust -> 400
+[2026-12-31 14:32:37,539] INFO in errors: rid=ad65ea9b3dfe role=anonymous POST /logout -> 302
+[run] 组 ORD …
+[2026-12-31 14:32:37,541] INFO in errors: rid=761e83b38290 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:37,822] INFO in errors: rid=4d2a2f953a8f role=clerk POST /login -> 302
+[2026-12-31 14:32:37,838] INFO in errors: rid=153e5f6db525 role=clerk GET /orders/ -> 200
+[2026-12-31 14:32:37,848] INFO in errors: rid=1aba3c9789c5 role=clerk GET /orders/ -> 200
+[2026-12-31 14:32:37,849] INFO in errors: rid=fad42b5a99a3 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:38,114] INFO in errors: rid=32573a965484 role=maker POST /login -> 302
+[2026-12-31 14:32:38,134] INFO in errors: rid=a89f5757c547 role=maker GET /orders/ -> 200
+[2026-12-31 14:32:38,141] INFO in errors: rid=3dcbefd17375 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:38,418] INFO in errors: rid=6d88bbd3a129 role=customer POST /login -> 302
+[2026-12-31 14:32:38,433] WARNING in errors: rid=35b1e1c2aa15 code=E2003 status=403 path=/orders/ detail=role=customer 
+lacks order.read
+[2026-12-31 14:32:38,433] INFO in errors: rid=35b1e1c2aa15 role=customer GET /orders/ -> 403
+[2026-12-31 14:32:38,464] INFO in errors: rid=737245695de9 role=customer GET /orders/mine -> 200
+[2026-12-31 14:32:38,480] INFO in errors: rid=7ab60097e72a role=anonymous POST /logout -> 302
+[2026-12-31 14:32:38,754] INFO in errors: rid=15ecf2d715d0 role=clerk POST /login -> 302
+[2026-12-31 14:32:38,813] INFO in errors: rid=46c5aa65f129 role=clerk POST /orders/ -> 302
+[2026-12-31 14:32:38,826] INFO in errors: rid=d23b7d9c7b7a role=anonymous POST /logout -> 302
+[2026-12-31 14:32:39,118] INFO in errors: rid=15d7b14549c5 role=customer POST /login -> 302
+[2026-12-31 14:32:39,274] INFO in errors: rid=42ef255af85d role=customer POST /orders/ -> 302
+[2026-12-31 14:32:39,523] INFO in errors: rid=a69c029ab616 role=customer POST /orders/202612310003/pay -> 302
+[2026-12-31 14:32:39,531] INFO in errors: rid=63d8995133dc role=anonymous POST /logout -> 302
+[2026-12-31 14:32:39,886] INFO in errors: rid=37ef3100f4d2 role=clerk POST /login -> 302
+[2026-12-31 14:32:39,940] INFO in errors: rid=a94d318dab5d role=clerk POST /orders/ -> 302
+[2026-12-31 14:32:39,962] INFO in errors: rid=0ca46e9e83f0 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:40,239] INFO in errors: rid=54ab47e81410 role=customer POST /login -> 302
+[2026-12-31 14:32:40,374] INFO in errors: rid=1500cb50e3ae role=customer POST /orders/ -> 302
+[2026-12-31 14:32:40,407] INFO in errors: rid=9e2f0cbcc19f role=anonymous POST /logout -> 302
+[2026-12-31 14:32:40,711] INFO in errors: rid=740c67430290 role=clerk POST /login -> 302
+[2026-12-31 14:32:40,800] INFO in errors: rid=6f1cac65e72f role=clerk POST /orders/ -> 302
+[2026-12-31 14:32:40,856] WARNING in order_routes: rid=2ac158b4e747 form-error code=E4001 path=/orders/ detail=-
+[2026-12-31 14:32:40,950] INFO in errors: rid=2ac158b4e747 role=clerk POST /orders/ -> 409
+[2026-12-31 14:32:41,020] WARNING in order_routes: rid=034221e8f21c form-error code=E1001 path=/orders/ detail=-
+[2026-12-31 14:32:41,026] INFO in errors: rid=034221e8f21c role=clerk POST /orders/ -> 400
+[2026-12-31 14:32:41,085] INFO in errors: rid=9f456c7e8aae role=anonymous POST /logout -> 302
+[2026-12-31 14:32:41,400] INFO in errors: rid=56139c8d4f03 role=customer POST /login -> 302
+[2026-12-31 14:32:41,542] INFO in errors: rid=b662b4cf68a4 role=customer POST /orders/ -> 302
+[2026-12-31 14:32:41,741] WARNING in errors: rid=382cb16ff033 code=E2003 status=403 path=/orders/ detail=顾客不能创建平台单
+[2026-12-31 14:32:41,741] INFO in errors: rid=382cb16ff033 role=customer POST /orders/ -> 403
+[2026-12-31 14:32:41,745] INFO in errors: rid=3c18af007844 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:42,041] INFO in errors: rid=ae5e5ca76b15 role=customer POST /login -> 302
+[2026-12-31 14:32:42,191] INFO in errors: rid=47a323f73fb6 role=customer POST /orders/ -> 302
+[2026-12-31 14:32:42,196] INFO in errors: rid=0577b6e3e52c role=anonymous POST /logout -> 302
+[2026-12-31 14:32:42,488] INFO in errors: rid=ba61ce54b8cc role=clerk POST /login -> 302
+[2026-12-31 14:32:42,574] INFO in errors: rid=7f78d0ff3d87 role=clerk POST /orders/ -> 302
+[2026-12-31 14:32:42,581] INFO in errors: rid=7352030afb3c role=anonymous POST /logout -> 302
+[2026-12-31 14:32:42,878] INFO in errors: rid=8a0093ea1680 role=clerk POST /login -> 302
+[2026-12-31 14:32:42,930] INFO in errors: rid=1948fbb849f5 role=clerk POST /orders/ -> 302
+[2026-12-31 14:32:42,934] INFO in errors: rid=63433a631e5b role=anonymous POST /logout -> 302
+[2026-12-31 14:32:43,224] INFO in errors: rid=db0d1f5110b6 role=customer POST /login -> 302
+[2026-12-31 14:32:43,357] INFO in errors: rid=5a7749959636 role=customer POST /orders/ -> 302
+[2026-12-31 14:32:43,362] INFO in errors: rid=38c2688c65dc role=anonymous POST /logout -> 302
+[2026-12-31 14:32:43,654] INFO in errors: rid=f386a50fad9c role=clerk POST /login -> 302
+[2026-12-31 14:32:43,725] INFO in errors: rid=24dadaa33a70 role=clerk POST /orders/202612310011/cancel -> 302
+[2026-12-31 14:32:43,748] WARNING in errors: rid=1a49d4c3b036 code=E4001 status=409 path=/orders/202612310002/cancel de
+tail=订单状态 PAID 不能取消（已付款请走退款）
+[2026-12-31 14:32:43,748] INFO in errors: rid=1a49d4c3b036 role=clerk POST /orders/202612310002/cancel -> 409
+[2026-12-31 14:32:43,756] INFO in errors: rid=4d2b463aab09 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:44,036] INFO in errors: rid=a21fb487a660 role=manager POST /login -> 302
+[2026-12-31 14:32:44,142] INFO in errors: rid=cc6fbee75f3b role=manager POST /orders/202612310002/refund -> 302
+[2026-12-31 14:32:44,150] INFO in errors: rid=9a9175b627d3 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:44,419] INFO in errors: rid=f21bff2bc078 role=customer POST /login -> 302
+[2026-12-31 14:32:44,559] INFO in errors: rid=d78879bccd19 role=customer POST /orders/ -> 302
+[2026-12-31 14:32:44,559] INFO in errors: rid=7adbe5dd9cff role=anonymous POST /logout -> 302
+[2026-12-31 14:32:44,853] INFO in errors: rid=704ead323247 role=manager POST /login -> 302
+[2026-12-31 14:32:44,873] WARNING in errors: rid=18b8c8ef0f9f code=E4001 status=409 path=/orders/202612310012/refund de
+tail=订单状态 PENDING 不能退款
+[2026-12-31 14:32:44,874] INFO in errors: rid=18b8c8ef0f9f role=manager POST /orders/202612310012/refund -> 409
+[2026-12-31 14:32:44,881] WARNING in errors: rid=e81653636c8e code=E4001 status=409 path=/orders/202612310011/refund de
+tail=订单状态 CANCELLED 不能退款
+[2026-12-31 14:32:44,881] INFO in errors: rid=e81653636c8e role=manager POST /orders/202612310011/refund -> 409
+[2026-12-31 14:32:44,885] INFO in errors: rid=c453fcec0031 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:45,163] INFO in errors: rid=8ef3733a55c2 role=maker POST /login -> 302
+[2026-12-31 14:32:45,186] INFO in errors: rid=fe2e8613a680 role=maker POST /orders/202612310006/status -> 302
+[2026-12-31 14:32:45,219] INFO in errors: rid=77ed3819d6d6 role=maker POST /orders/202612310006/status -> 302
+[2026-12-31 14:32:45,224] INFO in errors: rid=d003f829548a role=anonymous POST /logout -> 302
+[2026-12-31 14:32:45,504] INFO in errors: rid=24b32fb7a374 role=customer POST /login -> 302
+[2026-12-31 14:32:45,628] INFO in errors: rid=6a1bd743dab1 role=customer POST /orders/ -> 302
+[2026-12-31 14:32:45,633] INFO in errors: rid=6baffa8bc36d role=anonymous POST /logout -> 302
+[2026-12-31 14:32:45,922] INFO in errors: rid=2f172174d23c role=maker POST /login -> 302
+[2026-12-31 14:32:45,947] WARNING in errors: rid=606581fcca6a code=E4001 status=409 path=/orders/202612310013/status de
+tail=非法状态流转：PENDING → COMPLETED
+[2026-12-31 14:32:45,947] INFO in errors: rid=606581fcca6a role=maker POST /orders/202612310013/status -> 409
+[2026-12-31 14:32:45,954] INFO in errors: rid=c7cb2cb891db role=anonymous POST /logout -> 302
+[2026-12-31 14:32:46,216] INFO in errors: rid=e262c6165ded role=clerk POST /login -> 302
+[2026-12-31 14:32:46,279] INFO in errors: rid=30489bf6ba0d role=clerk POST /orders/ -> 302
+[2026-12-31 14:32:46,286] INFO in errors: rid=0411e66e13be role=anonymous POST /logout -> 302
+[2026-12-31 14:32:46,561] INFO in errors: rid=fe9a37ced84f role=maker POST /login -> 302
+[2026-12-31 14:32:47,077] INFO in errors: rid=a3d4ad50ee2f role=maker POST /orders/202612310014/status -> 302
+[2026-12-31 14:32:47,094] INFO in errors: rid=9d5a743c9888 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:47,388] INFO in errors: rid=1e3a249aa52f role=clerk POST /login -> 302
+[2026-12-31 14:32:47,393] WARNING in errors: rid=1aee44ca2e36 code=E2003 status=403 path=/orders/202612310002/refund de
+tail=role=clerk lacks order.refund
+[2026-12-31 14:32:47,393] INFO in errors: rid=1aee44ca2e36 role=clerk POST /orders/202612310002/refund -> 403
+[2026-12-31 14:32:48,388] ERROR in errors: rid=ee97948a6b79 未处理异常 path=/orders/
+Traceback (most recent call last):
+  File "C:\Python\Python312\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python\Python312\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\database-project\app\services\permissions.py", line 81, in wrapper
+    return view(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\database-project\app\services\permissions.py", line 98, in wrapper
+    return view(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\database-project\app\pages\order_routes.py", line 476, in create_order
+    created = order_service.create_order(**_order_input(products))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\database-project\app\services\order_service.py", line 557, in create_order
+    return _create_order_tx(
+           ^^^^^^^^^^^^^^^^^
+  File "C:\database-project\app\services\order_service.py", line 616, in _create_order_tx
+    _order.create_order_proc(
+  File "C:\database-project\scripts\integration_test.py", line 1117, in boom
+    raise RuntimeError("⑦集成测试注入的异常")
+RuntimeError: ⑦集成测试注入的异常
+[2026-12-31 14:32:48,395] INFO in errors: rid=ee97948a6b79 role=clerk POST /orders/ -> 500
+[2026-12-31 14:32:48,418] INFO in errors: rid=fb7f03abad13 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:48,698] INFO in errors: rid=5afbf1742b0c role=customer POST /login -> 302
+[2026-12-31 14:32:50,190] INFO in errors: rid=39d29b3c90c9 role=customer POST /orders/ -> 302
+[2026-12-31 14:32:51,241] INFO in errors: rid=4e9a398b899a role=customer POST /orders/202612310015/pay -> 302
+[2026-12-31 14:32:51,499] INFO in errors: rid=4f5d22731ee9 role=customer POST /orders/202612310015/pay -> 302
+[2026-12-31 14:32:51,532] INFO in errors: rid=7e7328d42aa5 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:51,831] INFO in errors: rid=7f768f81c779 role=customer POST /login -> 302
+[2026-12-31 14:32:52,596] INFO in errors: rid=e7a5bcbc9eb1 role=customer POST /orders/ -> 302
+[2026-12-31 14:32:52,849] INFO in errors: rid=bf7ad40d823b role=customer POST /orders/202612310016/pay -> 302
+[2026-12-31 14:32:52,863] INFO in errors: rid=b9cf8d066cad role=anonymous POST /logout -> 302
+[2026-12-31 14:32:53,132] INFO in errors: rid=3cf063d19149 role=customer POST /login -> 302
+[2026-12-31 14:32:53,267] INFO in errors: rid=6955121604de role=customer POST /orders/ -> 302
+[2026-12-31 14:32:53,272] INFO in errors: rid=2622cfb48407 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:53,539] INFO in errors: rid=abc11873c336 role=clerk POST /login -> 302
+[2026-12-31 14:32:53,625] INFO in errors: rid=fda39af4961b role=clerk POST /orders/202612310017/cancel -> 302
+[2026-12-31 14:32:53,642] WARNING in errors: rid=9a6da944dace code=E4001 status=409 path=/orders/202612310017/cancel de
+tail=订单状态 CANCELLED 不能取消（已付款请走退款）
+[2026-12-31 14:32:53,642] INFO in errors: rid=9a6da944dace role=clerk POST /orders/202612310017/cancel -> 409
+[2026-12-31 14:32:53,650] INFO in errors: rid=89c9d539343f role=anonymous POST /logout -> 302
+[run] 组 QRY …
+[2026-12-31 14:32:53,653] INFO in errors: rid=3a117356fb28 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:53,918] INFO in errors: rid=f839355423f2 role=manager POST /login -> 302
+[2026-12-31 14:32:53,968] INFO in errors: rid=5867196653d2 role=manager GET /orders/202609160001 -> 200
+[2026-12-31 14:32:54,061] INFO in errors: rid=d7268db5107f role=anonymous POST /logout -> 302
+[2026-12-31 14:32:54,317] INFO in errors: rid=a1a4c1bf122c role=stock POST /login -> 302
+[2026-12-31 14:32:54,365] INFO in errors: rid=d101b6783bb3 role=stock GET /inventory/ -> 200
+[2026-12-31 14:32:54,367] INFO in errors: rid=bb46e520e90f role=anonymous POST /logout -> 302
+[2026-12-31 14:32:54,634] INFO in errors: rid=b3f3273aba8b role=clerk POST /login -> 302
+[2026-12-31 14:32:54,689] INFO in errors: rid=e1d85ae4c0b5 role=clerk GET /orders/ -> 200
+[2026-12-31 14:32:54,699] INFO in errors: rid=a7e9387fea47 role=clerk GET /orders/ -> 200
+[2026-12-31 14:32:54,699] INFO in errors: rid=c63779a9b59e role=clerk GET /orders/ -> 200
+[2026-12-31 14:32:54,716] INFO in errors: rid=c57a5ecc3669 role=clerk GET /orders/ -> 200
+[2026-12-31 14:32:54,716] INFO in errors: rid=384b47b9c234 role=clerk GET /orders/ -> 200
+[2026-12-31 14:32:54,737] INFO in errors: rid=510eee797164 role=clerk GET /orders/ -> 200
+[2026-12-31 14:32:54,757] INFO in errors: rid=2ab132b9e59b role=clerk GET /orders/ -> 200
+[2026-12-31 14:32:54,786] INFO in errors: rid=93655233f3cd role=clerk GET /orders/ -> 200
+[2026-12-31 14:32:54,795] INFO in errors: rid=121fef0df41a role=clerk GET /products/ -> 200
+[2026-12-31 14:32:54,795] INFO in errors: rid=c76b7554847c role=anonymous POST /logout -> 302
+[run] 组 ERR …
+[2026-12-31 14:32:54,795] INFO in errors: rid=a5ac3908b409 role=anonymous GET /nope -> 404
+[2026-12-31 14:32:54,804] INFO in errors: rid=b5d3aa4b189b role=anonymous POST /health -> 405
+[2026-12-31 14:32:54,836] INFO in __init__: 应用启动 db=⑦_不存在的库 auth=trusted user_store=db
+[2026-12-31 14:32:54,853] WARNING in errors: rid=c6e017f7b299 code=E5001 status=503 path=/health detail=('28000', '[280
+00] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Login failed for user \'LAPTOP-DBS8A8DL\\zeng\\\'ke\\\'yi\'. 
+(18456) (SQLDriverConnect); [28000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Cannot open database "⑦_不存在的库
+" requested by the login. The login failed. (4060); [28000] [Microsoft][ODBC Driver 17 for SQL Server]无效的连接字符串属性 (0); [
+28000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Login failed for user \'LAPTOP-DBS8A8DL\\zeng\\\'ke\\\'yi\
+'. (18456); [28000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Cannot open database "⑦_不存在的库" requested by t
+he login. The login failed. (4060); [28000] [Microsoft][ODBC Driver 17 for SQL Server]无效的连接字符串属性 (0)')
+[2026-12-31 14:32:54,853] INFO in errors: rid=c6e017f7b299 role=anonymous GET /health -> 503
+[2026-12-31 14:32:54,857] INFO in errors: rid=83a1d89aeb2d role=anonymous POST /logout -> 302
+[2026-12-31 14:32:55,185] INFO in errors: rid=0132f17c8ba4 role=manager POST /login -> 302
+[2026-12-31 14:32:55,198] WARNING in product_routes: rid=351b1408d240 form-error code=E5002 path=/products/ detail=('23
+000', "[23000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Violation of UNIQUE KEY constraint 'UQ_item_produc
+t_name_size'. Cannot insert duplicate key in object 'dbo.item_product'. The duplicate key value is (珍珠奶茶, LARGE). (2627
+) (SQLExecDirectW); [23000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]The statement has been terminated. (3
+621)")
+[2026-12-31 14:32:55,200] INFO in errors: rid=351b1408d240 role=manager POST /products/ -> 409
+[2026-12-31 14:32:55,208] ERROR in errors: rid=66003a328261 未处理异常 path=/products/
+Traceback (most recent call last):
+  File "C:\Python\Python312\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python\Python312\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\database-project\app\services\permissions.py", line 81, in wrapper
+    return view(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\database-project\app\services\permissions.py", line 98, in wrapper
+    return view(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\database-project\app\pages\product_routes.py", line 40, in list_products
+    rows = product_service.list_products(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\database-project\scripts\integration_test.py", line 1686, in boom
+    raise RuntimeError("⑦集成测试注入的未预期异常")
+RuntimeError: ⑦集成测试注入的未预期异常
+[2026-12-31 14:32:55,210] INFO in errors: rid=66003a328261 role=manager GET /products/ -> 500
+[2026-12-31 14:32:55,213] INFO in errors: rid=f9c20eb075c6 role=manager GET /nope -> 404
+[2026-12-31 14:32:55,225] WARNING in errors: rid=e692146a0d6a code=E3001 status=404 path=/products/P9999999 detail=-
+[2026-12-31 14:32:55,226] INFO in errors: rid=e692146a0d6a role=manager GET /products/P9999999 -> 404
+[2026-12-31 14:32:55,228] INFO in errors: rid=6429a42bab54 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:55,235] WARNING in auth_routes: rid=ba0d75093944 auth-failed path=/login detail=None
+[2026-12-31 14:32:55,235] INFO in errors: rid=ba0d75093944 role=anonymous POST /login -> 401
+[2026-12-31 14:32:55,499] INFO in errors: rid=24aa1471ffa9 role=clerk POST /login -> 302
+[2026-12-31 14:32:55,501] INFO in errors: rid=4fc2287010cd role=anonymous GET /login -> 200
+[2026-12-31 14:32:55,508] WARNING in csrf: rid=ad40b5b3a648 csrf 拒绝：令牌不匹配 POST /login
+[2026-12-31 14:32:55,508] WARNING in errors: rid=ad40b5b3a648 code=E2003 status=403 path=/login detail=csrf: 令牌不匹配
+[2026-12-31 14:32:55,508] INFO in errors: rid=ad40b5b3a648 role=anonymous POST /login -> 403
+[2026-12-31 14:32:55,512] WARNING in csrf: rid=c02cb086d9a8 csrf 拒绝：令牌不匹配 POST /login
+[2026-12-31 14:32:55,512] WARNING in errors: rid=c02cb086d9a8 code=E2003 status=403 path=/login detail=csrf: 令牌不匹配
+[2026-12-31 14:32:55,514] INFO in errors: rid=c02cb086d9a8 role=anonymous POST /login -> 403
+[2026-12-31 14:32:55,514] INFO in errors: rid=58fb2ba3866c role=anonymous POST /logout -> 302
+[2026-12-31 14:32:55,768] INFO in errors: rid=7375abb68de3 role=manager POST /login -> 302
+[2026-12-31 14:32:55,786] INFO in errors: rid=1061c24827d9 role=manager POST /products/ -> 302
+[2026-12-31 14:32:55,786] INFO in errors: rid=c55c61dd64c9 role=manager GET /products/ -> 200
+[2026-12-31 14:32:55,800] INFO in errors: rid=0a3dc7300eac role=anonymous POST /logout -> 302
+[2026-12-31 14:32:56,069] INFO in errors: rid=66c1097d3c79 role=manager POST /login -> 302
+[2026-12-31 14:32:56,086] INFO in errors: rid=6b4f33a30b2a role=manager POST /products/ -> 302
+[2026-12-31 14:32:56,086] WARNING in product_routes: rid=37f52883c771 form-error code=E1001 path=/products/ detail=-
+[2026-12-31 14:32:56,086] INFO in errors: rid=37f52883c771 role=manager POST /products/ -> 400
+[2026-12-31 14:32:56,086] WARNING in product_routes: rid=9d85c7acf522 form-error code=E1001 path=/products/ detail=-
+[2026-12-31 14:32:56,086] INFO in errors: rid=9d85c7acf522 role=manager POST /products/ -> 400
+[2026-12-31 14:32:56,086] INFO in errors: rid=f6a6d7e04f2b role=anonymous POST /logout -> 302
+[run] 组 DB …
+[2026-12-31 14:32:56,517] INFO in errors: rid=9beba10976ab role=anonymous POST /logout -> 302
+[2026-12-31 14:32:56,776] INFO in errors: rid=9a9f21c9c9b4 role=clerk POST /login -> 302
+[2026-12-31 14:32:56,893] INFO in errors: rid=59d53e5b316d role=clerk POST /orders/ -> 302
+[run] 组 CONC …
+============================================================================================================
+第 7—9 周 ⑦ 集成测试与异常验证：A–J 组逐条执行（对应 docs/09-应用开发/测试用例.md §5）
+============================================================================================================
+生成时间：2026-12-31 14:32:56
+Python 3.12.5　DB_AUTH=trusted　DB_NAME=MilkTeaShop_week11_v30_regress_20261231
+执行方式：A–H 组＝Flask 测试客户端 + 外层事务 + SAVEPOINT（整轮回滚，seed 不变）；I 组＝未执行（需 --concurrency）
+可选开关：--concurrency=否　--real-server=否　--repro=否
+
+A. 认证与会话
+------------------------------------------------------------------------------------------------------------
+用例            预期                        实际                        结果    备注
+AUTH-01       200；无演示账号/无明文密码               200；列出账号=False 泄露密码=False               PASS  GET /login
+AUTH-02       302/clerk/clerk1              302/clerk/clerk1                        PASS  session 已写入
+AUTH-03       401 E2002/无 session/文案一致      401 role=None 文案一致=True                 PASS  
+AUTH-04       400 E1001                     400/400                                 PASS  
+AUTH-05       400/400                       400/400                                 PASS  
+AUTH-06       302 后 401（GET /logout → 405）  logout=302 GET=405 之后=401               PASS  
+AUTH-07       401/401/401                   401/401/401                             PASS  
+AUTH-08       302/clerk/无 member_id         302/clerk member=None（原 C0000001）       PASS  
+AUTH-09       401/401（签名失效即匿名）              篡改后 /products/=401 /orders/=401         PASS  
+AUTH-10       405                           405                                     PASS  
+
+B. 权限与越权
+------------------------------------------------------------------------------------------------------------
+用例            预期                        实际                        结果    备注
+PERM-01       401                           401                                     PASS  
+PERM-02       403                           403                                     PASS  
+PERM-03       403                           403                                     PASS  
+PERM-04       200；本人单齐全/他人单不出现              200；本人 3 单齐=True，他人 2 单泄露=False         PASS  GET /orders/mine
+PERM-05       403                           403                                     PASS  
+PERM-06       403                           403                                     PASS  
+PERM-07       200/200/200                   200/200/200                             PASS  
+PERM-08       200/200/200                   200/200/200                             PASS  
+PERM-09       403/无新增                       403 5→5                                 PASS  
+PERM-10       403/库存与流水不变                   403 库存 4500.00→4500.00                  PASS  
+PERM-11       403/订单不变                      403 202609160002                        PASS  
+PERM-12       403/库存不变                      403                                     PASS  
+PERM-13       302/仍按 customer 判定            302 member=C0000001                     PASS  
+PERM-14       200/404                       本人 202609160002=200 他人 202609160005=404 PASS  
+PERM-15       无库存/退款/商品维护入口                 首页只渲染 商品/下单/我的订单                        PASS  
+PERM-16       DB 230                        未执行                                     SKIP  DB_AUTH=trusted 下不适用（Windows 账户为 sysadmin），改用 --sql-auth 跑
+PERM-17       DB 230                        未执行                                     SKIP  DB_AUTH=trusted 下不适用（Windows 账户为 sysadmin），改用 --sql-auth 跑
+PERM-18       ok                            未执行                                     SKIP  DB_AUTH=trusted 下不适用（Windows 账户为 sysadmin），改用 --sql-auth 跑
+
+C. 商品
+------------------------------------------------------------------------------------------------------------
+用例            预期                        实际                        结果    备注
+PROD-01       200；5 个商品且名称/价格可见             200；库内 5 个，名称齐全=True                    PASS  GET /products/
+PROD-02       200；只含匹配商品                    200；库内匹配 2 个：['珍珠奶茶', '珍珠奶茶']           PASS  q=珍珠
+PROD-03       302/新增 1 行且字段正确               302 5→6 [('⑦集成测试-芋圆奶茶', 'MEDIUM', Decimal('16.50'))]PASS  
+PROD-04       409 E5002/名称+杯型已存在/无重复行       409 6→6 精确提示=有                          PASS  
+PROD-05       400 E1001                     400                                     PASS  
+PROD-06       400 E1001                     400                                     PASS  
+PROD-07       403/无新增                       403 6→6                                 PASS  
+PROD-08       302/现价更新、历史快照不变               12.00→12.50，历史 3 行不变=True               PASS  
+PROD-09       404；404 E3001/无泄露             404；E3001=True 泄露=False                 PASS  GET /products/P9999999
+PROD-10       200/0 行/无 SQL 报错/无泄露          200 展示 0 行（注入串不应命中任何商品）                 PASS  
+PROD-11       302/页面转义                      302 转义=True 原样出现=False                  PASS  
+PROD-12       400/400/400                   400/400/400                             PASS  
+
+D. 库存与补货
+------------------------------------------------------------------------------------------------------------
+用例            预期                        实际                        结果    备注
+INV-01        200；8 种原料/低库存徽标数 == 库内低库存数    200；库内 8 种；低库存 ['M0000008']；页面徽标 1 个    PASS  GET /inventory/
+INV-02        200；无“调整库存”表单                 200；页面仅展示列表与流水入口                        PASS  店员 GET /inventory/
+INV-03        403                           403                                     PASS  
+INV-04        302/stock+10/GAIN 10          4500.00→4510.00 流水=[('GAIN', Decimal('10.00'), 'E0000003')]PASS  
+INV-05        302/stock-5/SHORT 5           4510.00→4505.00 流水=[('SHORT', Decimal('5.00'))]PASS  
+INV-06        409/库存不变/无流水                  M0000005 409 stock=0.00                 PASS  
+INV-07        409/不违反 reserved<=stock/无流水   delta=-41.00 409 stock=100.00 reserved=60.00PASS  
+INV-08        403/库存与流水不变                   403                                     PASS  
+INV-09        403/库存不变                      403                                     PASS  
+INV-10        302/PENDING/received_at=NULL/无流水302 [('R0000003', 'PENDING', None)]     PASS  
+INV-11        302/RECEIVED/库存增加/IN 流水关联 restock_idR0000002 M0000004 2900.00→3900.00（补 1000.00）流水=[('IN', Decimal('1000.00'), 'R0000002'), ('IN', Decimal('800.00'), 'R0000002')]PASS  
+INV-12        409/库存不二次增加/流水不重复             409 stock=3900.00                       PASS  
+INV-13        404 E3001                     404                                     PASS  
+INV-14        404 E3001/无流水                 404                                     PASS  
+INV-15        4xx/4xx/无写库                   400/400                                 PASS  
+INV-19        302/stock-3.5/LOSS 3.5（绝对值被规范成负向）4505.00→4501.50 流水=[('LOSS', Decimal('3.50'))]PASS  
+INV-20        GAIN +2 只增不减                  4501.50→4503.50                         PASS  
+
+E. 订单与事务
+------------------------------------------------------------------------------------------------------------
+用例            预期                        实际                        结果    备注
+ORD-01        200；7 张基线单可见/分页 2 条           200；基线齐=True 每页 2 条                     PASS  GET /orders/
+ORD-02        200                           200                                     PASS  
+ORD-03        403                           403                                     PASS  
+ORD-04        200；只含 C0000001 的单            200；本人 4 单齐全=True，他人 2 单泄露=False        PASS  GET /orders/mine
+ORD-05        PAID/9.00/扣料/SALE 流水与耗用一致     202612310002 状态=PAID 金额=9.00 SALE={'M0000003': '8.00', 'M0000004': '25.00', 'M0000006': '15.00', 'M0000007': '1.00'}PASS  
+ORD-06        PENDING/仅预占/无流水               202612310003 状态=PENDING 流水+0            PASS  
+ORD-07        PAID/预占释放/扣料/积分+8             302 状态=PAID 积分 118→126                  PASS  
+ORD-08        PAID/不预占/order_platform 1 行/order_mode=NULL/写 SALE202612310004 状态=PAID 平台行=1 order_mode=None SALE=5 行PASS  
+ORD-09        C0000001                      C0000001                                PASS  202612310005 会员号只取 session
+ORD-10        单号 YYYYMMDD+4/employee_id 非空/金额等式成立202612310002 employee=E0000001 subtotal=9.00 计算=9.00 等式=TruePASS  
+ORD-11        item_line 1..2/价格快照/qty       202612310006 明细=[(1, 'P0000001', Decimal('12.50')), (2, 'P0000002', Decimal('15.00'))]PASS  
+ORD-12        addon_price=1.00/计入小计         快照=1.00 小计=9.00                         PASS  
+ORD-13        4xx/无残留                       E4001/409 订单数不变=True                    PASS  
+ORD-14        409 E4001/无半条订单/预占不变          409 订单数=13 预占=15.00                     PASS  
+ORD-15        4xx/无半条数据                     E3001/404                               PASS  
+ORD-16        400/400/无半条数据                 HTTP 400，服务层 E1001/400                  PASS  
+ORD-17        409 E4001/券状态不变               已用券=2 他人券=3 → [('E4001', 409), ('E4001', 409)]；券状态不变=True（无过期券样本，过期子场景未覆盖）PASS  
+ORD-18        409 E4001/余额不变/无流水            余额 77.00 需付 792.00 → E4001/409          PASS  
+ORD-19        403/无伪造单；employee_id 固定为 E0000001/refund_amount 为 NULL403；202612310008 employee=E0000001 refund=NonePASS  
+ORD-20        单号递增且唯一                       202612310009 → 202612310010             PASS  
+ORD-21        重试后成功且单号不重复                   尝试 2 次 → 202612310001                   PASS  
+ORD-22        CANCELLED/预占释放/不写库存流水/积分不变    302 预占={'M0000003': '812.00', 'M0000006': '1565.00', 'M0000007': '103.00'}PASS  
+ORD-23        409 E4001/状态不变                409 PAID                                PASS  
+ORD-24        REFUNDED/退款额=应付/库存不回补/无新流水    302 状态=REFUNDED 退款额=9.00                PASS  
+ORD-25        409/409                       409/409                                 PASS  
+ORD-26        302/302/COMPLETED/completed_at 已写302/302 状态=COMPLETED completed_at=2026-12-31 14:32:45PASS  
+ORD-27        409/状态不变                      409                                     PASS  
+ORD-28        302（合法过渡发生）/金额不变              202612310014 状态=MAKING 金额 (Decimal('9.00'), Decimal('9.00'), None)→(Decimal('9.00'), Decimal('9.00'), None)PASS  
+ORD-29        403 E2003                     403                                     PASS  
+ORD-30        500 E9001/订单头也回滚/无残留          500 订单数 21→21 预占差=0.00                  PASS  
+ORD-31        302/302/积分只变一次                积分 +8（应 +8）                             PASS  
+ORD-32        302/不计积分/余额扣减/SPEND 流水        余额 77.00→69.00 积分不变=True                PASS  
+ORD-33        409/预占不重复释放                   409 预占 3297.00→3273.00→3273.00          PASS  
+
+F. 查询与统计
+------------------------------------------------------------------------------------------------------------
+用例            预期                        实际                        结果    备注
+QRY-01        详情页渲染订单头+明细(商品号/中文杯型)+加料+库存流水 202609160001 明细 2 行、加料 1、SALE 流水 5 行    PASS  
+QRY-02        视图 == 独立汇总（杯数与订单数逐商品一致）       5 个商品比对；差异={}                           PASS  
+QRY-03        200；页面含低库存标记 + 服务层筛选结果 == 低库存集合200；低库存 ['M0000008']；高库存 ['M0000007', 'M0000005', 'M0000003', 'M0000002', 'M0000004', 'M0000006', 'M0000001']；筛选返回 ['M0000008']PASS  low_stock=1
+QRY-04        200；边界日当天订单可见                 200；202609160001                        PASS  date_from=date_to=2026-09-16
+QRY-05        200（夹紧）/limit=0 只出 ≤1 条/超大被夹到上限[200, 200, 200] limit=0 → 1 行；limit=999999 → 24 行（共 24 单）PASS  
+QRY-06        注入串 0 行/200/无泄露               注入查询 200 展示 0 单；%/ _ → [200, 200]       PASS  
+
+G. 异常与安全
+------------------------------------------------------------------------------------------------------------
+用例            预期                        实际                        结果    备注
+ERR-01        404；404 E3001/含 request_id/无堆栈404；rid=有                               PASS  GET /nope
+ERR-02        405                           405                                     PASS  
+ERR-03        503 E5001/无库名/驱动/服务器          503 泄露=False                            PASS  
+ERR-04        409 E5002                     409                                     PASS  
+ERR-05        E5002                         E5002                                   PASS  
+ERR-06        E2003/403                     未执行                                     SKIP  DB_AUTH=trusted 下不适用（Windows 账户为 sysadmin），改用 --sql-auth 跑
+ERR-07        500 E9001/堆栈只在日志              500 堆栈泄露=False                          PASS  
+ERR-08        本轮新增日志含 rid/角色/错误码/路径，不含密码    新增 3138 字节：rid=True 角色=True 错误码=True 路径=True 密码泄露=FalsePASS  
+ERR-09        无 SQL/表名/驱动/服务器               2 份错误页全部干净                              PASS  
+ERR-10        401 E2002/未登录                 401 role=None                           PASS  
+ERR-11        HttpOnly/SameSite=Lax + 无令牌 403/错令牌 403/有令牌 302HttpOnly=True SameSite=True 无令牌=403 错令牌=403 有令牌=302（不记录 cookie 取值）PASS  
+ERR-12        401/不提权                       篡改后 401                                 PASS  
+ERR-13        页面转义                          商品名中的 <script> 已转义为 &lt;script&gt;      PASS  
+ERR-14        无 500                         302/400/400                             PASS  
+
+H. 数据库一致性
+------------------------------------------------------------------------------------------------------------
+用例            预期                        实际                        结果    备注
+DB-01         412                           列215+PK31+UQ4+筛选唯一5+FK45+CK88+DF24=412  PASS  
+DB-02         0 违例                          0 条违例                                   PASS  
+DB-03         0 违例                          0 条违例                                   PASS  
+DB-04         0 违例                          0 条违例（容差 0.005）                         PASS  
+DB-05         0 违例（配方 + 加料耗用，双向比对）          15 张有 SALE 流水的订单，0 处与耗用不符               PASS  
+DB-06         积分/余额 == 流水汇总                 0 位会员不一致                                PASS  
+DB-07         0 禁用                          0 项被禁用                                  PASS  
+DB-08         0 条                           0 条孤儿行                                  PASS  
+DB-09         0 重复                          单号重复 0，流水号重复 0                          PASS  
+DB-10         旧单快照不变；新单快照 = 改后现价            现价 1.00→2.00；旧单 7 行不变=True；新单 202612310018 快照=2.00PASS  
+
+I. 并发、幂等与故障注入（沙箱 MilkTeaShop_test，真提交）
+------------------------------------------------------------------------------------------------------------
+用例            预期                        实际                        结果    备注
+CONC-01       真并发                           未执行                                     SKIP  I 组需要真提交沙箱，加 --concurrency 运行（会先建 MilkTeaShop_test）
+CONC-02       真并发                           未执行                                     SKIP  I 组需要真提交沙箱，加 --concurrency 运行（会先建 MilkTeaShop_test）
+CONC-03       真并发                           未执行                                     SKIP  I 组需要真提交沙箱，加 --concurrency 运行（会先建 MilkTeaShop_test）
+CONC-04       真并发                           未执行                                     SKIP  I 组需要真提交沙箱，加 --concurrency 运行（会先建 MilkTeaShop_test）
+CONC-05       真并发                           未执行                                     SKIP  I 组需要真提交沙箱，加 --concurrency 运行（会先建 MilkTeaShop_test）
+CONC-06       真并发                           未执行                                     SKIP  I 组需要真提交沙箱，加 --concurrency 运行（会先建 MilkTeaShop_test）
+
+J. 复现与交付
+------------------------------------------------------------------------------------------------------------
+用例            预期                        实际                        结果    备注
+REPRO-01      6 步全 exit=0；重建前后结构计数与 17 表行数一致本轮未重跑                                   REF   00-create.sql 会删库重建 v0.1，故默认不跑；加 --repro 执行。该链条已在 trusted 版证据中实测通过（6 步全过、结构对象计数与 131 行数据一致）
+REPRO-02      412/7 单/12 明细                 指纹 412，17 表 131 行（本轮 seed 口径 131 行）     PASS  
+REPRO-03      200/total=412/match=true      测试客户端 fingerprint=412/True（未加 --real-server）PASS  
+REPRO-04      5/5 登录成功                      clerk1:302/clerk, customer1:302/customer, maker1:302/maker, stock1:302/stock, manager1:302/managerPASS  
+REPRO-05      README/操作手册 含全部命令且文件存在        缺失文件=[] README 未引用=[] 手册=有              PASS  
+REPRO-06      无 .env 入库、证据无真实密码             入库 .env=[] 含密码的文件=[]                    PASS  
+
+------------------------------------------------------------------------------------------------------------
+总计：132 项，PASS 121，FAIL 0，SKIP 10，REF 1
+
+口径说明：
+  · SKIP＝当前开关/认证模式下不成立的用例（如 trusted 下的 DB 层权限项、未加 --concurrency 的 I 组）；
+  · REF＝本轮范围内不重复执行、由另一份证据覆盖（sql 版：A–H 组已在 trusted 版全量执行；未加 --repro 时 REPRO-01 也标 REF）；
+  · 每行的「预期/实际」可能含多段（同一用例做了多条断言，已合并）；
+  · 失败处理按 §7：P0 阻断交付并全量重跑，P1 记录缺陷与影响范围，P2 记入已知限制。
+============================================================================================================
+结论：全部通过（无 FAIL）；实跑 121 项，REF 1 项
+============================================================================================================
+
+===== final_order_pages_test_v30.txt =====
+python : [2026-12-31 14:31:36,730] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_
+store=db
+所在位置 行:4 字符: 3
++   python -X utf8 "scripts/$name.py" > "logs/final_${name}_v30.txt" 2> ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([2026-12-31 14:...d user_store=db:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[2026-12-31 14:31:36,761] WARNING in errors: rid=0fe8bcc410bb code=E2001 status=401 path=/orders/ detail=-
+[2026-12-31 14:31:36,874] INFO in errors: rid=0fe8bcc410bb role=anonymous GET /orders/ -> 401
+[2026-12-31 14:31:37,190] INFO in errors: rid=90722001a234 role=clerk POST /login -> 302
+[2026-12-31 14:31:37,256] INFO in errors: rid=2c0416928153 role=clerk GET /orders/ -> 200
+[2026-12-31 14:31:37,276] INFO in errors: rid=0e0a48941ef5 role=clerk GET /orders/ -> 200
+[2026-12-31 14:31:37,288] WARNING in errors: rid=22a2b8782fc6 code=E1001 status=400 path=/orders/ detail=-
+[2026-12-31 14:31:37,288] INFO in errors: rid=22a2b8782fc6 role=clerk GET /orders/ -> 400
+[2026-12-31 14:31:37,297] WARNING in errors: rid=7e15d0894211 code=E1001 status=400 path=/orders/ detail=-
+[2026-12-31 14:31:37,297] INFO in errors: rid=7e15d0894211 role=clerk GET /orders/ -> 400
+[2026-12-31 14:31:37,301] WARNING in errors: rid=fb70d5580551 code=E1001 status=400 path=/orders/ detail=-
+[2026-12-31 14:31:37,302] INFO in errors: rid=fb70d5580551 role=clerk GET /orders/ -> 400
+[2026-12-31 14:31:37,307] INFO in errors: rid=88b96675b221 role=clerk GET /orders/ -> 200
+[2026-12-31 14:31:37,307] INFO in errors: rid=af124c5921d5 role=clerk GET /orders/ -> 200
+[2026-12-31 14:31:37,337] INFO in errors: rid=7d1042a79001 role=clerk GET /orders/ -> 200
+[2026-12-31 14:31:37,479] INFO in errors: rid=64e6b65c3fdb role=clerk GET /orders/new -> 200
+[2026-12-31 14:31:37,540] INFO in errors: rid=53fa7b021577 role=clerk GET /orders/new -> 200
+[2026-12-31 14:31:37,652] INFO in errors: rid=7b7b99370249 role=clerk GET /orders/202609160002 -> 200
+[2026-12-31 14:31:37,686] WARNING in errors: rid=3812e4ea8157 code=E3001 status=404 path=/orders/P9999999 detail=-
+[2026-12-31 14:31:37,686] INFO in errors: rid=3812e4ea8157 role=clerk GET /orders/P9999999 -> 404
+[2026-12-31 14:31:37,686] INFO in errors: rid=0e91c22df3dc role=clerk GET /orders/mine -> 200
+[2026-12-31 14:31:37,700] INFO in errors: rid=bde65fb7812b role=anonymous POST /logout -> 302
+[2026-12-31 14:31:37,971] INFO in errors: rid=0a138201fcd8 role=maker POST /login -> 302
+[2026-12-31 14:31:37,971] INFO in errors: rid=e67ca680999b role=maker GET /orders/ -> 200
+[2026-12-31 14:31:37,971] WARNING in errors: rid=43e88db5f3f4 code=E2003 status=403 path=/orders/new detail=role=maker 
+lacks order.create
+[2026-12-31 14:31:37,971] INFO in errors: rid=43e88db5f3f4 role=maker GET /orders/new -> 403
+[2026-12-31 14:31:37,987] INFO in errors: rid=bccfb90d8a67 role=maker GET /orders/202609160001 -> 200
+[2026-12-31 14:31:37,989] INFO in errors: rid=118b040ece34 role=anonymous POST /logout -> 302
+[2026-12-31 14:31:38,257] INFO in errors: rid=60e87f4dba33 role=stock POST /login -> 302
+[2026-12-31 14:31:38,257] WARNING in errors: rid=a00bef20e7d4 code=E2003 status=403 path=/orders/ detail=role=stock lac
+ks order.read
+[2026-12-31 14:31:38,257] INFO in errors: rid=a00bef20e7d4 role=stock GET /orders/ -> 403
+[2026-12-31 14:31:38,257] WARNING in errors: rid=954d7a6531a9 code=E2003 status=403 path=/orders/new detail=role=stock 
+lacks order.create
+[2026-12-31 14:31:38,257] INFO in errors: rid=954d7a6531a9 role=stock GET /orders/new -> 403
+[2026-12-31 14:31:38,271] WARNING in errors: rid=6de972af643a code=E2003 status=403 path=/orders/202609160002 detail=ro
+le=stock lacks any of ('order.read', 'order.read_own')
+[2026-12-31 14:31:38,273] INFO in errors: rid=6de972af643a role=stock GET /orders/202609160002 -> 403
+[2026-12-31 14:31:38,276] INFO in errors: rid=c852fa4d17f7 role=anonymous POST /logout -> 302
+[2026-12-31 14:31:38,556] INFO in errors: rid=0da9aa9d5598 role=manager POST /login -> 302
+[2026-12-31 14:31:38,560] INFO in errors: rid=bbda24cc1114 role=manager GET /orders/ -> 200
+[2026-12-31 14:31:38,560] WARNING in errors: rid=0a48aeec5bf0 code=E2003 status=403 path=/orders/new detail=role=manage
+r lacks order.create
+[2026-12-31 14:31:38,560] INFO in errors: rid=0a48aeec5bf0 role=manager GET /orders/new -> 403
+[2026-12-31 14:31:38,608] INFO in errors: rid=45be7162da57 role=manager GET /orders/202609160004 -> 200
+[2026-12-31 14:31:38,608] INFO in errors: rid=c4e5d2779900 role=manager GET /orders/202609160006 -> 200
+[2026-12-31 14:31:38,624] INFO in errors: rid=91bbb3ea1e74 role=anonymous POST /logout -> 302
+[2026-12-31 14:31:38,908] INFO in errors: rid=cbbada85a5ea role=customer POST /login -> 302
+[2026-12-31 14:31:38,913] WARNING in errors: rid=923c79ead00f code=E2003 status=403 path=/orders/ detail=role=customer 
+lacks order.read
+[2026-12-31 14:31:38,913] INFO in errors: rid=923c79ead00f role=customer GET /orders/ -> 403
+[2026-12-31 14:31:38,993] INFO in errors: rid=f3ef74472909 role=customer GET /orders/mine -> 200
+[2026-12-31 14:31:39,011] INFO in errors: rid=bb8dcf54e115 role=customer GET / -> 200
+[2026-12-31 14:31:39,036] INFO in errors: rid=59b1d8920045 role=customer GET /products/ -> 200
+[2026-12-31 14:31:39,104] INFO in errors: rid=fa5b2f2f7045 role=customer GET /orders/new -> 200
+[2026-12-31 14:31:39,120] INFO in errors: rid=7a792a1e26a8 role=customer GET /orders/202609160002 -> 200
+[2026-12-31 14:31:39,148] WARNING in errors: rid=2507a07d8607 code=E3001 status=404 path=/orders/202609160005 detail=-
+[2026-12-31 14:31:39,148] INFO in errors: rid=2507a07d8607 role=customer GET /orders/202609160005 -> 404
+[2026-12-31 14:31:39,218] INFO in errors: rid=a29162511031 role=customer GET /orders/new -> 200
+[2026-12-31 14:31:39,224] INFO in errors: rid=2c9c693a6aa1 role=anonymous POST /logout -> 302
+[2026-12-31 14:31:39,512] INFO in errors: rid=c8c20ae8240f role=clerk POST /login -> 302
+[2026-12-31 14:31:40,038] INFO in errors: rid=cfd832d11039 role=clerk POST /orders/ -> 302
+[2026-12-31 14:31:40,052] INFO in errors: rid=4d5d36d19e30 role=clerk GET /orders/202612310001 -> 200
+[2026-12-31 14:31:40,151] INFO in errors: rid=a92ed4ba36dc role=clerk POST /orders/ -> 302
+[2026-12-31 14:31:40,164] INFO in errors: rid=f6fa5d6a01f8 role=anonymous POST /logout -> 302
+[2026-12-31 14:31:40,462] INFO in errors: rid=8a6a262e11c6 role=customer POST /login -> 302
+[2026-12-31 14:31:40,594] INFO in errors: rid=155a97bb5c95 role=customer POST /orders/ -> 302
+[2026-12-31 14:31:40,688] WARNING in errors: rid=94eb7f8393f1 code=E2003 status=403 path=/orders/ detail=顾客不能创建平台单
+[2026-12-31 14:31:40,688] INFO in errors: rid=94eb7f8393f1 role=customer POST /orders/ -> 403
+[2026-12-31 14:31:40,688] WARNING in errors: rid=fbecc98cd044 code=E2003 status=403 path=/orders/202612310003/pay detai
+l=-
+[2026-12-31 14:31:40,688] INFO in errors: rid=fbecc98cd044 role=customer POST /orders/202612310003/pay -> 403
+[2026-12-31 14:31:40,703] WARNING in errors: rid=43066e95d4c9 code=E1001 status=400 path=/orders/202612310003/pay detai
+l=-
+[2026-12-31 14:31:40,703] INFO in errors: rid=43066e95d4c9 role=customer POST /orders/202612310003/pay -> 400
+[2026-12-31 14:31:40,968] INFO in errors: rid=eaa19e91a8be role=customer POST /orders/202612310003/pay -> 302
+[2026-12-31 14:31:40,976] WARNING in errors: rid=9d6e67674b79 code=E2003 status=403 path=/orders/202612310003/refund de
+tail=role=customer lacks order.refund
+[2026-12-31 14:31:40,976] INFO in errors: rid=9d6e67674b79 role=customer POST /orders/202612310003/refund -> 403
+[2026-12-31 14:31:40,991] WARNING in errors: rid=18bea8024540 code=E3001 status=404 path=/orders/202609160005/pay detai
+l=-
+[2026-12-31 14:31:40,991] INFO in errors: rid=18bea8024540 role=customer POST /orders/202609160005/pay -> 404
+[2026-12-31 14:31:41,006] WARNING in errors: rid=c6276fdc34e7 code=E3001 status=404 path=/orders/202609160005/cancel de
+tail=-
+[2026-12-31 14:31:41,006] INFO in errors: rid=c6276fdc34e7 role=customer POST /orders/202609160005/cancel -> 404
+[2026-12-31 14:31:41,006] INFO in errors: rid=b34b57092986 role=anonymous POST /logout -> 302
+[2026-12-31 14:31:41,293] INFO in errors: rid=8fea688f5c88 role=clerk POST /login -> 302
+[2026-12-31 14:31:41,339] WARNING in order_routes: rid=f9f7499c893e form-error code=E1001 path=/orders/ detail=-
+[2026-12-31 14:31:41,343] INFO in errors: rid=f9f7499c893e role=clerk POST /orders/ -> 400
+[2026-12-31 14:31:41,356] WARNING in order_routes: rid=97e4c2d84caf form-error code=E1001 path=/orders/ detail=-
+[2026-12-31 14:31:41,356] INFO in errors: rid=97e4c2d84caf role=clerk POST /orders/ -> 400
+[2026-12-31 14:31:41,403] INFO in errors: rid=7ebdeb64f9c2 role=clerk POST /orders/ -> 302
+[2026-12-31 14:31:41,452] WARNING in order_routes: rid=5064de038a6f form-error code=E4001 path=/orders/ detail=-
+[2026-12-31 14:31:41,462] INFO in errors: rid=5064de038a6f role=clerk POST /orders/ -> 409
+[2026-12-31 14:31:41,501] INFO in errors: rid=a69464e5e73f role=clerk POST /orders/ -> 302
+[2026-12-31 14:31:41,532] INFO in errors: rid=e7ff98d1c529 role=anonymous POST /logout -> 302
+[2026-12-31 14:31:41,840] INFO in errors: rid=90303f3a84aa role=maker POST /login -> 302
+[2026-12-31 14:31:41,860] WARNING in errors: rid=b9ec63f9e5c6 code=E4001 status=409 path=/orders/202612310001/status de
+tail=非法状态流转：PAID → COMPLETED
+[2026-12-31 14:31:41,860] INFO in errors: rid=b9ec63f9e5c6 role=maker POST /orders/202612310001/status -> 409
+[2026-12-31 14:31:42,207] INFO in errors: rid=27cf477b6495 role=maker POST /orders/202612310001/status -> 302
+[2026-12-31 14:31:42,314] INFO in errors: rid=2a8d45030478 role=maker POST /orders/202612310001/status -> 302
+[2026-12-31 14:31:42,333] INFO in errors: rid=cc00cd24d2d9 role=anonymous POST /logout -> 302
+[2026-12-31 14:31:42,618] INFO in errors: rid=77d0d27af13c role=clerk POST /login -> 302
+[2026-12-31 14:31:42,620] WARNING in errors: rid=58cd45584811 code=E2003 status=403 path=/orders/202612310001/refund de
+tail=role=clerk lacks order.refund
+[2026-12-31 14:31:42,620] INFO in errors: rid=58cd45584811 role=clerk POST /orders/202612310001/refund -> 403
+[2026-12-31 14:31:42,624] INFO in errors: rid=5325a9f8fc25 role=anonymous POST /logout -> 302
+[2026-12-31 14:31:42,908] INFO in errors: rid=63442a2013ef role=maker POST /login -> 302
+[2026-12-31 14:31:42,908] WARNING in errors: rid=7ecc60bc1124 code=E2003 status=403 path=/orders/202612310001/refund de
+tail=role=maker lacks order.refund
+[2026-12-31 14:31:42,908] INFO in errors: rid=7ecc60bc1124 role=maker POST /orders/202612310001/refund -> 403
+[2026-12-31 14:31:42,908] INFO in errors: rid=5beec68ebb14 role=anonymous POST /logout -> 302
+[2026-12-31 14:31:43,190] INFO in errors: rid=57ade8dddd0f role=clerk POST /login -> 302
+[2026-12-31 14:31:43,207] WARNING in errors: rid=06869556a058 code=E4001 status=409 path=/orders/202612310001/cancel de
+tail=订单状态 COMPLETED 不能取消（已付款请走退款）
+[2026-12-31 14:31:43,207] INFO in errors: rid=06869556a058 role=clerk POST /orders/202612310001/cancel -> 409
+[2026-12-31 14:31:43,220] INFO in errors: rid=096d5e16e18a role=anonymous POST /logout -> 302
+[2026-12-31 14:31:43,507] INFO in errors: rid=e5dd0167b575 role=manager POST /login -> 302
+[2026-12-31 14:31:44,452] INFO in errors: rid=d19dc3362196 role=manager POST /orders/202612310001/refund -> 302
+[2026-12-31 14:31:44,486] WARNING in errors: rid=f0c2935003ff code=E4001 status=409 path=/orders/202612310001/refund de
+tail=订单状态 REFUNDED 不能退款
+[2026-12-31 14:31:44,488] INFO in errors: rid=f0c2935003ff role=manager POST /orders/202612310001/refund -> 409
+[2026-12-31 14:31:44,490] INFO in errors: rid=a3a1796f4f9e role=anonymous POST /logout -> 302
+[2026-12-31 14:31:44,797] INFO in errors: rid=f936aec25dea role=clerk POST /login -> 302
+[2026-12-31 14:31:45,513] INFO in errors: rid=626b8bc73a2e role=clerk POST /orders/202609160005/cancel -> 302
+[2026-12-31 14:31:45,540] WARNING in errors: rid=976011d976ee code=E4001 status=409 path=/orders/202609160005/cancel de
+tail=订单状态 CANCELLED 不能取消（已付款请走退款）
+[2026-12-31 14:31:45,540] INFO in errors: rid=976011d976ee role=clerk POST /orders/202609160005/cancel -> 409
+[2026-12-31 14:31:45,549] INFO in errors: rid=f53af770d7f3 role=anonymous POST /logout -> 302
+================================================================================================
+第 7 周 ⑤ 订单页面自检：路由权限 + 页面渲染 + 下单/支付/取消/退款/状态
+================================================================================================
+生成时间：2026-12-31 14:31:45
+Python 3.12.5　DB_AUTH=trusted　DB_NAME=MilkTeaShop_week11_v30_regress_20261231
+执行方式：Flask 测试客户端（真实 HTTP 会话）+ 外层事务 + SAVEPOINT，跑完整轮回滚，seed 不变
+
+用例                                                预期    实际  结果  备注
+------------------------------------------------------------------------------------------------
+GET /orders/                                     401   401  PASS  未登录
+未登录错误页不含实现细节                                       1     1  PASS  
+GET /orders/                                     200   200  PASS  店员可看全量
+列表含基线订单 202609160002                               1     1  PASS  
+GET /orders/?status=PENDING                      200   200  PASS  按状态筛选
+筛选结果含待支付单 202609160005                             1     1  PASS  
+筛选结果不含已完成单 202609160002                            1     1  PASS  
+GET /orders/?status=BOGUS                        400   400  PASS  非法状态 E1001
+GET /orders/?date_from=2026-13-01                400   400  PASS  非法日期 E1001
+GET /orders/?limit=abc                           400   400  PASS  非法分页 E1001
+GET /orders/?limit=2                             200   200  PASS  分页正例：每页 2 条
+分页只渲染 limit 行                                      1     1  PASS  ['202609160007', '202609160006']
+分页出现下一页链接（offset=2）                                1     1  PASS  
+GET /orders/?limit=2&offset=2                    200   200  PASS  分页第二页
+两页订单按时间顺序分页                                        1     1  PASS  
+GET /orders/?q=NOPE-NOT-EXIST                    200   200  PASS  列表空态
+空结果不显示“第 1—0 条”                                    1     1  PASS  
+GET /orders/new                                  200   200  PASS  店员可下单
+下单页渲染商品行 qty.P0000001                              1     1  PASS  
+下单页渲染加料行                                           1     1  PASS  
+GET /orders/new?member_id=C0000002               200   200  PASS  店员代客选会员
+券下拉与库内可用券一致（有则出现，无则不出现）                            1     1  PASS  库内可用券 1 张
+券选项带门槛/优惠数据属性（有券时）                                 1     1  PASS  
+下单页有“按会员号列券”的 GET 入口                               1     1  PASS  
+GET /orders/202609160002                         200   200  PASS  店员看详情
+店员详情不显示整单退款按钮                                      1     1  PASS  
+店员详情不显示开始制作按钮                                      1     1  PASS  
+GET /orders/P9999999                             404   404  PASS  订单不存在 E3001
+GET /orders/mine                                 200   200  PASS  店员查“我的订单”
+店员无会员号时给出空态提示                                      1     1  PASS  
+GET /orders/                                     200   200  PASS  制作员可看订单队列
+GET /orders/new                                  403   403  PASS  制作员不能下单
+GET /orders/202609160001                         200   200  PASS  制作员看已完成单
+已完成单无状态按钮                                          1     1  PASS  
+已完成单：给出“无后续操作”的说明                                  1     1  PASS  
+GET /orders/                                     403   403  PASS  库存管理员无订单读权限
+GET /orders/new                                  403   403  PASS  库存管理员不能下单
+GET /orders/202609160002                         403   403  PASS  库存管理员既无 order.read 也无 order.read_own → 详情 403
+GET /orders/                                     200   200  PASS  店长可看订单
+GET /orders/new                                  403   403  PASS  店长无 order.create（权限矩阵）
+GET /orders/202609160004                         200   200  PASS  店长看平台单详情
+平台单详情含平台信息                                         1     1  PASS  
+GET /orders/202609160006                         200   200  PASS  店长看已退款单
+已退款单展示退款额（金额本身，不只是状态徽标）                            1     1  PASS  12.00
+GET /orders/                                     403   403  PASS  顾客不能看全量订单
+GET /orders/mine                                 200   200  PASS  顾客看我的订单
+我的订单含 C0000001 的单                                  1     1  PASS  
+我的订单不含 C0000002 的单                                 1     1  PASS  
+GET /                                            200   200  PASS  顾客首页
+顾客导航不再有「商品」入口（菜单即点单页）                              1     1  PASS   aria-label="主导航">
+      <a href="/"
+         aria-current="page">首页</a>
+      
+      
+      
+      
+      
+      
+     
+GET /products/                                   200   200  PASS  顾客商品列表
+顾客仍可访问 /products/（保留 product.read 语义）              1     1  PASS  
+GET /orders/new                                  200   200  PASS  顾客点单页
+顾客点单页有「配方/加料」链接与菜单说明                               1     1  PASS  
+GET /orders/202609160002                         200   200  PASS  顾客看自己的单
+GET /orders/202609160005                         404   404  PASS  顾客看别人的单 → 404（IDOR）
+越权详情页不含他人订单号                                       1     1  PASS  
+GET /orders/new                                  200   200  PASS  顾客可自助点单
+顾客下单页不出现平台单字段                                      1     1  PASS  
+顾客下单页会员号取自 session                                 1     1  PASS  
+POST /orders/                                    302   302  PASS  店员现金单
+现金单已落库                                             1     1  PASS  202612310001
+GET /orders/202612310001                         200   200  PASS  下单后的重定向目标可访问
+详情页展示新单号                                           1     1  PASS  
+已支付单（店员）：给出“退款找店长”的说明                              1     1  PASS  
+详情页有「再下一单」（有 order.create 时）                       1     1  PASS  
+现金单状态 PAID                                         1     1  PASS  PAID
+现金单金额 = 12.00 + 1.00 加料                            1     1  PASS  13.00
+现金单扣现存 M0000001 -30                                1     1  PASS  4470.00
+现金单写 SALE 流水                                       1     1  PASS  
+现金单明细糖/冰/温快照                                       1     1  PASS  
+现金单加料价快照 1.00                                      1     1  PASS  
+POST /orders/                                    302   302  PASS  同款两行（不同糖度 + 一行加料）
+同款两行：单已落库                                          1     1  PASS  202612310002
+同款两行：明细恰好 2 行且 product_id 相同                       1     1  PASS  [(1, 'P0000001', 'FULL', 'REGULAR', 2), (2, 'P0000001', 'HALF', 'LESS', 1)]
+同款两行：糖度各自独立（FULL / HALF）                           1     1  PASS  ['FULL', 'HALF']
+同款两行：冰量各自独立（REGULAR / LESS）                        1     1  PASS  ['REGULAR', 'LESS']
+同款两行：加料只挂在第 2 行                                    1     1  PASS  [(2, 'M0000004', 1)]
+同款两行：应付 = 3 杯 + 1 份加料（3×12.00 + 1×1.00 = 37.00）     1     1  PASS  37.00
+同款两行：按 3 杯扣料（现存减 90）                               1     1  PASS  4470.00 -> 4380.00
+POST /orders/                                    302   302  PASS  顾客自助下单
+自助单状态 PENDING                                      1     1  PASS  PENDING
+会员号只取 session（C0000001）                            1     1  PASS  C0000001
+自助单只预占不改现存                                         1     1  PASS  4380.00
+自助单预占 +30                                          1     1  PASS  60.00
+POST /orders/                                    403   403  PASS  顾客伪造平台单 → 403
+伪造平台单未落库                                           1     1  PASS  
+POST /orders/202612310003/pay                    403   403  PASS  顾客现金支付 → 403 E2003
+现金被拒后仍 PENDING                                     1     1  PASS  PENDING
+现金被拒后库存未实扣                                         1     1  PASS  4380.00
+POST /orders/202612310003/pay                    400   400  PASS  线上支付缺流水号 E1001
+POST /orders/202612310003/pay                    302   302  PASS  顾客支付自己的单
+支付后状态 PAID                                         1     1  PASS  PAID
+支付后预占归零                                            1     1  PASS  30.00
+支付后现存 -30                                          1     1  PASS  4350.00
+支付后会员积分 +12（满 1 元 1 分）                             1     1  PASS  118 → 130
+POST /orders/202612310003/refund                 403   403  PASS  顾客无 order.refund
+POST /orders/202609160005/pay                    404   404  PASS  顾客支付他人 PENDING 单 → 404（不泄露是否存在）
+他人单未被支付                                            1     1  PASS  
+POST /orders/202609160005/cancel                 404   404  PASS  顾客取消他人单 → 404
+他人 PENDING 单未被改动                                   1     1  PASS  
+POST /orders/                                    400   400  PASS  未选任何饮品 E1001
+POST /orders/                                    400   400  PASS  杯数非整数 E1001
+非法杯数也回填（value="abc"）                               1     1  PASS  
+失败请求未产生订单                                          1     1  PASS  
+POST /orders/                                    302   302  PASS  非本商品加料字段被页面层丢弃
+被丢弃的加料不落 order_item_addon                          1     1  PASS  
+被丢弃的加料不影响金额                                        1     1  PASS  
+POST /orders/                                    409   409  PASS  库存不足 E4001（回填表单）
+库存不足未产生订单                                          1     1  PASS  
+库存不足未改动现存                                          1     1  PASS  5.00
+失败页有回填提示条                                          1     1  PASS  
+失败原因写明缺哪款原料（茶叶）                                    1     1  PASS  
+失败原因不泄露库存数量                                        1     1  PASS  
+回填杯数 2                                             1     1  PASS  
+回填糖度 HALF                                          1     1  PASS  
+回填冰量/温度                                            1     1  PASS  
+回填加料份数 1                                           1     1  PASS  1
+回填会员号                                              1     1  PASS  
+回填下单方式                                             1     1  PASS  
+POST /orders/                                    302   302  PASS  店员录入平台单
+平台单状态 PAID                                         1     1  PASS  PAID
+平台单无会员                                             1     1  PASS  None
+平台单写 1 行 order_platform                            1     1  PASS  
+平台单抽成 = 15.00 × 20% = 3.00                         1     1  PASS  
+POST /orders/202612310001/status                 409   409  PASS  PAID→COMPLETED 非法
+POST /orders/202612310001/status                 302   302  PASS  PAID→MAKING
+状态变为 MAKING                                        1     1  PASS  
+POST /orders/202612310001/status                 302   302  PASS  MAKING→COMPLETED
+状态变为 COMPLETED                                     1     1  PASS  
+completed_at 已写入                                   1     1  PASS  
+POST /orders/202612310001/refund                 403   403  PASS  店员无 order.refund
+POST /orders/202612310001/refund                 403   403  PASS  制作员无 order.refund（PERM-11）
+POST /orders/202612310001/cancel                 409   409  PASS  PAID 单不能取消（ORD-23，只能走退款）
+PAID 单状态未被取消                                       1     1  PASS  
+POST /orders/202612310001/refund                 302   302  PASS  店长整单退款
+状态变为 REFUNDED                                      1     1  PASS  REFUNDED
+退款额 = 应付 13.00                                     1     1  PASS  13.00
+退款不回补库存                                            1     1  PASS  
+退款不新增库存流水（ORD-24）                                  1     1  PASS  
+POST /orders/202612310001/refund                 409   409  PASS  重复退款 E4001
+POST /orders/202609160005/cancel                 302   302  PASS  店员取消 PENDING 单
+状态变为 CANCELLED                                     1     1  PASS  
+取消释放预占（精确差值：该单 6 种原料合计 231.00）                     1     1  PASS  231.00 → 0.00
+取消不写库存流水（ORD-22）                                   1     1  PASS  
+POST /orders/202609160005/cancel                 409   409  PASS  重复取消 E4001
+订单数 = 基线 + 新增 5（现金 / 同款两行 / 自助 / 平台 / 加料注入单）       1     1  PASS  7 → 12
+------------------------------------------------------------------------------------------------
+总计：147 项，PASS 147，FAIL 0
+
+================================================================================================
+结论：全部通过
+================================================================================================
+
+===== final_order_service_test_v30.txt =====
+python : test_addon_must_be_addon_kind (__main__.OrderServiceTest.test_addon_must_be_addon_kind) ... ok
+所在位置 行:4 字符: 3
++   python -X utf8 "scripts/$name.py" > "logs/final_${name}_v30.txt" 2> ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_addon_must...on_kind) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_balance_insufficient (__main__.OrderServiceTest.test_balance_insufficient) ... ok
+test_balance_payment_no_points (__main__.OrderServiceTest.test_balance_payment_no_points) ... ok
+test_cancel_after_recipe_changed (__main__.OrderServiceTest.test_cancel_after_recipe_changed) ... ok
+test_cancel_pending_releases_stock_and_returns_coupon (__main__.OrderServiceTest.test_cancel_pending_releases_stock_and
+_returns_coupon) ... ok
+test_cash_member_coupon_used_and_points_earned (__main__.OrderServiceTest.test_cash_member_coupon_used_and_points_earne
+d) ... ok
+test_cash_order_is_paid_and_deducts_stock (__main__.OrderServiceTest.test_cash_order_is_paid_and_deducts_stock) ... ok
+test_coupon_not_owned (__main__.OrderServiceTest.test_coupon_not_owned) ... ok
+test_coupon_threshold_not_met (__main__.OrderServiceTest.test_coupon_threshold_not_met) ... ok
+test_customer_cannot_pay_other_member_order (__main__.OrderServiceTest.test_customer_cannot_pay_other_member_order) ...
+ ok
+test_customer_cannot_platform (__main__.OrderServiceTest.test_customer_cannot_platform) ... ok
+test_customer_detail_row_isolation (__main__.OrderServiceTest.test_customer_detail_row_isolation) ... ok
+test_insufficient_stock_leaves_no_reservation (__main__.OrderServiceTest.test_insufficient_stock_leaves_no_reservation)
+ ... ok
+test_invalid_qty (__main__.OrderServiceTest.test_invalid_qty) ... ok
+test_lists_and_detail_scopes (__main__.OrderServiceTest.test_lists_and_detail_scopes) ... ok
+test_manager_cannot_create_order (__main__.OrderServiceTest.test_manager_cannot_create_order)
+P2-3 回归：``docs/01`` 把“收银台代录”归给收银员，店长职责是维护与退款， ... ok
+test_multi_line_order_ids_and_amounts (__main__.OrderServiceTest.test_multi_line_order_ids_and_amounts) ... ok
+test_pay_after_recipe_changed (__main__.OrderServiceTest.test_pay_after_recipe_changed) ... ok
+test_pay_is_idempotent_with_same_txn (__main__.OrderServiceTest.test_pay_is_idempotent_with_same_txn) ... ok
+test_pay_txn_conflict_with_other_order (__main__.OrderServiceTest.test_pay_txn_conflict_with_other_order) ... ok
+test_platform_order_paid_without_reservation (__main__.OrderServiceTest.test_platform_order_paid_without_reservation) .
+.. ok
+test_platform_zero_commission_rate (__main__.OrderServiceTest.test_platform_zero_commission_rate) ... ok
+test_refund_balance_returns_balance (__main__.OrderServiceTest.test_refund_balance_returns_balance) ... ok
+test_refund_online_reverses_points (__main__.OrderServiceTest.test_refund_online_reverses_points) ... ok
+test_refund_returns_coupon_and_reverses_points (__main__.OrderServiceTest.test_refund_returns_coupon_and_reverses_point
+s) ... ok
+test_returned_coupon_can_be_used_again (__main__.OrderServiceTest.test_returned_coupon_can_be_used_again)
+P1-1 回归：取消后退回的券必须回到 UNUSED，且能再用在同一会员的新订单上。 ... ok
+test_self_order_pending_reserves_then_pay (__main__.OrderServiceTest.test_self_order_pending_reserves_then_pay) ... ok
+test_update_status_invalid_pending_to_completed (__main__.OrderServiceTest.test_update_status_invalid_pending_to_comple
+ted) ... ok
+test_update_status_paid_making_completed (__main__.OrderServiceTest.test_update_status_paid_making_completed) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 1.991s
+
+OK
+
+===== final_permission_matrix_test_v30.txt =====
+python : [2026-12-31 14:31:46,405] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_
+store=db
+所在位置 行:4 字符: 3
++   python -X utf8 "scripts/$name.py" > "logs/final_${name}_v30.txt" 2> ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([2026-12-31 14:...d user_store=db:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[2026-12-31 14:31:46,968] INFO in errors: rid=29b488efae57 role=anonymous GET /health -> 200
+[2026-12-31 14:31:46,994] INFO in errors: rid=e38161eaecde role=anonymous GET /health -> 200
+[2026-12-31 14:31:47,286] INFO in errors: rid=af0241198e16 role=clerk POST /login -> 302
+[2026-12-31 14:31:47,289] WARNING in errors: rid=b9efa7192ab5 code=E2003 status=403 path=/coupons/mine detail=role=cler
+k lacks coupon.read_own
+[2026-12-31 14:31:47,336] INFO in errors: rid=b9efa7192ab5 role=clerk GET /coupons/mine -> 403
+[2026-12-31 14:31:47,597] INFO in errors: rid=13b651371d69 role=customer POST /login -> 302
+[2026-12-31 14:31:47,670] INFO in errors: rid=fe0b53fe0132 role=customer GET /coupons/mine -> 200
+[2026-12-31 14:31:47,943] INFO in errors: rid=283878933d17 role=maker POST /login -> 302
+[2026-12-31 14:31:47,953] WARNING in errors: rid=885e1ac995f0 code=E2003 status=403 path=/coupons/mine detail=role=make
+r lacks coupon.read_own
+[2026-12-31 14:31:47,953] INFO in errors: rid=885e1ac995f0 role=maker GET /coupons/mine -> 403
+[2026-12-31 14:31:48,213] INFO in errors: rid=21fa14e54c35 role=manager POST /login -> 302
+[2026-12-31 14:31:48,213] WARNING in errors: rid=0b30a2097d35 code=E2003 status=403 path=/coupons/mine detail=role=mana
+ger lacks coupon.read_own
+[2026-12-31 14:31:48,213] INFO in errors: rid=0b30a2097d35 role=manager GET /coupons/mine -> 403
+[2026-12-31 14:31:48,491] INFO in errors: rid=5b7d1412ce05 role=stock POST /login -> 302
+[2026-12-31 14:31:48,500] WARNING in errors: rid=b524745bf544 code=E2003 status=403 path=/coupons/mine detail=role=stoc
+k lacks coupon.read_own
+[2026-12-31 14:31:48,500] INFO in errors: rid=b524745bf544 role=stock GET /coupons/mine -> 403
+[2026-12-31 14:31:48,755] INFO in errors: rid=d329c3841252 role=clerk POST /login -> 302
+[2026-12-31 14:31:48,771] WARNING in errors: rid=36a5ab671498 code=E2003 status=403 path=/coupons/ detail=role=clerk la
+cks coupon.write
+[2026-12-31 14:31:48,771] INFO in errors: rid=36a5ab671498 role=clerk GET /coupons/ -> 403
+[2026-12-31 14:31:49,042] INFO in errors: rid=1e1dcb895ba7 role=customer POST /login -> 302
+[2026-12-31 14:31:49,042] WARNING in errors: rid=8a78d3a75f94 code=E2003 status=403 path=/coupons/ detail=role=customer
+ lacks coupon.write
+[2026-12-31 14:31:49,042] INFO in errors: rid=8a78d3a75f94 role=customer GET /coupons/ -> 403
+[2026-12-31 14:31:49,311] INFO in errors: rid=11c76eaf80cc role=maker POST /login -> 302
+[2026-12-31 14:31:49,311] WARNING in errors: rid=6a337bcb1e62 code=E2003 status=403 path=/coupons/ detail=role=maker la
+cks coupon.write
+[2026-12-31 14:31:49,311] INFO in errors: rid=6a337bcb1e62 role=maker GET /coupons/ -> 403
+[2026-12-31 14:31:49,586] INFO in errors: rid=61a9857b7f61 role=manager POST /login -> 302
+[2026-12-31 14:31:49,610] INFO in errors: rid=b80128e8b33a role=manager GET /coupons/ -> 200
+[2026-12-31 14:31:49,889] INFO in errors: rid=ea8b0f21b332 role=stock POST /login -> 302
+[2026-12-31 14:31:49,896] WARNING in errors: rid=2852cac3fe98 code=E2003 status=403 path=/coupons/ detail=role=stock la
+cks coupon.write
+[2026-12-31 14:31:49,900] INFO in errors: rid=2852cac3fe98 role=stock GET /coupons/ -> 403
+[2026-12-31 14:31:50,155] INFO in errors: rid=87720aeaa04a role=clerk POST /login -> 302
+[2026-12-31 14:31:50,155] WARNING in errors: rid=c1a21c45b49a code=E2003 status=403 path=/inventory/adjust detail=role=
+clerk lacks inventory.adjust
+[2026-12-31 14:31:50,171] INFO in errors: rid=c1a21c45b49a role=clerk POST /inventory/adjust -> 403
+[2026-12-31 14:31:50,433] INFO in errors: rid=948106482055 role=customer POST /login -> 302
+[2026-12-31 14:31:50,437] WARNING in errors: rid=4466459c66f1 code=E2003 status=403 path=/inventory/adjust detail=role=
+customer lacks inventory.adjust
+[2026-12-31 14:31:50,437] INFO in errors: rid=4466459c66f1 role=customer POST /inventory/adjust -> 403
+[2026-12-31 14:31:50,690] INFO in errors: rid=aeb090c179b0 role=maker POST /login -> 302
+[2026-12-31 14:31:50,690] WARNING in errors: rid=8af21965153e code=E2003 status=403 path=/inventory/adjust detail=role=
+maker lacks inventory.adjust
+[2026-12-31 14:31:50,700] INFO in errors: rid=8af21965153e role=maker POST /inventory/adjust -> 403
+[2026-12-31 14:31:50,957] INFO in errors: rid=1bb2b58f718a role=manager POST /login -> 302
+[2026-12-31 14:31:50,968] WARNING in errors: rid=18cd3c5d7682 code=E2003 status=403 path=/inventory/adjust detail=role=
+manager lacks inventory.adjust
+[2026-12-31 14:31:50,968] INFO in errors: rid=18cd3c5d7682 role=manager POST /inventory/adjust -> 403
+[2026-12-31 14:31:51,257] INFO in errors: rid=0ac305bb648c role=stock POST /login -> 302
+[2026-12-31 14:31:51,532] INFO in errors: rid=d7fcb4329fdb role=clerk POST /login -> 302
+[2026-12-31 14:31:51,534] WARNING in errors: rid=68696fc71c38 code=E2003 status=403 path=/inventory/logs detail=role=cl
+erk lacks inventory.logs.read
+[2026-12-31 14:31:51,535] INFO in errors: rid=68696fc71c38 role=clerk GET /inventory/logs -> 403
+[2026-12-31 14:31:51,797] INFO in errors: rid=d23b9398cbae role=customer POST /login -> 302
+[2026-12-31 14:31:51,799] WARNING in errors: rid=318acc2d1f31 code=E2003 status=403 path=/inventory/logs detail=role=cu
+stomer lacks inventory.logs.read
+[2026-12-31 14:31:51,801] INFO in errors: rid=318acc2d1f31 role=customer GET /inventory/logs -> 403
+[2026-12-31 14:31:52,064] INFO in errors: rid=8be95a62731d role=maker POST /login -> 302
+[2026-12-31 14:31:52,064] WARNING in errors: rid=2a43a7bd0eb2 code=E2003 status=403 path=/inventory/logs detail=role=ma
+ker lacks inventory.logs.read
+[2026-12-31 14:31:52,064] INFO in errors: rid=2a43a7bd0eb2 role=maker GET /inventory/logs -> 403
+[2026-12-31 14:31:52,344] INFO in errors: rid=7de33a51c789 role=manager POST /login -> 302
+[2026-12-31 14:31:52,397] INFO in errors: rid=0378ccadc18d role=manager GET /inventory/logs -> 200
+[2026-12-31 14:31:52,656] INFO in errors: rid=714d33c440b5 role=stock POST /login -> 302
+[2026-12-31 14:31:52,666] INFO in errors: rid=c70b19d063fe role=stock GET /inventory/logs -> 200
+[2026-12-31 14:31:52,931] INFO in errors: rid=d7fc1bec5c02 role=clerk POST /login -> 302
+[2026-12-31 14:31:52,969] INFO in errors: rid=3b84390df22c role=clerk GET /inventory/ -> 200
+[2026-12-31 14:31:53,211] INFO in errors: rid=415856175b50 role=customer POST /login -> 302
+[2026-12-31 14:31:53,227] WARNING in errors: rid=b0c8fa0ebcb4 code=E2003 status=403 path=/inventory/ detail=role=custom
+er lacks inventory.read
+[2026-12-31 14:31:53,227] INFO in errors: rid=b0c8fa0ebcb4 role=customer GET /inventory/ -> 403
+[2026-12-31 14:31:53,492] INFO in errors: rid=27c7cc0e734b role=maker POST /login -> 302
+[2026-12-31 14:31:53,492] WARNING in errors: rid=407b4f6ce075 code=E2003 status=403 path=/inventory/ detail=role=maker 
+lacks inventory.read
+[2026-12-31 14:31:53,492] INFO in errors: rid=407b4f6ce075 role=maker GET /inventory/ -> 403
+[2026-12-31 14:31:53,756] INFO in errors: rid=0f15154dbaf6 role=manager POST /login -> 302
+[2026-12-31 14:31:53,772] INFO in errors: rid=f31e01b0c64f role=manager GET /inventory/ -> 200
+[2026-12-31 14:31:54,042] INFO in errors: rid=aa272e569c80 role=stock POST /login -> 302
+[2026-12-31 14:31:54,056] INFO in errors: rid=9d2aa2a3a3b9 role=stock GET /inventory/ -> 200
+[2026-12-31 14:31:54,310] INFO in errors: rid=2dac3fc60ec2 role=clerk POST /login -> 302
+[2026-12-31 14:31:54,455] INFO in errors: rid=f87f08b09810 role=clerk GET /orders/new -> 200
+[2026-12-31 14:31:54,713] INFO in errors: rid=4cc09e482e85 role=customer POST /login -> 302
+[2026-12-31 14:31:54,824] INFO in errors: rid=e6c770cb3a89 role=customer GET /orders/new -> 200
+[2026-12-31 14:31:55,091] INFO in errors: rid=cb4ae7f2ece7 role=maker POST /login -> 302
+[2026-12-31 14:31:55,091] WARNING in errors: rid=c7fbfc6f7661 code=E2003 status=403 path=/orders/new detail=role=maker 
+lacks order.create
+[2026-12-31 14:31:55,099] INFO in errors: rid=c7fbfc6f7661 role=maker GET /orders/new -> 403
+[2026-12-31 14:31:55,362] INFO in errors: rid=3348322e4f22 role=manager POST /login -> 302
+[2026-12-31 14:31:55,362] WARNING in errors: rid=b06dc39d3038 code=E2003 status=403 path=/orders/new detail=role=manage
+r lacks order.create
+[2026-12-31 14:31:55,362] INFO in errors: rid=b06dc39d3038 role=manager GET /orders/new -> 403
+[2026-12-31 14:31:55,637] INFO in errors: rid=155c1684da2c role=stock POST /login -> 302
+[2026-12-31 14:31:55,645] WARNING in errors: rid=63601c5451fb code=E2003 status=403 path=/orders/new detail=role=stock 
+lacks order.create
+[2026-12-31 14:31:55,647] INFO in errors: rid=63601c5451fb role=stock GET /orders/new -> 403
+[2026-12-31 14:31:55,911] INFO in errors: rid=43e72e9810e1 role=clerk POST /login -> 302
+[2026-12-31 14:31:55,959] INFO in errors: rid=50acf1d052f5 role=clerk GET /orders/ -> 200
+[2026-12-31 14:31:56,219] INFO in errors: rid=732cc3710a93 role=customer POST /login -> 302
+[2026-12-31 14:31:56,219] WARNING in errors: rid=e5034fbac4f1 code=E2003 status=403 path=/orders/ detail=role=customer 
+lacks order.read
+[2026-12-31 14:31:56,219] INFO in errors: rid=e5034fbac4f1 role=customer GET /orders/ -> 403
+[2026-12-31 14:31:56,486] INFO in errors: rid=1175e4b02705 role=maker POST /login -> 302
+[2026-12-31 14:31:56,486] INFO in errors: rid=c2dcfc31a58a role=maker GET /orders/ -> 200
+[2026-12-31 14:31:56,770] INFO in errors: rid=cef6c35e148e role=manager POST /login -> 302
+[2026-12-31 14:31:56,786] INFO in errors: rid=596d940cc3dc role=manager GET /orders/ -> 200
+[2026-12-31 14:31:57,054] INFO in errors: rid=84849358b940 role=stock POST /login -> 302
+[2026-12-31 14:31:57,054] WARNING in errors: rid=6771b03bb002 code=E2003 status=403 path=/orders/ detail=role=stock lac
+ks order.read
+[2026-12-31 14:31:57,054] INFO in errors: rid=6771b03bb002 role=stock GET /orders/ -> 403
+[2026-12-31 14:31:57,323] INFO in errors: rid=81a63c92bea5 role=clerk POST /login -> 302
+[2026-12-31 14:31:57,323] INFO in errors: rid=e79f937a9e00 role=clerk GET /orders/mine -> 200
+[2026-12-31 14:31:57,587] INFO in errors: rid=fd4bb6ac2aa5 role=customer POST /login -> 302
+[2026-12-31 14:31:57,637] INFO in errors: rid=7583e16de8be role=customer GET /orders/mine -> 200
+[2026-12-31 14:31:57,900] INFO in errors: rid=a0d0530917db role=maker POST /login -> 302
+[2026-12-31 14:31:57,903] WARNING in errors: rid=e0a3d9ca2248 code=E2003 status=403 path=/orders/mine detail=role=maker
+ lacks order.read_own
+[2026-12-31 14:31:57,903] INFO in errors: rid=e0a3d9ca2248 role=maker GET /orders/mine -> 403
+[2026-12-31 14:31:58,155] INFO in errors: rid=54601f2959ee role=manager POST /login -> 302
+[2026-12-31 14:31:58,155] WARNING in errors: rid=3e620175f187 code=E2003 status=403 path=/orders/mine detail=role=manag
+er lacks order.read_own
+[2026-12-31 14:31:58,155] INFO in errors: rid=3e620175f187 role=manager GET /orders/mine -> 403
+[2026-12-31 14:31:58,409] INFO in errors: rid=4717ccad1995 role=stock POST /login -> 302
+[2026-12-31 14:31:58,409] WARNING in errors: rid=b4ba405f0adc code=E2003 status=403 path=/orders/mine detail=role=stock
+ lacks order.read_own
+[2026-12-31 14:31:58,409] INFO in errors: rid=b4ba405f0adc role=stock GET /orders/mine -> 403
+[2026-12-31 14:31:58,656] INFO in errors: rid=506cf7ae3f8a role=clerk POST /login -> 302
+[2026-12-31 14:31:58,676] WARNING in errors: rid=ca5b76c38d36 code=E2003 status=403 path=/orders/1/refund detail=role=c
+lerk lacks order.refund
+[2026-12-31 14:31:58,676] INFO in errors: rid=ca5b76c38d36 role=clerk POST /orders/1/refund -> 403
+[2026-12-31 14:31:58,926] INFO in errors: rid=658127a8a7eb role=customer POST /login -> 302
+[2026-12-31 14:31:58,926] WARNING in errors: rid=87aa81619450 code=E2003 status=403 path=/orders/1/refund detail=role=c
+ustomer lacks order.refund
+[2026-12-31 14:31:58,926] INFO in errors: rid=87aa81619450 role=customer POST /orders/1/refund -> 403
+[2026-12-31 14:31:59,186] INFO in errors: rid=83d502827527 role=maker POST /login -> 302
+[2026-12-31 14:31:59,195] WARNING in errors: rid=6ceb35f803d4 code=E2003 status=403 path=/orders/1/refund detail=role=m
+aker lacks order.refund
+[2026-12-31 14:31:59,195] INFO in errors: rid=6ceb35f803d4 role=maker POST /orders/1/refund -> 403
+[2026-12-31 14:31:59,451] INFO in errors: rid=99b3ba51a306 role=manager POST /login -> 302
+[2026-12-31 14:31:59,736] INFO in errors: rid=5f1cb0bb3837 role=stock POST /login -> 302
+[2026-12-31 14:31:59,743] WARNING in errors: rid=dbf2a9c94e6b code=E2003 status=403 path=/orders/1/refund detail=role=s
+tock lacks order.refund
+[2026-12-31 14:31:59,743] INFO in errors: rid=dbf2a9c94e6b role=stock POST /orders/1/refund -> 403
+[2026-12-31 14:31:59,998] INFO in errors: rid=61916c3903b2 role=clerk POST /login -> 302
+[2026-12-31 14:32:00,008] WARNING in errors: rid=7629f522d83c code=E2003 status=403 path=/orders/1/status detail=role=c
+lerk lacks order.update_status
+[2026-12-31 14:32:00,008] INFO in errors: rid=7629f522d83c role=clerk POST /orders/1/status -> 403
+[2026-12-31 14:32:00,287] INFO in errors: rid=191b4a9d657d role=customer POST /login -> 302
+[2026-12-31 14:32:00,287] WARNING in errors: rid=32e02d60bceb code=E2003 status=403 path=/orders/1/status detail=role=c
+ustomer lacks order.update_status
+[2026-12-31 14:32:00,287] INFO in errors: rid=32e02d60bceb role=customer POST /orders/1/status -> 403
+[2026-12-31 14:32:00,555] INFO in errors: rid=66ec28ab4432 role=maker POST /login -> 302
+[2026-12-31 14:32:00,809] INFO in errors: rid=29585762a194 role=manager POST /login -> 302
+[2026-12-31 14:32:00,825] WARNING in errors: rid=30788df564f8 code=E2003 status=403 path=/orders/1/status detail=role=m
+anager lacks order.update_status
+[2026-12-31 14:32:00,825] INFO in errors: rid=30788df564f8 role=manager POST /orders/1/status -> 403
+[2026-12-31 14:32:01,105] INFO in errors: rid=09451c80ed84 role=stock POST /login -> 302
+[2026-12-31 14:32:01,105] WARNING in errors: rid=5ae9c418ce23 code=E2003 status=403 path=/orders/1/status detail=role=s
+tock lacks order.update_status
+[2026-12-31 14:32:01,105] INFO in errors: rid=5ae9c418ce23 role=stock POST /orders/1/status -> 403
+[2026-12-31 14:32:01,365] INFO in errors: rid=e213c516879c role=clerk POST /login -> 302
+[2026-12-31 14:32:01,398] INFO in errors: rid=080289f58a29 role=clerk GET /products/ -> 200
+[2026-12-31 14:32:01,660] INFO in errors: rid=3227bed8c946 role=customer POST /login -> 302
+[2026-12-31 14:32:01,693] INFO in errors: rid=af097cb72b70 role=customer GET /products/ -> 200
+[2026-12-31 14:32:01,962] INFO in errors: rid=1069ce13c9cb role=maker POST /login -> 302
+[2026-12-31 14:32:01,968] INFO in errors: rid=f6a38c2b4c14 role=maker GET /products/ -> 200
+[2026-12-31 14:32:02,237] INFO in errors: rid=b485cd8dbedd role=manager POST /login -> 302
+[2026-12-31 14:32:02,237] INFO in errors: rid=52679ab6968e role=manager GET /products/ -> 200
+[2026-12-31 14:32:02,504] INFO in errors: rid=b83dc4163bb1 role=stock POST /login -> 302
+[2026-12-31 14:32:02,519] INFO in errors: rid=2cd6849377fc role=stock GET /products/ -> 200
+[2026-12-31 14:32:02,792] INFO in errors: rid=4ee07e68e2f5 role=clerk POST /login -> 302
+[2026-12-31 14:32:02,792] WARNING in errors: rid=1773cdd059d5 code=E2003 status=403 path=/products/new detail=role=cler
+k lacks product.write
+[2026-12-31 14:32:02,792] INFO in errors: rid=1773cdd059d5 role=clerk GET /products/new -> 403
+[2026-12-31 14:32:03,046] INFO in errors: rid=2a8a4552d176 role=customer POST /login -> 302
+[2026-12-31 14:32:03,046] WARNING in errors: rid=7fa759e27bee code=E2003 status=403 path=/products/new detail=role=cust
+omer lacks product.write
+[2026-12-31 14:32:03,046] INFO in errors: rid=7fa759e27bee role=customer GET /products/new -> 403
+[2026-12-31 14:32:03,310] INFO in errors: rid=218f15696c14 role=maker POST /login -> 302
+[2026-12-31 14:32:03,310] WARNING in errors: rid=d450e50ef21d code=E2003 status=403 path=/products/new detail=role=make
+r lacks product.write
+[2026-12-31 14:32:03,310] INFO in errors: rid=d450e50ef21d role=maker GET /products/new -> 403
+[2026-12-31 14:32:03,578] INFO in errors: rid=b43cb02b348d role=manager POST /login -> 302
+[2026-12-31 14:32:03,595] INFO in errors: rid=5ff984b671be role=manager GET /products/new -> 200
+[2026-12-31 14:32:03,888] INFO in errors: rid=327fd17682f3 role=stock POST /login -> 302
+[2026-12-31 14:32:03,888] WARNING in errors: rid=8c08e5db5cbc code=E2003 status=403 path=/products/new detail=role=stoc
+k lacks product.write
+[2026-12-31 14:32:03,888] INFO in errors: rid=8c08e5db5cbc role=stock GET /products/new -> 403
+[2026-12-31 14:32:04,173] INFO in errors: rid=ab1d95019261 role=clerk POST /login -> 302
+[2026-12-31 14:32:04,184] INFO in errors: rid=2d225c7c0385 role=clerk GET /members/recharge -> 200
+[2026-12-31 14:32:04,449] INFO in errors: rid=0b8995a5e7bb role=customer POST /login -> 302
+[2026-12-31 14:32:04,453] WARNING in errors: rid=eff44b34d0a0 code=E2003 status=403 path=/members/recharge detail=role=
+customer lacks recharge
+[2026-12-31 14:32:04,453] INFO in errors: rid=eff44b34d0a0 role=customer GET /members/recharge -> 403
+[2026-12-31 14:32:04,723] INFO in errors: rid=90dc41442702 role=maker POST /login -> 302
+[2026-12-31 14:32:04,723] WARNING in errors: rid=66dc8da77cd9 code=E2003 status=403 path=/members/recharge detail=role=
+maker lacks recharge
+[2026-12-31 14:32:04,723] INFO in errors: rid=66dc8da77cd9 role=maker GET /members/recharge -> 403
+[2026-12-31 14:32:04,999] INFO in errors: rid=01b39ca854fc role=manager POST /login -> 302
+[2026-12-31 14:32:05,004] INFO in errors: rid=90fee31a7294 role=manager GET /members/recharge -> 200
+[2026-12-31 14:32:05,265] INFO in errors: rid=120e06c2a35c role=stock POST /login -> 302
+[2026-12-31 14:32:05,265] WARNING in errors: rid=6d1a7850c708 code=E2003 status=403 path=/members/recharge detail=role=
+stock lacks recharge
+[2026-12-31 14:32:05,265] INFO in errors: rid=6d1a7850c708 role=stock GET /members/recharge -> 403
+[2026-12-31 14:32:05,532] INFO in errors: rid=8d904c1db0c5 role=clerk POST /login -> 302
+[2026-12-31 14:32:05,534] WARNING in errors: rid=78e74178349e code=E2003 status=403 path=/api/reports/sales detail=role
+=clerk lacks report.sales.read
+[2026-12-31 14:32:05,534] INFO in errors: rid=78e74178349e role=clerk GET /api/reports/sales -> 403
+[2026-12-31 14:32:05,798] INFO in errors: rid=6c128a0b1635 role=customer POST /login -> 302
+[2026-12-31 14:32:05,800] WARNING in errors: rid=327910a2f6b2 code=E2003 status=403 path=/api/reports/sales detail=role
+=customer lacks report.sales.read
+[2026-12-31 14:32:05,800] INFO in errors: rid=327910a2f6b2 role=customer GET /api/reports/sales -> 403
+[2026-12-31 14:32:06,072] INFO in errors: rid=b75befba8e16 role=maker POST /login -> 302
+[2026-12-31 14:32:06,074] WARNING in errors: rid=17845d1d33bb code=E2003 status=403 path=/api/reports/sales detail=role
+=maker lacks report.sales.read
+[2026-12-31 14:32:06,077] INFO in errors: rid=17845d1d33bb role=maker GET /api/reports/sales -> 403
+[2026-12-31 14:32:06,340] INFO in errors: rid=ad4910928e43 role=manager POST /login -> 302
+[2026-12-31 14:32:06,408] INFO in errors: rid=a988bcc3102b role=manager GET /api/reports/sales -> 200
+[2026-12-31 14:32:06,673] INFO in errors: rid=f00ba0cb96d8 role=stock POST /login -> 302
+[2026-12-31 14:32:06,675] WARNING in errors: rid=fef698a16fbc code=E2003 status=403 path=/api/reports/sales detail=role
+=stock lacks report.sales.read
+[2026-12-31 14:32:06,677] INFO in errors: rid=fef698a16fbc role=stock GET /api/reports/sales -> 403
+[2026-12-31 14:32:06,947] INFO in errors: rid=09a8f988071b role=clerk POST /login -> 302
+[2026-12-31 14:32:06,949] WARNING in errors: rid=9cb405501a0f code=E2003 status=403 path=/inventory/restocks detail=rol
+e=clerk lacks restock.create
+[2026-12-31 14:32:06,950] INFO in errors: rid=9cb405501a0f role=clerk GET /inventory/restocks -> 403
+[2026-12-31 14:32:07,221] INFO in errors: rid=08deb3e211d5 role=customer POST /login -> 302
+[2026-12-31 14:32:07,223] WARNING in errors: rid=ae8f9a2a93c2 code=E2003 status=403 path=/inventory/restocks detail=rol
+e=customer lacks restock.create
+[2026-12-31 14:32:07,223] INFO in errors: rid=ae8f9a2a93c2 role=customer GET /inventory/restocks -> 403
+[2026-12-31 14:32:07,489] INFO in errors: rid=574376703573 role=maker POST /login -> 302
+[2026-12-31 14:32:07,489] WARNING in errors: rid=ba4cae5cc1a4 code=E2003 status=403 path=/inventory/restocks detail=rol
+e=maker lacks restock.create
+[2026-12-31 14:32:07,489] INFO in errors: rid=ba4cae5cc1a4 role=maker GET /inventory/restocks -> 403
+[2026-12-31 14:32:07,762] INFO in errors: rid=8baaed17ad15 role=manager POST /login -> 302
+[2026-12-31 14:32:07,764] WARNING in errors: rid=134baafbfce3 code=E2003 status=403 path=/inventory/restocks detail=rol
+e=manager lacks restock.create
+[2026-12-31 14:32:07,764] INFO in errors: rid=134baafbfce3 role=manager GET /inventory/restocks -> 403
+[2026-12-31 14:32:08,034] INFO in errors: rid=7801f5ae2511 role=stock POST /login -> 302
+[2026-12-31 14:32:08,116] INFO in errors: rid=0897c4964aa5 role=stock GET /inventory/restocks -> 200
+
+RESULT: ALL CHECKS PASSED
+行为收口：拒绝侧 48 项 / 放行侧 24 项 / DB可用=True
+
+===== final_recipe_maintenance_test_v30.txt =====
+python : test_addon_add_update_and_validation (__main__.Harness.test_addon_add_update_and_validation) ... [2026-12-31 1
+4:32:11,605] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+所在位置 行:4 字符: 3
++   python -X utf8 "scripts/$name.py" > "logs/final_${name}_v30.txt" 2> ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_addon_add_...d user_store=db:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ok
+test_last_on_sale_recipe_protected (__main__.Harness.test_last_on_sale_recipe_protected) ... [2026-12-31 14:32:11,787] 
+INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+ok
+test_pending_snapshot_protection_real (__main__.Harness.test_pending_snapshot_protection_real) ... [2026-12-31 14:32:11
+,863] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+ok
+test_permissions_and_csrf (__main__.Harness.test_permissions_and_csrf) ... [2026-12-31 14:32:12,015] INFO in __init__: 
+应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+[2026-12-31 14:32:12,015] WARNING in errors: rid=0c6481b6598d code=E2003 status=403 path=/products/P0000001/recipe deta
+il=role=clerk lacks product.write
+[2026-12-31 14:32:12,063] INFO in errors: rid=0c6481b6598d role=clerk GET /products/P0000001/recipe -> 403
+[2026-12-31 14:32:12,079] WARNING in errors: rid=320ed295dc5c code=E2003 status=403 path=/products/P0000001/recipe/M000
+0002/edit detail=role=clerk lacks product.write
+[2026-12-31 14:32:12,079] INFO in errors: rid=320ed295dc5c role=clerk POST /products/P0000001/recipe/M0000002/edit -> 4
+03
+[2026-12-31 14:32:12,160] INFO in errors: rid=0820986bb9bf role=manager GET /products/P0000001/recipe -> 200
+[2026-12-31 14:32:12,179] INFO in errors: rid=755cbeb4bab9 role=manager GET /products/P0000001 -> 200
+[2026-12-31 14:32:12,181] WARNING in csrf: rid=1ecc01a8399b csrf 拒绝：会话无令牌 POST /products/P0000001/recipe/M0000002/edit
+[2026-12-31 14:32:12,181] WARNING in errors: rid=1ecc01a8399b code=E2003 status=403 path=/products/P0000001/recipe/M000
+0002/edit detail=csrf: session 中没有令牌（可能会话被清或跨站提交）
+[2026-12-31 14:32:12,183] INFO in errors: rid=1ecc01a8399b role=manager POST /products/P0000001/recipe/M0000002/edit ->
+ 403
+ok
+test_recipe_add_update_delete_and_validation (__main__.Harness.test_recipe_add_update_delete_and_validation) ... [2026-
+12-31 14:32:12,223] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+ok
+test_route_forms_and_error_rerender (__main__.Harness.test_route_forms_and_error_rerender) ... [2026-12-31 14:32:12,298
+] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_store=db
+[2026-12-31 14:32:12,302] INFO in errors: rid=665abd5c0d6f role=manager POST /products/P0000001/addons/M0000004/edit ->
+ 302
+[2026-12-31 14:32:12,302] WARNING in product_routes: rid=5f02a271e0c5 form-error code=E1001 path=/products/P0000001/rec
+ipe/M0000002/edit detail=-
+[2026-12-31 14:32:12,401] INFO in errors: rid=5f02a271e0c5 role=manager POST /products/P0000001/recipe/M0000002/edit ->
+ 400
+[2026-12-31 14:32:12,421] INFO in errors: rid=78c54c8ef251 role=manager POST /products/P0000001/recipe/add -> 302
+ok
+test_version_gate (__main__.Harness.test_version_gate) ... [2026-12-31 14:32:12,462] INFO in __init__: 应用启动 db=MilkTeaS
+hop_week11_v30_regress_20261231 auth=trusted user_store=db
+ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.192s
+
+OK
+
+===== final_smoke_test_v30.txt =====
+python : [2026-12-31 14:31:27,008] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_
+store=db
+所在位置 行:4 字符: 3
++   python -X utf8 "scripts/$name.py" > "logs/final_${name}_v30.txt" 2> ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([2026-12-31 14:...d user_store=db:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[2026-12-31 14:31:27,483] INFO in errors: rid=09d3763a374d role=anonymous GET /health -> 200
+[2026-12-31 14:31:27,498] INFO in errors: rid=9dbce1ef3f94 role=anonymous GET /health -> 200
+[2026-12-31 14:31:27,559] INFO in errors: rid=6d1917c9d498 role=anonymous GET / -> 200
+[2026-12-31 14:31:27,561] WARNING in errors: rid=2a66bea922e5 code=E2001 status=401 path=/products/ detail=-
+[2026-12-31 14:31:27,566] INFO in errors: rid=2a66bea922e5 role=anonymous GET /products/ -> 401
+[2026-12-31 14:31:27,567] WARNING in errors: rid=0dbbec2d3b7e code=E2001 status=401 path=/inventory/ detail=-
+[2026-12-31 14:31:27,567] INFO in errors: rid=0dbbec2d3b7e role=anonymous GET /inventory/ -> 401
+[2026-12-31 14:31:27,569] WARNING in errors: rid=575a2c80d319 code=E2001 status=401 path=/orders/ detail=-
+[2026-12-31 14:31:27,571] INFO in errors: rid=575a2c80d319 role=anonymous GET /orders/ -> 401
+[2026-12-31 14:31:27,847] WARNING in auth_routes: rid=a69dae557173 auth-failed path=/login detail=None
+[2026-12-31 14:31:27,858] INFO in errors: rid=a69dae557173 role=anonymous POST /login -> 401
+[2026-12-31 14:31:27,864] WARNING in auth_routes: rid=11c4ea0cfc12 form-error code=E1001 path=/login fields=['password'
+, 'username']
+[2026-12-31 14:31:27,864] INFO in errors: rid=11c4ea0cfc12 role=anonymous POST /login -> 400
+[2026-12-31 14:31:27,865] WARNING in auth_routes: rid=a49e8a5a7f7a form-error code=E1001 path=/login fields=['username'
+]
+[2026-12-31 14:31:27,865] INFO in errors: rid=a49e8a5a7f7a role=anonymous POST /login -> 400
+[2026-12-31 14:31:28,125] INFO in errors: rid=9dd8f8e83c15 role=clerk POST /login -> 302
+[2026-12-31 14:31:28,174] INFO in errors: rid=d7c4d1b197c3 role=clerk GET /products/ -> 200
+[2026-12-31 14:31:28,220] INFO in errors: rid=f3a318eda58c role=clerk GET /inventory/ -> 200
+[2026-12-31 14:31:28,276] INFO in errors: rid=63d4e790849a role=clerk GET /orders/ -> 200
+[2026-12-31 14:31:28,278] INFO in errors: rid=5247406562ec role=anonymous POST /logout -> 302
+[2026-12-31 14:31:28,564] INFO in errors: rid=e3ecb0c5a2af role=customer POST /login -> 302
+[2026-12-31 14:31:28,606] INFO in errors: rid=c28ec4504ef8 role=customer GET /products/ -> 200
+[2026-12-31 14:31:28,612] WARNING in errors: rid=8cf7d12ca188 code=E2003 status=403 path=/inventory/ detail=role=custom
+er lacks inventory.read
+[2026-12-31 14:31:28,612] INFO in errors: rid=8cf7d12ca188 role=customer GET /inventory/ -> 403
+[2026-12-31 14:31:28,612] WARNING in errors: rid=b311020263af code=E2003 status=403 path=/orders/ detail=role=customer 
+lacks order.read
+[2026-12-31 14:31:28,612] INFO in errors: rid=b311020263af role=customer GET /orders/ -> 403
+[2026-12-31 14:31:28,650] INFO in errors: rid=f829ab55bad6 role=customer GET /orders/mine -> 200
+[2026-12-31 14:31:28,652] INFO in errors: rid=8f2b5fbd97f2 role=anonymous POST /logout -> 302
+[2026-12-31 14:31:28,937] INFO in errors: rid=b0adced1f9ad role=manager POST /login -> 302
+[2026-12-31 14:31:28,945] INFO in errors: rid=a6f669bc205a role=manager GET /orders/ -> 200
+[2026-12-31 14:31:28,971] INFO in errors: rid=87826b349c93 role=manager GET /inventory/ -> 200
+[2026-12-31 14:31:29,283] INFO in errors: rid=1d16166c7b5f role=maker POST /login -> 302
+[2026-12-31 14:31:29,288] WARNING in errors: rid=f95095f62cae code=E2003 status=403 path=/inventory/ detail=role=maker 
+lacks inventory.read
+[2026-12-31 14:31:29,289] INFO in errors: rid=f95095f62cae role=maker GET /inventory/ -> 403
+[2026-12-31 14:31:29,290] WARNING in errors: rid=e246bf379f33 code=E2003 status=403 path=/orders/mine detail=role=maker
+ lacks order.read_own
+[2026-12-31 14:31:29,290] INFO in errors: rid=e246bf379f33 role=maker GET /orders/mine -> 403
+[2026-12-31 14:31:29,295] INFO in errors: rid=fc6f3d18bb99 role=anonymous POST /logout -> 302
+[2026-12-31 14:31:29,661] INFO in errors: rid=c125929b328b role=stock POST /login -> 302
+[2026-12-31 14:31:29,661] WARNING in errors: rid=493c74bc39e5 code=E2003 status=403 path=/orders/ detail=role=stock lac
+ks order.read
+[2026-12-31 14:31:29,661] INFO in errors: rid=493c74bc39e5 role=stock GET /orders/ -> 403
+[2026-12-31 14:31:29,661] INFO in errors: rid=4a520014ac07 role=stock GET /nope -> 404
+[2026-12-31 14:31:29,671] INFO in errors: rid=806c9606a1b4 role=stock POST /inventory/logs -> 405
+[2026-12-31 14:31:29,707] INFO in __init__: 应用启动 db=NoSuchDatabase_xyz auth=trusted user_store=db
+[2026-12-31 14:31:29,716] WARNING in errors: rid=3772d6bb578d code=E5001 status=503 path=/health detail=('28000', '[280
+00] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Login failed for user \'LAPTOP-DBS8A8DL\\zeng\\\'ke\\\'yi\'. 
+(18456) (SQLDriverConnect); [28000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Cannot open database "NoSuchD
+atabase_xyz" requested by the login. The login failed. (4060); [28000] [Microsoft][ODBC Driver 17 for SQL Server]无效的连接字
+符串属性 (0); [28000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Login failed for user \'LAPTOP-DBS8A8DL\\zeng\\
+\'ke\\\'yi\'. (18456); [28000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Cannot open database "NoSuchDataba
+se_xyz" requested by the login. The login failed. (4060); [28000] [Microsoft][ODBC Driver 17 for SQL Server]无效的连接字符串属性 
+(0)')
+[2026-12-31 14:31:29,718] INFO in errors: rid=3772d6bb578d role=anonymous GET /health -> 503
+[PASS] GET /health: 200 (expect 200) fingerprint=412
+[PASS] GET / （未登录）: 200 (expect 200) 
+[PASS] GET /products/ （未登录）: 401 (expect 401) 
+[PASS] GET /inventory/ （未登录）: 401 (expect 401) 
+[PASS] GET /orders/ （未登录）: 401 (expect 401) 
+[PASS] POST /login 密码错误: 401 (expect 401) 
+[PASS] POST /login 缺字段: 400 (expect 400) 
+[PASS] POST /login 超长用户名: 400 (expect 400) 
+[PASS] POST /login clerk1: 302 (expect 302) 
+[PASS] GET /products/ （店员）: 200 (expect 200) 
+[PASS] GET /inventory/ （店员）: 200 (expect 200) 
+[PASS] GET /orders/ （店员）: 200 (expect 200) 
+[PASS] POST /logout: 302 (expect 302) 
+[PASS] POST /login customer1: 302 (expect 302) 
+[PASS] GET /products/ （顾客）: 200 (expect 200) 
+[PASS] GET /inventory/ （顾客）: 403 (expect 403) 
+[PASS] GET /orders/ （顾客）: 403 (expect 403) 
+[PASS] GET /orders/mine （顾客）: 200 (expect 200) 
+[PASS] POST /logout: 302 (expect 302) 
+[PASS] POST /login manager1: 302 (expect 302) 
+[PASS] GET /orders/ （店长）: 200 (expect 200) 
+[PASS] GET /inventory/ （店长）: 200 (expect 200) 
+[PASS] POST /login maker1: 302 (expect 302) 
+[PASS] GET /inventory/ （制作员）: 403 (expect 403) 
+[PASS] GET /orders/mine （制作员）: 403 (expect 403) 
+[PASS] POST /logout: 302 (expect 302) 
+[PASS] POST /login stock1: 302 (expect 302) 
+[PASS] GET /orders/ （库存）: 403 (expect 403) 
+[PASS] GET /nope （404）: 404 (expect 404) 
+[PASS] POST /inventory/logs （405：GET 路由用 POST）: 405 (expect 405) 
+[PASS] GET /health （库不存在）: 503 (expect 503) E5001
+[PASS] (2627) 主键/唯一约束冲突: E5002 (expect E5002)
+[PASS] (2601) 筛选唯一索引冲突: E5002 (expect E5002)
+[PASS] (547) CHECK/外键冲突: E5002 (expect E5002)
+[PASS] (262) 无 DDL 权限: E2003 (expect E2003)
+[PASS] (229) 对象权限不足: E2003 (expect E2003)
+[PASS] (230) 列级权限不足: E2003 (expect E2003)
+[PASS] (18456) 登录失败: E5001 (expect E5001)
+[PASS] [23000] SQLSTATE 完整性违反: E5002 (expect E5002)
+
+RESULT: ALL CHECKS PASSED
+fingerprint: total=412 schema=3.0 match=True
+
+===== final_v2_app_user_test_v30.txt =====
+python : [2026-12-31 14:34:15,466] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_
+store=db
+所在位置 行:3 字符: 3
++   python -X utf8 "scripts/$name.py" > "logs/final_${name}_v30.txt" 2> ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([2026-12-31 14:...d user_store=db:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[2026-12-31 14:34:16,056] INFO in errors: rid=2371418fb523 role=anonymous GET /health -> 200
+[2026-12-31 14:34:16,124] INFO in errors: rid=6352bdd2c418 role=anonymous GET /login -> 200
+[2026-12-31 14:34:16,422] INFO in errors: rid=fd99a175c30e role=clerk POST /login -> 302
+[2026-12-31 14:34:16,436] INFO in errors: rid=45b97511038f role=anonymous POST /logout -> 302
+[2026-12-31 14:34:16,719] INFO in errors: rid=5f018c705dc2 role=customer POST /login -> 302
+[2026-12-31 14:34:16,719] INFO in errors: rid=a18c31384219 role=anonymous POST /logout -> 302
+[2026-12-31 14:34:17,010] INFO in errors: rid=f638e7c36ef1 role=maker POST /login -> 302
+[2026-12-31 14:34:17,014] INFO in errors: rid=479bc2fa0cab role=anonymous POST /logout -> 302
+[2026-12-31 14:34:17,292] INFO in errors: rid=8bae88432bc2 role=stock POST /login -> 302
+[2026-12-31 14:34:17,299] INFO in errors: rid=23f0dd553b20 role=anonymous POST /logout -> 302
+[2026-12-31 14:34:17,582] INFO in errors: rid=bc20871944bb role=manager POST /login -> 302
+[2026-12-31 14:34:17,586] INFO in errors: rid=e3622894669d role=anonymous POST /logout -> 302
+[2026-12-31 14:34:17,863] WARNING in auth_routes: rid=504d4c63d5be auth-failed path=/login detail=None
+[2026-12-31 14:34:17,863] INFO in errors: rid=504d4c63d5be role=anonymous POST /login -> 401
+[2026-12-31 14:34:17,926] WARNING in auth_routes: rid=d62db6ab7687 auth-failed path=/login detail=None
+[2026-12-31 14:34:17,928] INFO in errors: rid=d62db6ab7687 role=anonymous POST /login -> 401
+PASS: health, five roles and bindings, wrong password, case, account and staff suspension
+
+===== final_v2_usage_test_v30.txt =====
+python : [2026-12-31 14:32:13,602] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_
+store=db
+所在位置 行:4 字符: 3
++   python -X utf8 "scripts/$name.py" > "logs/final_${name}_v30.txt" 2> ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([2026-12-31 14:...d user_store=db:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[2026-12-31 14:32:14,001] INFO in errors: rid=7dd6f599dcd8 role=customer POST /login -> 302
+[2026-12-31 14:32:14,690] INFO in errors: rid=244e9ae847c2 role=customer POST /orders/ -> 302
+[2026-12-31 14:32:14,804] INFO in errors: rid=21f1970e24d4 role=customer POST /orders/ -> 302
+[2026-12-31 14:32:15,087] INFO in errors: rid=ecb2a956879a role=customer POST /orders/202612310001/pay -> 302
+[2026-12-31 14:32:15,103] INFO in errors: rid=38b9259054ad role=customer POST /orders/202612310001/pay -> 302
+[2026-12-31 14:32:15,188] INFO in errors: rid=459431cc5c7c role=customer POST /orders/202612310002/cancel -> 302
+[2026-12-31 14:32:15,205] WARNING in errors: rid=2376cd61efca code=E4001 status=409 path=/orders/202612310002/cancel de
+tail=订单状态 CANCELLED 不能取消（已付款请走退款）
+[2026-12-31 14:32:15,249] INFO in errors: rid=2376cd61efca role=customer POST /orders/202612310002/cancel -> 409
+[2026-12-31 14:32:15,264] INFO in errors: rid=e8d4d4eab81e role=anonymous POST /logout -> 302
+[2026-12-31 14:32:15,540] INFO in errors: rid=efbcf2c67ec1 role=maker POST /login -> 302
+[2026-12-31 14:32:15,572] INFO in errors: rid=e9806d500d71 role=maker POST /orders/202612310001/status -> 302
+[2026-12-31 14:32:15,602] INFO in errors: rid=dbda7a014448 role=maker POST /orders/202612310001/status -> 302
+[2026-12-31 14:32:15,612] WARNING in errors: rid=8bb8de454e04 code=E4001 status=409 path=/orders/202612310001/status de
+tail=非法状态流转：COMPLETED → COMPLETED
+[2026-12-31 14:32:15,612] INFO in errors: rid=8bb8de454e04 role=maker POST /orders/202612310001/status -> 409
+[2026-12-31 14:32:15,627] INFO in errors: rid=4da2ed06aac7 role=anonymous POST /logout -> 302
+[2026-12-31 14:32:15,890] INFO in errors: rid=759bf8f797bd role=customer POST /login -> 302
+[2026-12-31 14:32:15,993] INFO in errors: rid=2eb0249a2d68 role=customer POST /orders/ -> 302
+[2026-12-31 14:32:16,035] WARNING in errors: rid=e43a3aaac265 code=E4001 status=409 path=/orders/202612310003/pay detai
+l=-
+[2026-12-31 14:32:16,035] INFO in errors: rid=e43a3aaac265 role=customer POST /orders/202612310003/pay -> 409
+[2026-12-31 14:32:16,058] WARNING in errors: rid=bf7af1c3b1de code=E4001 status=409 path=/orders/202612310003/cancel de
+tail=-
+[2026-12-31 14:32:16,060] INFO in errors: rid=bf7af1c3b1de role=customer POST /orders/202612310003/cancel -> 409
+PASS: v2 snapshot payment, cancellation, completion and inventory isolation
+
+===== final_week10_app_test_v30.txt =====
+python : [2026-12-31 14:34:11,755] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_regress_20261231 auth=trusted user_
+store=db
+所在位置 行:3 字符: 3
++   python -X utf8 "scripts/$name.py" > "logs/final_${name}_v30.txt" 2> ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([2026-12-31 14:...d user_store=db:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[2026-12-31 14:34:12,085] INFO in errors: rid=01c92548593a role=customer POST /login -> 302
+[2026-12-31 14:34:12,088] WARNING in errors: rid=64619e67809b code=E2003 status=403 path=/api/reports/sales detail=role
+=customer lacks report.sales.read
+[2026-12-31 14:34:12,088] INFO in errors: rid=64619e67809b role=customer GET /api/reports/sales -> 403
+[2026-12-31 14:34:12,088] INFO in errors: rid=0b5645808935 role=anonymous POST /logout -> 302
+[2026-12-31 14:34:12,372] INFO in errors: rid=2f8a1420b08a role=manager POST /login -> 302
+[2026-12-31 14:34:12,482] INFO in errors: rid=c8ddc33715e7 role=manager GET /api/reports/sales -> 200
+[2026-12-31 14:34:12,487] WARNING in errors: rid=603299ebdc4c code=E1001 status=400 path=/api/reports/sales detail=-
+[2026-12-31 14:34:12,487] INFO in errors: rid=603299ebdc4c role=manager GET /api/reports/sales -> 400
+[2026-12-31 14:34:12,487] INFO in errors: rid=fb4536f7e964 role=anonymous POST /logout -> 302
+[2026-12-31 14:34:12,754] INFO in errors: rid=04c31687f391 role=stock POST /login -> 302
+[2026-12-31 14:34:12,853] INFO in errors: rid=05df512b37ee role=stock POST /inventory/adjust -> 302
+[2026-12-31 14:34:12,853] WARNING in errors: rid=6dab59294a6b code=E2003 status=403 path=/api/reports/sales detail=role
+=stock lacks report.sales.read
+[2026-12-31 14:34:12,853] INFO in errors: rid=6dab59294a6b role=stock GET /api/reports/sales -> 403
+[2026-12-31 14:34:12,853] INFO in errors: rid=f164ff2e83f5 role=anonymous POST /logout -> 302
+[2026-12-31 14:34:13,263] INFO in errors: rid=8129c2a56bc1 role=customer POST /login -> 302
+[2026-12-31 14:34:14,471] INFO in errors: rid=391cf92249e8 role=customer POST /orders/ -> 302
+PASS: sales reporting and permissions, stock adjustment, coupon calculation and locking
+
+===== final_week11_app_test_v30.txt =====
+================================================================================================
+第 11 周 ⑦ 应用回归：下单→支付→制作→完成 + 审计触发器 + 窗口函数一致性
+================================================================================================
+生成时间：2026-12-31 14:32:08
+连接：DB_AUTH=trusted  DB_NAME=MilkTeaShop_week11_v30_regress_20261231  DB_SERVER=.\SQLEXPRESS
+
+【0】库版本：3.0
+PASS 0.1 已部署 v2.3 审计（3.0）
+PASS 0.2 /health 指纹匹配（3.0 / 412）
+
+【1】顾客自助下单（PENDING，只预占）
+PASS 1.1 下单成功且为 PENDING（202612310001）
+PASS 1.2 已写下单耗用快照（6 种原料）
+PASS 1.3 待支付只加预占、不减现存量（stock 4500.00→4500.00，reserved 30.00→60.00）
+PASS 1.4 预占不产生审计行
+
+【2】线上支付（确认扣料 + 写 SALE + 审计操作人）
+PASS 2.1 支付后状态 PAID
+PASS 2.2 现存量按快照扣减、预占清零（4500.00→4470.00）
+PASS 2.3 SALE 流水与耗用原料数一致（6 条）
+PASS 2.4 每个耗用原料恰好一条审计（6 条）
+PASS 2.5 顾客支付审计使用数据库登录名并记录库存变化
+
+【3】制作流转与完成（不得再次扣料）
+PASS 3.1 完成状态与完成时间
+PASS 3.2 完成不二次扣库（4470.00）
+PASS 3.3 完成不新增 SALE 流水（6 条）
+PASS 3.4 完成不产生审计行
+
+【4】重复完成由服务层拒绝
+PASS 4.1 重复完成 → AppError（E4001）
+
+【5】库存调整（usp_adjust_stock + 审计）
+PASS 5.1 调整后库存 +5（2300.00→2305.00）
+PASS 5.2 写一条 GAIN 流水
+PASS 5.3 审计记录调整员工与 +5 变动（[('M0000002', Decimal('2300.00'), Decimal('2305.00'), Decimal('5.00'), 'UPDATE', 'E0000003', 'SESSION')]）
+
+【6】统计口径一致：usp_sale_statistics / fn_sales_summary / 窗口函数
+PASS 6.0 过程返回订单数与退款额（4 单，退款 41.00）
+PASS 6.1 过程销量与表值函数一致（9 件）
+PASS 6.2 过程销售额 = 商品 + 加料 - 优惠（D3 券后实收）（99.00 = 98.00 + 4.00 - 3.00）
+PASS 6.3 排名函数合计与表值函数一致（9 件 / 98.00 元）
+PASS 6.4 累计函数末值与表值函数合计一致（(9, Decimal('98.00'))）
+PASS 6.5 自然日骨架为 30 天（9 月整月）
+
+【7】审计表与业务流水职责分离
+PASS 7.1 审计行与该单 SALE 行数独立（审计按原料×事件，流水按原料×订单）
+
+【结论】
+PASS：应用链路、审计触发器、完成规则与窗口函数口径全部通过
+连接认证方式：trusted；本专项使用单连接与保存点。
+================================================================================================

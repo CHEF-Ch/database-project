@@ -6,6 +6,8 @@
 | 文件 | 用途 | 可重跑？ |
 | --- | --- | --- |
 | `migration_v2_7_extensions.sql` | 在 v2.6 副本上部署分批补货与会员行级安全，先检查历史入库流水，见[部署与验证](../docs/10-数据库编程/扩展功能验收.md) | 是，v2.7 重跑保留实收数据 |
+| `migration_v3_0_prediction.sql` | 在 v2.7 副本上升级到 v3.0：调用 `prediction_v3.sql`，建预测/补货表、视图、过程、授权并更新版本 | 是，v3.0 重跑保留预测、补货和反馈数据 |
+| `prediction_v3.sql` | v3.0 预测与预测补货的表、函数、视图、过程、唯一索引和授权 | 是（`CREATE OR ALTER` / 条件建表） |
 | `restock_v27.sql`、`member_security.sql` | v2.7 的补货过程、顾客访问策略与全局订单取号 | 由迁移入口统一调用 |
 | `00-create.sql` | **删掉同名库再建**（先 `DROP` 后 `CREATE`），使整套脚本从一开始就是空库起点 | 是 |
 | `01-schema.sql` | 建表（字段 + 非空 + 默认值） | **否**——要求空库；非空库会报"对象已存在" |
@@ -25,6 +27,7 @@
 | `order_write.sql` | R07（v2.6）：订单写过程（下单 / 支付 / 取消 / 开始制作 / 退款） | 是（`CREATE OR ALTER`） |
 | `migration_v2_6_order_permissions.sql` | R07（v2.6）：v2.5 → v2.6，引入订单写过程、撤销 role_app 订单直写、退款过程授 role_manager | 是（幂等，需 v2.5） |
 | [feature_dataset.sql](feature_dataset.sql) | 第十五周：按日期和商品提取每日销量，保留无销量日 | 可在已装载的第十五周库中重复查询 |
+| [migration_v3_0_prediction.sql](migration_v3_0_prediction.sql) / [prediction_v3.sql](prediction_v3.sql) | 第十六、十七周：v2.7 → v3.0，预测运行/结果/指标/需求/建议与补货反馈 | 是（版本 3.0 可重复部署） |
 
 > **`00-create.sql` 为什么必须先删再建**：`01-schema.sql`、`02-seed.sql`、`constraint.sql` **都只能在空库上跑**（表已存在会报错、数据重复会撞约束）。若 `00` 只在库不存在时创建，那么第二次复现就会失败——它必须**每次都把库恢复成空的**。这是"复现"与"重跑不报错"的区别。
 > 阶段一（1—4 周）不涉及真实数据，删库重建没有损失；`DROP` 前会先 `SET SINGLE_USER WITH ROLLBACK IMMEDIATE` 断开占用连接。
@@ -39,6 +42,18 @@ python -X utf8 scripts/week15_dataset.py --check
 ```
 
 [生成程序](../scripts/week15_dataset.py)在独立库 `MilkTeaShop_week15_synthetic` 为空时调用[合成脚本](../scripts/week15_synth_data.sql)，两轮结果一致才提交数据库事务。库中已有表时只查询和校验。第一条命令导出数据及源表，第二条命令只读比对数据库与三份 CSV。详见[数据说明与实测结果](../result/week15/README.md)。
+
+## 第十六、十七周 v3.0 预测与补货
+
+在独立副本上从 v2.7 升级，先备份、暂停业务写入。Windows 集成认证下：
+
+```powershell
+sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -d MilkTeaShop_v30_demo -i sql/migration_v3_0_prediction.sql
+# 生成预测运行并把建议写回数据库
+python -X utf8 scripts/train_predict.py --database MilkTeaShop_v30_demo
+```
+
+空库起点可直接用 `scripts/create_v30_acceptance_db.ps1 -Database MilkTeaShop_week11_v30_demo`，它从 v1.0 种子经 v2.2、v2.3…v2.7 升到 v3.0，并导入第十五周 `result/week15/full.csv`（`-SkipDataset` 可跳过导入）。迁移后在独立库执行 `scripts/prediction_restock_test.py` 做预测补货闭环验收，执行 `scripts/prediction_report.py` 只读查看预测、补货单和反馈。结构指纹应从 291 变为 **412**（31 张表）；`/health` 报 `schema_version=3.0`、`match=true`。设计、公式、有效运行条件和权限见 [预测与补货设计](../docs/10-数据库编程/预测与补货设计.md)。
 
 ## 执行顺序（复现：空库起点）
 

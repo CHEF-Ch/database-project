@@ -4,9 +4,9 @@
 
 {% block content %}
 <h1>补货单</h1>
-<p class="crumb"><a href="{{ url_for('inventory.list_stock') }}">← 返回库存</a></p>
+<p class="crumb"><a href="{{ url_for('inventory.list_stock') }}">← 返回库存</a> · <a href="{{ url_for('inventory.predictions') }}">预测补货</a></p>
 
-{% set v27 = (db_version|default('') == '2.7') %}
+{% set v27 = (db_version|default('') in ('2.7', '3.0')) %}
 {# 回填：新建失败时从 request.form 取回供应商及多行原料/数量 #}
 {% set v_supplier = (form.get('supplier_name', '') if form else '') or '' %}
 {% set submitted_materials = form.getlist('material_id') if form and form.getlist is defined else [] %}

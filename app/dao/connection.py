@@ -37,6 +37,12 @@ V25_SCHEMA_PARTS = {**V23_SCHEMA_PARTS, "columns": 138, "pk": 21, "check": 67, "
 # v2.6 只加过程 + 权限，表结构不变（R07 订单写权限收窄）。
 V26_SCHEMA_PARTS = {**V25_SCHEMA_PARTS}
 V27_SCHEMA_PARTS = {**V26_SCHEMA_PARTS, "columns": 144, "pk": 22, "check": 68, "default": 21}
+# v3.0：预测数据集、日历、运行/结果/指标/原料需求/补货建议/反馈，
+# 以及 inv_restock.prediction_run_id。结构指纹 412。
+V30_SCHEMA_PARTS = {
+    "columns": 215, "pk": 31, "uq": 4, "uq_filtered": 5,
+    "fk": 45, "check": 88, "default": 24,
+}
 
 # 版本 → 期望结构。2.3 与 2.4 结构相同（v2.4 只加过程），2.0 与 1.0 表结构相同。
 EXPECTED_PARTS_BY_VERSION = {
@@ -49,6 +55,7 @@ EXPECTED_PARTS_BY_VERSION = {
     "2.5": V25_SCHEMA_PARTS,
     "2.6": V26_SCHEMA_PARTS,
     "2.7": V27_SCHEMA_PARTS,
+    "3.0": V30_SCHEMA_PARTS,
 }
 
 _FINGERPRINT_SQL = """
@@ -127,7 +134,7 @@ def member_scope(cur, role):
     """在顾客读取与应用写入的游标上绑定身份，退出时撤销。外层事务仍由调用者持有。"""
     customer = has_request_context() and session.get("role") == "customer"
     scoped = role == "customer" or (customer and role == "app")
-    if not scoped or schema_version(cur) != "2.7":
+    if not scoped or schema_version(cur) not in {"2.7", "3.0"}:
         yield
         return
     # 未登录的顾客连接只能看公开目录。在 trusted 模式也设置无绑定的票据。
@@ -258,7 +265,15 @@ def probe_database() -> dict:
             "AND object_id=OBJECT_ID('dbo.member_policy')) "
             "AND (SELECT COUNT(*) FROM sys.security_predicates "
             "WHERE object_id=OBJECT_ID('dbo.member_policy'))=15 "
-            "THEN 1 ELSE 0 END AS extension_objects"
+            "THEN 1 ELSE 0 END AS extension_objects, "
+            "CASE WHEN OBJECT_ID('dbo.usp_create_restock_from_prediction','P') IS NOT NULL "
+            "AND OBJECT_ID('dbo.usp_build_replenishment_suggestions','P') IS NOT NULL "
+            "AND OBJECT_ID('dbo.usp_record_restock_failure','P') IS NOT NULL "
+            "AND OBJECT_ID('dbo.fn_latest_valid_prediction','FN') IS NOT NULL "
+            "AND OBJECT_ID('dbo.vw_latest_valid_prediction','V') IS NOT NULL "
+            "AND OBJECT_ID('dbo.prediction_material_demand','U') IS NOT NULL "
+            "AND COL_LENGTH('dbo.inv_restock','prediction_run_id') IS NOT NULL "
+            "THEN 1 ELSE 0 END AS prediction_objects"
         )
         meta = cur.fetchone()
 
@@ -283,14 +298,15 @@ def probe_database() -> dict:
             and meta.v2_objects == 1 and meta.usage_table is not None)
         or (schema_version == "2.2" and parts == V22_SCHEMA_PARTS
             and meta.v2_objects == 1 and meta.usage_table is not None and meta.user_store == 1)
-        or (schema_version in {"2.3", "2.4", "2.5", "2.6", "2.7"}
+        or (schema_version in {"2.3", "2.4", "2.5", "2.6", "2.7", "3.0"}
             and parts == EXPECTED_PARTS_BY_VERSION[schema_version]
             and meta.v2_objects == 1 and meta.usage_table is not None
             and meta.user_store == 1 and meta.audit_objects == 1
             and (schema_version == "2.3" or meta.transaction_objects == 1)
             and (schema_version in {"2.3", "2.4"} or meta.integrity_objects == 1)
-            and (schema_version not in {"2.6", "2.7"} or meta.order_objects == 1)
-            and (schema_version != "2.7" or meta.extension_objects == 1))
+            and (schema_version not in {"2.6", "2.7", "3.0"} or meta.order_objects == 1)
+            and (schema_version not in {"2.7", "3.0"} or meta.extension_objects == 1)
+            and (schema_version != "3.0" or meta.prediction_objects == 1))
     )
     expected_parts = EXPECTED_PARTS_BY_VERSION.get(schema_version, {})
     return {

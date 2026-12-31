@@ -62,7 +62,7 @@ def next_order_id(cur, *, day: date | datetime | str | None = None) -> str:
     会等待，拿到下一个序号。若仍撞主码，业务层可捕获 2627 重试。
     """
     prefix, next_prefix = _day_range(cur, day)
-    if schema_version(cur) == "2.7":
+    if schema_version(cur) in {"2.7", "3.0"}:
         cur.execute("EXEC dbo.usp_next_order_sequence ?, ?", prefix, next_prefix)
     else:
         cur.execute(

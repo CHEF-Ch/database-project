@@ -1,4 +1,4 @@
-﻿"""S01 acceptance checks against a seeded v2.2/v2.5/v2.6 sandbox."""
+"""S01 acceptance checks against a seeded v2.2/v2.5/v2.6 sandbox."""
 from unittest.mock import patch
 
 from order_pages_test import PASSWORD
@@ -14,7 +14,7 @@ def main() -> None:
     Config.USER_STORE = "db"
     client = make_client(create_app())
     health = client.get("/health").get_json()
-    assert health["schema_version"] in {"2.2", "2.5", "2.6", "2.7"} and health["fingerprint"]["match"], health
+    assert health["schema_version"] in {"2.2", "2.5", "2.6", "2.7", "3.0"} and health["fingerprint"]["match"], health
     login_page = client.get("/login").get_data(as_text=True)
     assert "clerk1" not in login_page
     for username, account in DEMO_USERS.items():

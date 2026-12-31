@@ -1,0 +1,14 @@
+python.exe : Traceback (most recent call last):
+所在位置 行:2 字符: 8
++ $out = & python -X utf8 scripts\train_predict.py --database $db --tar ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "C:\database-project\scripts\train_predict.py", line 514, in <module>
+    main()
+  File "C:\database-project\scripts\train_predict.py", line 485, in main
+    check(target_date == period_end + timedelta(days=1),
+  File "C:\database-project\scripts\train_predict.py", line 53, in check
+    raise ValueError(message)
+ValueError: 只支持次日预测：数据集截止 2026-12-13，目标应为 2026-12-14

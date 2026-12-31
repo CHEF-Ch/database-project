@@ -122,7 +122,7 @@ if __name__ == "__main__":
     for name, password in _SQL_LOGIN_PWD.items():
         os.environ.setdefault(name, password)
     health = probe_database()
-    assert health["schema_version"] in {"2.5", "2.6", "2.7"} and health["fingerprint"]["match"], health
+    assert health["schema_version"] in {"2.5", "2.6", "2.7", "3.0"} and health["fingerprint"]["match"], health
     application = create_app()
     check_reports_and_login(application)
     check_quote_and_history(application)

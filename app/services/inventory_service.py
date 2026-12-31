@@ -6,7 +6,9 @@
 """
 from __future__ import annotations
 
+import logging
 import re
+from datetime import date
 from decimal import Decimal
 
 from app.dao import inventory as _inv
@@ -16,6 +18,7 @@ from app.errors import AppError, ErrCode
 from app.services.permissions import current_role
 
 SUPPLIER_MAX = 100
+logger = logging.getLogger(__name__)
 
 
 def _dec(value) -> Decimal:
@@ -71,7 +74,7 @@ def list_stock_logs(
 def list_restocks(limit: int | None = None, offset: int | None = None) -> list[dict]:
     """补货单列表（含明细，供验收页展示）。"""
     with db_cursor(current_role()) as cur:
-        receipts = schema_version(cur) == "2.7"
+        receipts = schema_version(cur) in {"2.7", "3.0"}
         rows = _inv.list_restocks(cur, limit=limit, offset=offset, receipts=receipts)
         for r in rows:
             r["items"] = _inv.list_restock_items(cur, r["restock_id"], receipts=receipts)
@@ -173,22 +176,26 @@ def receive_restock(restock_id: str, employee_id: str, *, items=None, receipt_no
             raise AppError(ErrCode.PARAM_INVALID, "请刷新补货单后重新验收。")
         quantities = _restock_lines(items or [], receiving=True)
 
-    with db_cursor("stock", commit=True) as cur:
-        if _inv.get_restock(cur, restock_id) is None:
-            raise AppError(ErrCode.NOT_FOUND)
-        version = schema_version(cur)
-        if quantities is not None and version != "2.7":
-            raise AppError(ErrCode.BUSINESS_RULE, "分批验收需要 v2.7。")
-        if version not in {"1.0", "2.0", "2.1", "2.2", "2.3"}:
-            result = _inv.receive_restock_transaction(
-                cur, restock_id, eid, receipts=version == "2.7",
-                quantities=quantities, receipt_no=int(receipt_no or 0),
-            )
-        else:
-            result = _inv.receive_restock(cur, restock_id, employee_id=eid)
-        if result is None:
-            raise AppError(ErrCode.BUSINESS_RULE, "补货单已变更，请刷新并核对已收数量。")
-        return result
+    try:
+        with db_cursor("stock", commit=True) as cur:
+            if _inv.get_restock(cur, restock_id) is None:
+                raise AppError(ErrCode.NOT_FOUND)
+            version = schema_version(cur)
+            if quantities is not None and version not in {"2.7", "3.0"}:
+                raise AppError(ErrCode.BUSINESS_RULE, "分批验收需要 v2.7 及以上。")
+            if version not in {"1.0", "2.0", "2.1", "2.2", "2.3"}:
+                result = _inv.receive_restock_transaction(
+                    cur, restock_id, eid, receipts=version in {"2.7", "3.0"},
+                    quantities=quantities, receipt_no=int(receipt_no or 0),
+                )
+            else:
+                result = _inv.receive_restock(cur, restock_id, employee_id=eid)
+            if result is None:
+                raise AppError(ErrCode.BUSINESS_RULE, "补货单已变更，请刷新并核对已收数量。")
+            return result
+    except AppError as err:
+        _record_failure_after_rollback_for_restock(restock_id, err)
+        raise
 
 
 def cancel_restock(restock_id: str) -> None:
@@ -197,9 +204,70 @@ def cancel_restock(restock_id: str) -> None:
     if not re.fullmatch(r"R[0-9]{7}", restock_id):
         raise AppError(ErrCode.PARAM_INVALID, "补货单编号无效。")
     with db_cursor("stock", commit=True) as cur:
-        if schema_version(cur) != "2.7":
-            raise AppError(ErrCode.BUSINESS_RULE, "取消补货单需要 v2.7。")
+        if schema_version(cur) not in {"2.7", "3.0"}:
+            raise AppError(ErrCode.BUSINESS_RULE, "取消补货单需要 v2.7 及以上。")
         if _inv.get_restock(cur, restock_id) is None:
             raise AppError(ErrCode.NOT_FOUND)
         if not _inv.cancel_restock(cur, restock_id):
             raise AppError(ErrCode.BUSINESS_RULE, "只能取消尚未收货的待验收单。")
+
+
+# ---- v3.0：预测驱动的补货 ----
+def latest_prediction() -> dict | None:
+    with db_cursor(current_role()) as cur:
+        return _inv.latest_prediction(cur)
+
+
+def latest_restock_feedback(limit: int = 10) -> list[dict]:
+    with db_cursor(current_role()) as cur:
+        return _inv.latest_restock_feedback(cur, limit=limit)
+
+
+def create_prediction_restock(supplier_name: str, employee_id: str, target_date=None) -> dict:
+    """按最新有效预测生成补货单；计划量全部来自建议表，不接受页面数量。"""
+    supplier_name = (supplier_name or "").strip()
+    if not supplier_name:
+        raise AppError(ErrCode.PARAM_INVALID, "供应商名称不能为空。")
+    if len(supplier_name) > SUPPLIER_MAX:
+        raise AppError(ErrCode.PARAM_INVALID, "供应商名称过长。")
+    eid = _require_employee(employee_id)
+    if isinstance(target_date, str) and target_date.strip():
+        try:
+            target_date = date.fromisoformat(target_date.strip())
+        except ValueError as exc:
+            raise AppError(ErrCode.PARAM_INVALID, "补货日期无效。") from exc
+    elif isinstance(target_date, str):
+        target_date = None
+    run_id = None
+    try:
+        with db_cursor("stock", commit=True) as cur:
+            if schema_version(cur) != "3.0":
+                raise AppError(ErrCode.BUSINESS_RULE, "预测补货需要 v3.0。")
+            run_id = _inv.latest_prediction_run_id(cur, target_date)
+            return _inv.create_restock_from_prediction(
+                cur, supplier_name=supplier_name, employee_id=eid, target_date=target_date,
+            )
+    except AppError as err:
+        if run_id is not None:
+            _record_failure(run_id, None, err.detail or err.message)
+        raise
+
+
+def _record_failure(run_id, restock_id, message) -> None:
+    """独立连接写失败反馈；业务事务已经回滚。"""
+    try:
+        with db_cursor("stock", commit=True) as cur:
+            _inv.record_prediction_failure(cur, run_id, restock_id, message)
+    except Exception:
+        logger.exception("记录预测补货失败反馈失败 run=%s restock=%s", run_id, restock_id)
+
+
+def _record_failure_after_rollback_for_restock(restock_id: str, err: AppError) -> None:
+    try:
+        with db_cursor("stock") as cur:
+            run_id = _inv.restock_prediction_run_id(cur, restock_id)
+    except Exception:
+        logger.exception("读取预测运行编号失败 restock=%s", restock_id)
+        return
+    if run_id is not None:
+        _record_failure(run_id, restock_id, err.detail or err.message)

@@ -1,0 +1,113 @@
+python.exe : [2026-12-31 14:34:51,186] INFO in __init__: 应用启动 db=MilkTeaShop_week11_v30_final_20261231 auth=trusted use
+r_store=db
+所在位置 行:3 字符: 8
++ $out = & python -X utf8 scripts\prediction_restock_test.py 2>&1 | Out ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([2026-12-31 14:...d user_store=db:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[2026-12-31 14:34:51,201] WARNING in errors: rid=df66a53cc8aa code=E2001 status=401 path=/inventory/predictions detail=
+-
+[2026-12-31 14:34:51,260] INFO in errors: rid=df66a53cc8aa role=anonymous GET /inventory/predictions -> 401
+[2026-12-31 14:34:51,552] INFO in errors: rid=e84ac633a499 role=clerk POST /login -> 302
+[2026-12-31 14:34:51,554] WARNING in errors: rid=a53eed7e35fe code=E2003 status=403 path=/inventory/predictions detail=
+role=clerk lacks restock.create
+[2026-12-31 14:34:51,554] INFO in errors: rid=a53eed7e35fe role=clerk GET /inventory/predictions -> 403
+[2026-12-31 14:34:51,828] INFO in errors: rid=4477ff2f871f role=customer POST /login -> 302
+[2026-12-31 14:34:51,830] WARNING in errors: rid=450f656b7d51 code=E2003 status=403 path=/inventory/predictions detail=
+role=customer lacks restock.create
+[2026-12-31 14:34:51,830] INFO in errors: rid=450f656b7d51 role=customer GET /inventory/predictions -> 403
+[2026-12-31 14:34:52,099] INFO in errors: rid=43756750309b role=maker POST /login -> 302
+[2026-12-31 14:34:52,101] WARNING in errors: rid=581df6d980f4 code=E2003 status=403 path=/inventory/predictions detail=
+role=maker lacks restock.create
+[2026-12-31 14:34:52,101] INFO in errors: rid=581df6d980f4 role=maker GET /inventory/predictions -> 403
+[2026-12-31 14:34:52,369] INFO in errors: rid=603dd4dfe2e9 role=manager POST /login -> 302
+[2026-12-31 14:34:52,372] WARNING in errors: rid=eecb229f653f code=E2003 status=403 path=/inventory/predictions detail=
+role=manager lacks restock.create
+[2026-12-31 14:34:52,372] INFO in errors: rid=eecb229f653f role=manager GET /inventory/predictions -> 403
+[2026-12-31 14:34:52,642] INFO in errors: rid=3ad297d352c9 role=stock POST /login -> 302
+[2026-12-31 14:34:52,763] INFO in errors: rid=c8c8f81d2c13 role=stock GET /inventory/predictions -> 200
+[2026-12-31 14:34:52,899] INFO in errors: rid=0bef2255b0e9 role=stock POST /inventory/predictions/restock -> 302
+[2026-12-31 14:34:52,948] INFO in errors: rid=1a2f57ed0fb5 role=stock POST /inventory/restocks/R0000003/cancel -> 302
+[2026-12-31 14:34:52,977] INFO in errors: rid=6fe52ba7aa3e role=stock POST /inventory/predictions/restock -> 302
+[2026-12-31 14:34:53,150] WARNING in inventory_routes: rid=a6ed824a4227 form-error code=E4001 path=/inventory/predictio
+ns/restock detail=('42000', '[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]该预测运行已有有效补货单，不能重复生成。 (51610)
+ (SQLExecDirectW)')
+[2026-12-31 14:34:53,169] INFO in errors: rid=a6ed824a4227 role=stock POST /inventory/predictions/restock -> 409
+PASS  本验收使用 Windows 集成认证
+PASS  只接受 v3.0 专用验收库，当前 MilkTeaShop_week11_v30_final_20261231
+PASS  需要 Microsoft ODBC Driver 17 或 18
+PASS  数据库版本为 3.0
+PASS  prediction_sales_daily 共 450 行
+PASS  prediction_dataset 已导入版本记录
+PASS  fn_latest_valid_prediction 能选中最新有效运行
+PASS  最新有效运行 1 的目标日期为次日
+PASS  测试开始前该运行没有有效预测补货单（可重新运行 train_predict.py 生成新运行）
+PASS  5 个商品都有预测结果和测试指标
+PASS  23 条商品×原料需求汇总为 7 条原料补货建议
+PASS  M0000001 原料需求等于各商品需求之和
+PASS  M0000001 建议量 = max(0, ceil(需求+安全-可用))
+PASS  M0000002 原料需求等于各商品需求之和
+PASS  M0000002 建议量 = max(0, ceil(需求+安全-可用))
+PASS  M0000003 原料需求等于各商品需求之和
+PASS  M0000003 建议量 = max(0, ceil(需求+安全-可用))
+PASS  M0000004 原料需求等于各商品需求之和
+PASS  M0000004 建议量 = max(0, ceil(需求+安全-可用))
+PASS  M0000005 原料需求等于各商品需求之和
+PASS  M0000005 建议量 = max(0, ceil(需求+安全-可用))
+PASS  M0000006 原料需求等于各商品需求之和
+PASS  M0000006 建议量 = max(0, ceil(需求+安全-可用))
+PASS  M0000007 原料需求等于各商品需求之和
+PASS  M0000007 建议量 = max(0, ceil(需求+安全-可用))
+PASS  存在正数建议补货量
+PASS  未登录访问预测补货页返回 401
+PASS  clerk 登录成功
+PASS  clerk 无预测补货权限
+PASS  customer 登录成功
+PASS  customer 无预测补货权限
+PASS  maker 登录成功
+PASS  maker 无预测补货权限
+PASS  manager 登录成功
+PASS  manager 无预测补货权限
+PASS  库存员 stock1 登录成功
+PASS  库存员可打开预测补货页面
+PASS  页面按预测生成第一张补货单
+PASS  R0000003 为待验收且保留预测运行编号
+PASS  补货明细只取 positive 建议，数量与建议表一致
+PASS  生成补货单不改库存、不写库存流水
+PASS  生成补货单写入逐原料 PENDING 反馈
+PASS  R0000003 取消成功
+PASS  R0000003 状态为已取消
+PASS  取消补货单写入 CANCELLED 反馈
+PASS  取消不改库存
+PASS  同一预测运行在取消后可以重新生成补货单
+PASS  R0000004 为待验收
+PASS  存在可用于分批验收的剩余量
+PASS  第一批部分验收 affected=1
+PASS  部分验收后状态 PARTIAL、批次号 1
+PASS  第一批实收累计正确
+PASS  第一批入库后库存增加
+PASS  第一批写入一条 IN 流水
+PASS  第一批写入 PARTIAL 反馈
+PASS  超量验收触发 51503
+PASS  超收失败后库存和已收数量不变
+PASS  超收失败后单据状态和批次号不变
+PASS  超收失败不写 IN 流水
+PASS  回滚后独立追加一条失败反馈
+PASS  失败反馈保存状态和原因
+PASS  第二批剩余量验收 affected=1
+PASS  全部入库后状态 RECEIVED、批次号 2
+PASS  全部入库后累计实收等于计划量
+PASS  两批合计库存增量等于建议量
+PASS  两批验收共写两条 IN 流水
+PASS  全部入库写入 RECEIVED 反馈
+PASS  同一运行已有有效补货单时页面返回 409
+PASS  重复生成失败后没有新增补货单
+PASS  应用层回滚后独立追加失败反馈
+PASS  失败、缺结果、错误目标日期的运行均不覆盖最新有效运行
+PASS  指定当前目标日期仍选中原有效运行
+PASS  错误目标日期查不到有效运行
+PASS  同一运行不能重复生成补货建议
+PASS  错误目标日期无法生成预测补货单
+
+ALL PREDICTION RESTOCK TESTS PASSED

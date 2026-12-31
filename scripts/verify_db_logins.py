@@ -126,7 +126,7 @@ def main() -> int:
     from app.dao.connection import schema_version
     cn = connect("login_manager")
     try:
-        scoped = schema_version(cn.cursor()) == "2.7"
+        scoped = schema_version(cn.cursor()) in {"2.7", "3.0"}
     finally:
         cn.close()
     write = "--write" in sys.argv

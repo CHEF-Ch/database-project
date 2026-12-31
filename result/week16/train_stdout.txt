@@ -1,0 +1,8 @@
+PASS  成功运行 1 写回 prediction_run / prediction_result / prediction_metric / replenishment_suggestion
+PASS  目标日期 2026-12-14  数据集 week15-20261214  训练 2026-09-22 至 2026-11-29  测试 2026-11-30 至 2026-12-13
+PASS  P0000001  预测 24.2194 杯  向上取整 25  MAE 5.5959  RMSE 7.9300
+PASS  P0000002  预测 15.8773 杯  向上取整 16  MAE 3.1464  RMSE 3.9007
+PASS  P0000003  预测 10.6722 杯  向上取整 11  MAE 5.8271  RMSE 8.0156
+PASS  P0000004  预测 14.0613 杯  向上取整 15  MAE 4.8690  RMSE 6.0675
+PASS  P0000005  预测 13.3707 杯  向上取整 14  MAE 5.8436  RMSE 6.3918
+PASS  补货建议 7 行，商品×原料需求 23 行；输出目录 C:\database-project\result\week16

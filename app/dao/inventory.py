@@ -521,7 +521,7 @@ def create_restock(
     """
     restock_id = restock_id or next_restock_id(cur)
     now = created_at or datetime.now()
-    if schema_version(cur) == "2.7":
+    if schema_version(cur) in {"2.7", "3.0"}:
         lines = [{"material_id": mid, "qty": str(_positive(qty, label="补货数量"))}
                  for mid, qty in items]
         cur.execute("EXEC dbo.usp_create_restock ?, ?, ?, ?, ?",
@@ -613,7 +613,7 @@ def receive_restock(
 
     返回验收后的补货单（含明细）；重复验收/单据不存在/不是 PENDING 时返回 None。
     """
-    if schema_version(cur) == "2.7":
+    if schema_version(cur) in {"2.7", "3.0"}:
         return receive_restock_transaction(cur, restock_id, employee_id, receipts=True,
                                            received_at=received_at)
     now = received_at or datetime.now()
@@ -696,5 +696,115 @@ def list_restocks(cur, *, limit: int | None = 100, offset: int | None = 0,
         """,
         normalise_offset(offset),
         normalise_limit(limit),
+    )
+    return rows_to_dicts(cur)
+
+
+def latest_prediction(cur) -> dict[str, Any] | None:
+    """v3.0：最新有效预测、商品预测结果和按原料汇总的补货建议。"""
+    if schema_version(cur) != "3.0":
+        return None
+    cur.execute(
+        """
+        SELECT run_id, run_at, target_date, dataset_version, train_start, train_end,
+               test_start, test_end, model_name, model_detail, safety_stock_rule,
+               status, error_message
+        FROM dbo.vw_latest_valid_prediction
+        """
+    )
+    run = fetch_one(cur)
+    if run is None:
+        return None
+    cur.execute(
+        """
+        SELECT product_id, product_name, size, raw_predicted_qty, predicted_qty,
+               rounded_qty, train_rows, test_rows, mae, rmse, r2
+        FROM dbo.vw_prediction_result
+        WHERE run_id = ?
+        ORDER BY product_id
+        """,
+        run["run_id"],
+    )
+    results = rows_to_dicts(cur)
+    cur.execute(
+        """
+        SELECT material_id, material_name, unit, material_demand, available_qty,
+               safety_stock, suggested_qty, product_ids
+        FROM dbo.vw_replenishment_suggestion
+        WHERE run_id = ?
+        ORDER BY material_id
+        """,
+        run["run_id"],
+    )
+    suggestions = rows_to_dicts(cur)
+    return {"run": run, "results": results, "suggestions": suggestions}
+
+
+def create_restock_from_prediction(
+    cur,
+    *,
+    supplier_name: str,
+    employee_id: str,
+    restock_id: str | None = None,
+    created_at: datetime | None = None,
+    target_date=None,
+) -> dict[str, Any]:
+    """v3.0：从最新有效预测生成补货单，不接收人工填写的计划量。"""
+    if schema_version(cur) != "3.0":
+        raise AppError(ErrCode.BUSINESS_RULE, detail="预测补货需要 v3.0")
+    restock_id = restock_id or next_restock_id(cur)
+    now = created_at or datetime.now()
+    cur.execute(
+        "EXEC dbo.usp_create_restock_from_prediction ?, ?, ?, ?, ?",
+        restock_id, supplier_name, employee_id, now, target_date,
+    )
+    created = fetch_one(cur)
+    if created is None:
+        raise AppError(ErrCode.INTERNAL, detail="预测补货过程未返回结果")
+    header = get_restock(cur, restock_id)
+    if header is None:
+        raise AppError(ErrCode.INTERNAL, detail="预测补货单创建后未找到记录")
+    header["receipt_no"] = 0
+    header["prediction_run_id"] = created["run_id"]
+    header["items"] = list_restock_items(cur, restock_id, receipts=True)
+    return header
+
+
+def latest_prediction_run_id(cur, target_date=None):
+    """v3.0：按日期（或不过滤）取最新有效预测运行的编号。"""
+    if schema_version(cur) != "3.0":
+        return None
+    cur.execute("SELECT dbo.fn_latest_valid_prediction(?)", target_date)
+    return fetch_scalar(cur)
+
+
+def restock_prediction_run_id(cur, restock_id: str):
+    """v3.0：补货单关联的预测运行；手工单返回 None。"""
+    if schema_version(cur) != "3.0":
+        return None
+    cur.execute("SELECT prediction_run_id FROM dbo.inv_restock WHERE restock_id = ?", restock_id)
+    return fetch_scalar(cur)
+
+
+def record_prediction_failure(cur, run_id, restock_id=None, message=None) -> None:
+    """回滚后独立写一条失败反馈（调用方负责提交）。"""
+    cur.execute("EXEC dbo.usp_record_restock_failure ?, ?, ?", run_id, restock_id, message)
+
+
+def latest_restock_feedback(cur, *, limit: int = 10) -> list[dict[str, Any]]:
+    """v3.0：最近的预测补货反馈，按商品×原料展开。"""
+    if schema_version(cur) != "3.0":
+        return []
+    cur.execute(
+        """
+        SELECT TOP (?) feedback_id, run_id, restock_id, material_id, material_name,
+               material_suggested_qty, material_actual_qty,
+               material_stock_before, material_stock_after, status,
+               executed_at, message, product_id, product_name,
+               product_material_demand, rounded_qty
+        FROM dbo.vw_restock_feedback_detail
+        ORDER BY feedback_id DESC, product_id
+        """,
+        normalise_limit(limit, default=10, maximum=100),
     )
     return rows_to_dicts(cur)

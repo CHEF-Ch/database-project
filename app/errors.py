@@ -140,6 +140,24 @@ def classify_db_error(exc: BaseException) -> AppError:
     if "52006" in numbers:
         return AppError(ErrCode.BUSINESS_RULE, "订单明细或原料耗用记录缺失，请联系店长核对。", detail=text)
 
+    # v3.0 预测与预测补货过程（usp_build_replenishment_suggestions /
+    # usp_create_restock_from_prediction）：业务失败统一 409，明细进日志。
+    prediction_messages = {
+        "51602": "该预测运行已经生成补货建议。",
+        "51603": "只有成功的预测运行才能生成补货建议。",
+        "51604": "没有可生成的补货建议。",
+        "51605": "请提供供应商。",
+        "51606": "补货单已存在。",
+        "51607": "没有符合条件的有效预测。",
+        "51608": "最新有效预测没有需要补货的原料。",
+        "51609": "没有可写入的补货明细。",
+        "51610": "该预测运行已有有效补货单，不能重复生成。",
+        "51611": "预测运行不存在，不能记录补货失败。",
+    }
+    for code, message in prediction_messages.items():
+        if code in numbers:
+            return AppError(ErrCode.BUSINESS_RULE, message, detail=text)
+
     if any(state.startswith("23") for state in states) or (numbers & _DB_CONSTRAINT_NUMS):
         return AppError(ErrCode.DB_CONSTRAINT, detail=text)
     if (numbers & _DB_TX_NUMS) or any(state.startswith("40") for state in states):

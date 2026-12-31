@@ -211,6 +211,53 @@ def cancel_restock(restock_id):
     return redirect(url_for("inventory.restocks"))
 
 
+def _render_predictions_page(*, error=None, form=None, status: int = 200):
+    prediction = inventory_service.latest_prediction()
+    feedback = inventory_service.latest_restock_feedback(limit=12)
+    return (
+        render_template(
+            "inventory/predictions.html",
+            prediction=prediction,
+            feedback=feedback,
+            perms=_perms(),
+            error=error,
+            form=form,
+        ),
+        status,
+    )
+
+
+@bp.get("/predictions")
+@role_required("restock.create")
+def predictions():
+    return _render_predictions_page()
+
+
+@bp.post("/predictions/restock")
+@role_required("restock.create")
+def create_prediction_restock():
+    try:
+        result = inventory_service.create_prediction_restock(
+            supplier_name=request.form.get("supplier_name"),
+            employee_id=session.get("employee_id"),
+            target_date=request.form.get("target_date"),
+        )
+    except AppError as err:
+        if err.code not in _FORM_LOCAL_ERRORS:
+            raise
+        current_app.logger.warning(
+            "rid=%s form-error code=%s path=%s detail=%s",
+            getattr(g, "request_id", "-"), err.code, request.path, err.detail or "-",
+        )
+        return _render_predictions_page(error=err, form=request.form, status=err.status)
+    flash(
+        f"预测补货单 {result['restock_id']} 已生成（依据运行 {result['prediction_run_id']}，"
+        f"{len(result['items'])} 种原料，待验收）。",
+        "success",
+    )
+    return redirect(url_for("inventory.restocks"))
+
+
 @bp.get("/logs")
 @role_required("inventory.logs.read")
 def stock_logs():

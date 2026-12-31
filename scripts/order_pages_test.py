@@ -72,7 +72,7 @@ class Harness:
     def __init__(self) -> None:
         # 外层事务连接：trusted 用当前 Windows 账户；sql 模式借用 role_app（能读写本用例涉及的表）
         self.conn = connect("app" if Config.DB_AUTH == "sql" else None)
-        self.impersonate = Config.DB_AUTH == "sql" and schema_version(self.conn.cursor()) in {"2.6", "2.7"}
+        self.impersonate = Config.DB_AUTH == "sql" and schema_version(self.conn.cursor()) in {"2.6", "2.7", "3.0"}
         if self.impersonate:
             # 单事务内既要准备缺货夹具，又要按真实业务角色切换（包括经理退款）。
             self.conn.close()
