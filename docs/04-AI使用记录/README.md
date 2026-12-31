@@ -58,6 +58,12 @@ Chen 在 Codex 辅助下完成跨表校验、用券历史、登录保护、经�
 
 [Chen 工作区记录](Chen的ai使用记录/README.md#chen-week14)包含 DeepSeek 在线 API 的发送范围、调用配置、模板修订与两轮实测。[实验材料](../../result/week14/README.md) · [逐题对照](../../result/week14/comparison.md)
 
+## R07 订单写权限收窄（v2.6）
+
+| 工具 | 使用范围 | 验证记录 |
+| --- | --- | --- |
+| Claude Code（Yang 执行，`b1e1822`） | 设计订单写过程 + 收窄 role_app：`docs/10-数据库编程/订单写权限设计.md`、`sql/order_write.sql`（5 过程）、`sql/migration_v2_6_order_permissions.sql`（撤销 role_app 订单直写 8 项、退款过程授 role_manager）、应用接线（order/order_service/connection/errors）、`scripts/r07_permission_test.sql` | 权限正反例 16/16 通过（`result/v2-R07-权限正反例-20261220.txt`）；详见 [Yang 的 AI 使用记录](Yang的ai使用记录/) |
+
 ## Chen 的 v2.6 回归与 v2.7 扩展
 
 | 提交 | Codex 与 Pi 辅助内容 | 实测证据 |
