@@ -6,7 +6,7 @@
 
 > 一个真实经营场景贯穿 17 周的关系数据库项目。第三阶段 v2.5 已验收。第四阶段已完成[第十四周自然语言转 SQL 实验](result/week14/README.md)、[第十五周商品每日销量数据集](result/week15/README.md)、[第十六周线性回归预测](result/week16/README.md)与[第十七周预测驱动补货闭环](result/week17/README.md)。
 
-[直接运行 v3.0](#v30-run) · [提交入口](#提交入口) · [课程总结](docs/11-课程总结/README.md) · [最新验收](result/week17/复验-20270101/README.md)
+[第四阶段复现](#stage4-replay) · [直接运行 v3.0](#v30-run) · [提交入口](#提交入口) · [课程总结](docs/11-课程总结/README.md) · [最新验收](result/week17/复验-20270101/README.md)
 
 ## 项目简介
 
@@ -93,6 +93,11 @@
 │   ├── week13_ordered_{A,B}.sql        # 第十三周④：同序改进（走真实补货过程）
 │   ├── week13_purchase_{A,B}.sql       # 第十三周⑤：并发购买（B 先建待支付单）
 │   ├── week13_concurrency_test.py      # 第十三周②—⑤：双 ODBC 会话自动验收
+│   ├── week14_prompt_run.py          # 第十四周：生成两轮提示与 SQL
+│   ├── week14_check.py               # 固定批次 SQL 和对照查询回放
+│   ├── week14_validate.py            # 离线核对归档
+│   ├── week14_report.py              # 生成逐题对照及 HTML
+│   ├── week14_precheck_page.py       # 生成 SQL 预检页
 │   ├── week15_synth_data.sql          # 第十五周：合成日历、订单、明细与原料日库存
 │   ├── week15_dataset.py              # 第十五周：独立建库、导出与核验
 │   ├── import_prediction_dataset.py   # 第十六周：把第十五周 full.csv 导入数据库并校验
@@ -135,6 +140,7 @@
 │   ├── regression.sql         # 第六周：迁移后回归测试
 │   └── feature_dataset.sql    # 第十五周：按商品和日期汇总销量并补零
 └── result/                    # 实际运行验证证据（sqlcmd 输出 / 自检输出 / 应用界面截图，索引见 result/README.md）
+    ├── week14/                # 第十四周：问题、提示模板、模型原文、SQL、对照与截图
     ├── week15/                # 第十五周：合成源表、完整集、训练集、测试集及质检记录
     ├── week16/                # 第十六周：预测结果、测试指标、输入输出与运行记录
     └── week17/                # 第十七周：预测补货闭环、取消/分批/回滚/反馈证据
@@ -158,7 +164,7 @@
 
 ## 环境与复现
 
-第十五周使用[独立实验库和专用复现命令](sql/README.md#第十五周销量数据集)，无需执行下方的删库重建步骤。第十六、十七周使用 [v3.0 专用验收库脚本](scripts/create_v30_acceptance_db.ps1)，它从空库建到 v3.0 并导入第十五周数据集，见下方 [v3.0 预测与补货](#v30-run)。
+复现第十四至十七周请直接跳到[第四阶段复现](#stage4-replay)。下方删库重建步骤只用于第一阶段。
 
 - 数据库：Microsoft SQL Server（建议 2019+，可用 Express）
 - 工具：SSMS 或 sqlcmd
@@ -291,13 +297,159 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -W -d $testDb -i scripts/week12_trans
 ④ 用交叉顺序复现死锁并保存 `1205` 与受害方回滚证据、再按原料编号同序消除死锁，⑤ 则让两个会话在 P=10 时各购 P×6（B 先建自己的待支付单）：只有一单成单、P 最终为 4，另一单因库存不足停在 `PENDING`、未被标为完成；② 之后重复调用真实过程、⑤ 之后重放条件更新，均验证 `affected=0` 的幂等。
 自动验收和手工分步命令见 [SQL 运行说明](sql/README.md#第十三周锁等待与隔离级别)，实测证据见 [结果索引](result/README.md#第十三周并发控制)。
 
+<a id="stage4-replay"></a>
+
+## 第四阶段复现
+
+[自然语言转 SQL](#week14-replay) 和 [销量预测与补货](#week15-build) 可以独立复现。前者使用第十三周的 v2.5 数据快照，后者从 90 天合成数据开始。两条流程都无需运行第一阶段的删库脚本。只想查看结论，可直接看[展示材料与关键证据](result/week17/展示材料.md)。
+
+| 目标 | 从哪里开始 | 核对结果 |
+| --- | --- | --- |
+| 只检查第十四周归档 | [离线核验](#week14-replay)，只需 Python | 两轮各 12 条 SQL，业务正确数 10 → 12 |
+| 在 SQL Server 复跑两轮查询 | [配置环境](#stage4-env) → [数据库回放](#week14-db) | 同价订单反例中，第二轮柜台实收为 80 元 |
+| 从头生成销量并完成补货 | [配置环境](#stage4-env) → [生成数据集](#week15-build) → [建库、训练与验收](#v30-run) | 450 个商品日，5 条预测，鲜奶建议补 9,850 毫升 |
+| 用已归档的销量直接训练 | [第十六、十七周](#v30-run) | 训练脚本读取数据库，结果按运行号保存 |
+
+<a id="stage4-env"></a>
+
+**运行环境**　以下命令在项目根目录的 PowerShell 窗口执行。实测使用 Python 3.13、SQL Server Express、Windows 集成认证、`sqlcmd` 和 ODBC Driver 18。第十四周实库回放固定使用驱动 18，第十五至十七周也支持 17。使用其他实例时，请将下方及 v3.0 准备命令中的 `DB_SERVER` 设为同一实例。只做离线核验可跳过环境配置。
+
+```powershell
+$env:DB_SERVER = '.\SQLEXPRESS'
+python -m pip install -r requirements.txt
+```
+
+**保留原始证据**　第十四周实库回放会更新 `result/week14` 中的执行记录与报告，第十五周导出会更新 `result/week15` 中的 CSV 与质检记录。要保留原件，请在项目副本中执行这两步。仅核验归档时可直接运行下面的只读命令。
+
+<a id="week14-replay"></a>
+
+### 第十四周　自然语言转 SQL
+
+**离线核验**　[生成脚本](scripts/week14_prompt_run.py)把[六张表的结构与口径](result/week14/schema.md)及[同一组 12 题](result/week14/questions.txt)分别填入[初版](result/week14/v1/template.txt)和[优化版](result/week14/v2/template.txt)模板。每题的提示、模型原文和提取出的 SQL 保存在 [v1/raw](result/week14/v1/raw/) 和 [v2/raw](result/week14/v2/raw/)。以下命令只检查归档的一致性，不连接数据库或模型服务。
+
+```powershell
+python -B -X utf8 scripts/week14_validate.py
+```
+
+归档中 24 条均可执行，23 条与原样本匹配，22 条业务正确。首轮 Q11 混入无效订单，Q12 的原样本没有同价订单，补入反例才发现漏算。第二轮调整了有效订单筛选与按订单号去重的提示，两题均通过。详见[逐题对照](result/week14/comparison.md)和[独立参考 SQL](result/week14/reference.sql)。
+
+<a id="week14-db"></a>
+
+**数据库回放**　[回放脚本](scripts/week14_check.py)固定读取 `MilkTeaShop_week11_week13_chen`。已有该库时跳过建库，直接执行回放。脚本会检查 v2.5 版本、六表快照和对照结果。若不匹配，请改用独立实验实例，保留原库。
+
+<details>
+<summary>仅首次在没有该库的实例上执行　创建 v2.5 查询快照</summary>
+
+需要建库和配置示例登录的权限。以下脚本先建到 v2.3，再依次升级到 v2.4、v2.5，最后装入第十三周的初始样例。初始化会重置指定测试编号的数据，只在新库执行。到这一步即可，无需运行并发或清理脚本。
+
+```powershell
+$sourceDb = 'MilkTeaShop_week11_week13_chen'
+.\scripts\create_week11_acceptance_db.ps1 -Server $env:DB_SERVER -Database $sourceDb
+if ($LASTEXITCODE -ne 0) { throw 'v2.3 建库失败' }
+foreach ($script in @('sql/migration_v2_4_transactions.sql', 'sql/migration_v2_5_integrity.sql', 'scripts/week13_init.sql')) {
+    sqlcmd -S $env:DB_SERVER -E -C -b -f 65001 -d $sourceDb -i $script
+    if ($LASTEXITCODE -ne 0) { throw "执行失败 $script" }
+}
+```
+
+</details>
+
+用有源库读取权限、可在 `tempdb` 创建架构和用户并切换执行身份的实验账号运行。脚本逐题核对归档 SQL 的摘要和只读性，在临时副本中执行对照及两轮查询，并在反例测试后回滚。下列命令会重建[执行记录](result/week14/execution.json)、逐题报告及预检 HTML。
+
+```powershell
+python -B -X utf8 scripts/week14_check.py --server $env:DB_SERVER --batch
+if ($LASTEXITCODE -ne 0) { throw 'SQL 回放失败，请检查源库版本和快照' }
+python -B -X utf8 scripts/week14_validate.py
+if ($LASTEXITCODE -ne 0) { throw '两轮结果校验失败' }
+python -B -X utf8 scripts/week14_report.py
+if ($LASTEXITCODE -ne 0) { throw '逐题对照生成失败' }
+python -B -X utf8 scripts/week14_precheck_page.py
+```
+
+<details>
+<summary>可选　重新调用 DeepSeek 生成两轮 SQL（会产生 API 费用）</summary>
+
+先在本机配置 `DEEPSEEK_API_KEY` 或 Pi 的 DeepSeek 凭据。两轮使用相同问题、模式和模型参数，仅更换模板。脚本将脱敏模式、题目及提示发送到模型服务，每个输出目录必须是新目录。
+
+```powershell
+$out = Join-Path 'logs' ('week14_' + [guid]::NewGuid().ToString('N'))
+python -B -X utf8 scripts/week14_prompt_run.py v1 --output "$out/v1"
+if ($LASTEXITCODE -ne 0) { throw '首轮生成失败' }
+python -B -X utf8 scripts/week14_prompt_run.py v2 --output "$out/v2"
+```
+
+检查 `$out/v1` 和 `$out/v2` 的原始回答与 SQL。重点看 Q11 是否先筛有效订单再汇总、Q12 是否按订单号去重。新生成的 SQL 可能不同，复核字段、连接键、日期、聚合和只读性后，在隔离数据副本上与参考结果比较。`--batch` 只执行仓库中已经审核的固定批次。详见[运行配置和分析](result/week14/README.md)。
+
+</details>
+
+<a id="week15-build"></a>
+
+### 第十五周　生成销量数据集
+
+**代码结构图 1　合成历史与导出**　[week15_dataset.py](scripts/week15_dataset.py) 负责建库、核对和导出。首次生成用同一种子执行两遍，第一遍回滚，第二遍结果一致后提交。已有表时只读取库内数据。
+
+```mermaid
+flowchart TD
+    A["week15_dataset.py"] --> B{"库中已有表？"}
+    B -->|否| C["build<br/>建表并载入基础数据"]
+    C --> D["week15_synth_data.sql<br/>合成订单、明细和库存"]
+    D --> E["audit<br/>feature_dataset.sql"]
+    B -->|是| E
+    E --> F["按商品日补零<br/>对账并按时间切分"]
+    F --> G["full.csv<br/>450 行"]
+    F --> H["train.csv 380 行<br/>test.csv 70 行"]
+    F --> I["quality.txt<br/>质检记录"]
+    E -->|--history| J["export_history<br/>六份历史明细"]
+    classDef file fill:#e4f4ed,stroke:#398267,color:#103d32
+    class G,H,I,J file
+```
+
+运行[合成脚本](scripts/week15_synth_data.sql)与[销量提取 SQL](sql/feature_dataset.sql)的统一入口如下。首次执行需建库权限，目标为独立库 `MilkTeaShop_week15_synthetic`。已有该库和 CSV 时，仅执行第二条 Python 命令即可只读核对。
+
+```powershell
+python -B -X utf8 scripts/week15_dataset.py --server $env:DB_SERVER --history
+if ($LASTEXITCODE -ne 0) { throw '数据集生成失败' }
+python -B -X utf8 scripts/week15_dataset.py --server $env:DB_SERVER --check
+if ($LASTEXITCODE -ne 0) { throw '数据集核对失败' }
+```
+
+[完整集](result/week15/full.csv)覆盖 2026-09-15 至 12-13，5 款商品共 7,892 杯。仅统计已支付、制作中、已完成订单的明细杯数。前 76 天作[训练集](result/week15/train.csv)，后 14 天作[测试集](result/week15/test.csv)，同一天的商品不跨集合。应看到“三份 CSV 逐字节回读一致”。详见[字段与统计口径](result/week15/README.md)和[质检结果](result/week15/quality.txt)。
+
 <a id="v30-run"></a>
 
 ### 第十六、十七周 v3.0 预测与补货
 
-**从空环境演示 v3.0，直接从这里开始。** 无需执行第一阶段的删库脚本。若已有 v2.7 副本，请改用[升级和导入步骤](sql/README.md#第十六十七周-v30-预测与补货)。
+**使用已有的销量 CSV 时，直接从这里开始。** 无需执行第一阶段的删库脚本。若已有 v2.7 副本，请改用[升级和导入步骤](sql/README.md#第十六十七周-v30-预测与补货)。
 
 准备 SQL Server 实验实例、`sqlcmd`、ODBC Driver 18 或 17、Python 3.12 或 3.13。在项目根目录执行 `python -m pip install -r requirements.txt`。新库脚本需要 Windows 集成认证及建库、配置示例登录的权限。它拒绝覆盖已有库，默认导入[第十五周的 450 行销量](result/week15/full.csv)。
+
+**代码结构图 2　导入、训练与结果写回**　[导入脚本](scripts/import_prediction_dataset.py)读取 `full.csv` 并核对日历和商品。[训练脚本](scripts/train_predict.py)从数据库读取完整时间序列，按日期重新划分训练段和测试段。`train.csv`、`test.csv` 用于核对划分结果。
+
+```mermaid
+flowchart LR
+    subgraph inputStage["① 导入销量"]
+        direction TB
+        A["full.csv<br/>450 个商品日"] --> B["read_csv<br/>校验商品和日历"]
+        B --> C["prediction_dataset<br/>prediction_sales_daily"]
+    end
+    subgraph trainStage["② 分商品训练"]
+        direction TB
+        D["load_dataset<br/>读取销售历史"] --> E["run_model<br/>滞后及日期特征"]
+        E --> F["evaluate<br/>训练 69 天<br/>测试 14 天"]
+        F --> G["83 天重新拟合<br/>预测次日销量"]
+    end
+    subgraph outputStage["③ 写库与核对"]
+        direction TB
+        H["save_success<br/>写入预测与指标"] --> I["按原料汇总需求<br/>生成补货建议"]
+        I --> J["verify_run<br/>核对后提交事务"]
+        J --> K["write_outputs<br/>导出 CSV 和 JSON"]
+    end
+    inputStage --> trainStage --> outputStage
+    classDef file fill:#e4f4ed,stroke:#398267,color:#103d32
+    class A,C,G,K file
+```
+
+每个商品的前 7 天用于构造历史特征，评价时只用较早的 69 天拟合。`save_success` 调用 `usp_build_replenishment_suggestions` 汇总原料需求并生成建议。成功后用 `run_id` 关联 `prediction_run`、`prediction_result`、`prediction_metric` 和补货建议。查看[训练与测试明细](result/week16/README.md)、[补货事务实现](sql/prediction_v3.sql)及[收货反馈](result/week17/复验-20270101/db_state.txt)。
 
 **每次演示或验收各执行一次以下准备命令**，两个流程使用不同的新库。仅安装驱动 17 时，将下方驱动名中的 18 改为 17。非默认实例请修改 `DB_SERVER`。
 
@@ -357,4 +509,5 @@ python -X utf8 scripts/prediction_report.py --server $env:DB_SERVER --database $
 | AI 使用记录 | [三位成员的 AI 使用记录](docs/04-AI使用记录/README.md) |
 | 组内分工表 | [分工与贡献](docs/05-组内分工.md) |
 | 个人课程总结 | [zeng、Yang、Chen 三人总结](docs/11-课程总结/README.md) |
+| 第四阶段流程回放 | [展示材料](result/week17/展示材料.md) · [复现步骤与代码结构图](#stage4-replay) |
 | 提交前复验 | [2027-01-01 复验](result/week17/复验-20270101/README.md) |
