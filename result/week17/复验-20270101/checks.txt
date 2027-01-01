@@ -1,0 +1,201 @@
+[19 组回归命令及退出码]
+python -B -X utf8 scripts/smoke_test.py  | exit=0
+python -B -X utf8 scripts/dao_test.py  | exit=0
+python -B -X utf8 scripts/order_service_test.py  | exit=0
+python -B -X utf8 scripts/order_pages_test.py  | exit=0
+python -B -X utf8 scripts/permission_matrix_test.py  | exit=0
+python -B -X utf8 scripts/week11_app_test.py  | exit=0
+python -B -X utf8 scripts/account_pages_test.py  | exit=0
+python -B -X utf8 scripts/coupon_pages_test.py  | exit=0
+python -B -X utf8 scripts/week10_app_test.py  | exit=0
+python -B -X utf8 scripts/v2_app_user_test.py  | exit=0
+python -B -X utf8 scripts/v2_usage_test.py  | exit=0
+python -B -X utf8 scripts/recipe_maintenance_test.py  | exit=0
+python -B -X utf8 scripts/integration_test.py --real-server  | exit=0
+python -B -X utf8 scripts/verify_db_logins.py  | exit=0
+python -B -X utf8 scripts/dao_roles_test.py  | exit=0
+python -B -X utf8 scripts/week10_app_test.py --sql-roles  | exit=0
+python -B -X utf8 scripts/permission_matrix_test.py --sql-auth  | exit=0
+python -B -X utf8 scripts/order_pages_test.py --sql-auth  | exit=0
+python -B -X utf8 scripts/integration_test.py --sql-auth --concurrency  | exit=0
+
+[跨年分页及真实 HTTP 健康检查]
+ORD-01        200；7 张基线单可见/分页 2 条           200；基线齐=True 首屏 ['202701010001', '202609160007']，预期 ['202701010001', '202609160007']PASS  GET /orders/；GET /orders/?limit=2
+QRY-05        200，limit=0/-1/999999 分别限制为 1/1/200 条[200, 200, 200] 三页分别 [1, 1, 24] 行（共 24 单）PASS
+REPRO-03      HTTP 200/total=412/match=true 真实服务启动 成功 payload=412/True              PASS
+
+[六项并发，每项三轮]
+CONC-01       302+409/只落 1 单/不超卖            第1轮 [302, 409] 订单+1 不超卖=True；第2轮 [302, 409] 订单+1 不超卖=True；第3轮 [302, 409] 订单+1 不超卖=TruePASS
+CONC-02       PAID/积分与库存只变一次                第1轮 [302, 302] 状态=PAID 积分+8（应+8）库存-8.00；第2轮 [302, 302] 状态=PAID 积分+8（应+8）库存-8.00；第3轮 [302, 302] 状态=PAID 积分+8（应+8）库存-8.00PASS
+CONC-03       302+409/只释放一次                 第1轮 [302, 409] 状态=CANCELLED 预占 229.00→205.00；第2轮 [302, 409] 状态=CANCELLED 预占 229.00→205.00；第3轮 [302, 409] 状态=CANCELLED 预占 229.00→205.00PASS
+CONC-04       4 单全部成功、单号唯一                  第1轮 [302, 302, 302, 302] 新增4单 单号唯一=True；第2轮 [302, 302, 302, 302] 新增4单 单号唯一=True；第3轮 [302, 302, 302, 302] 新增4单 单号唯一=TruePASS
+CONC-05       终值不变/本轮流水 2 条且净额 0            第1轮 2600.00→2600.00 本轮流水2条 净额0.00；第2轮 2600.00→2600.00 本轮流水2条 净额0.00；第3轮 2600.00→2600.00 本轮流水2条 净额0.00PASS
+CONC-06       异常抛出且订单/流水/预占全部回滚             第1轮 异常=True 订单28→28 流水87→87 预占205.00→205.00；第2轮 异常=True 订单28→28 流水87→87 预占205.00→205.00；第3轮 异常=True 订单28→28 流水87→87 预占205.00→205.00PASS
+
+[两次独立重放 v0.1 六步脚本的快照，A 库升级前]
+PASS  A 00-create
+PASS  A 01-schema
+PASS  A constraint
+PASS  A 02-seed
+PASS  A view
+PASS  A role
+A {'columns': 110, 'pk': 17, 'uq': 3, 'uq_f': 3, 'fk': 25, 'ck': 45, 'df': 16, 'rows': {'staff_employee': 4, 'member_member': 3, 'member_point_log': 4, 'member_balance_log': 4, 'mkt_coupon_rule': 2, 'mkt_member_coupon': 3, 'item_product': 5, 'item_material': 8, 'item_recipe': 23, 'item_addon_option': 9, 'inv_stock_log': 36, 'inv_restock': 2, 'inv_restock_item': 5, 'shop_order': 7, 'order_item': 12, 'order_item_addon': 3, 'order_platform': 1}, 'total': 131}
+PASS  B 00-create
+PASS  B 01-schema
+PASS  B constraint
+PASS  B 02-seed
+PASS  B view
+PASS  B role
+B {'columns': 110, 'pk': 17, 'uq': 3, 'uq_f': 3, 'fk': 25, 'ck': 45, 'df': 16, 'rows': {'staff_employee': 4, 'member_member': 3, 'member_point_log': 4, 'member_balance_log': 4, 'mkt_coupon_rule': 2, 'mkt_member_coupon': 3, 'item_product': 5, 'item_material': 8, 'item_recipe': 23, 'item_addon_option': 9, 'inv_stock_log': 36, 'inv_restock': 2, 'inv_restock_item': 5, 'shop_order': 7, 'order_item': 12, 'order_item_addon': 3, 'order_platform': 1}, 'total': 131}
+PASS  Independent v0.1 snapshots match (two isolated builds, no in-place rebuild)
+
+[PRED-12 旧版页面]
+PASS  PRED-12 v1.0 fingerprint=236, /inventory/ /inventory/restocks /orders/ HTTP 200, prediction link hidden
+PASS  PRED-12 v2.0 fingerprint=236, /inventory/ /inventory/restocks /orders/ HTTP 200, prediction link hidden
+PASS  PRED-12 v2.1 fingerprint=243, /inventory/ /inventory/restocks /orders/ HTTP 200, prediction link hidden
+PASS  PRED-12 v2.2 fingerprint=256, /inventory/ /inventory/restocks /orders/ HTTP 200, prediction link hidden
+PASS  PRED-12 v2.3 fingerprint=271, /inventory/ /inventory/restocks /orders/ HTTP 200, prediction link hidden
+PASS  PRED-12 v2.4 fingerprint=271, /inventory/ /inventory/restocks /orders/ HTTP 200, prediction link hidden
+PASS  PRED-12 v2.5 fingerprint=281, /inventory/ /inventory/restocks /orders/ HTTP 200, prediction link hidden
+PASS  PRED-12 v2.6 fingerprint=281, /inventory/ /inventory/restocks /orders/ HTTP 200, prediction link hidden
+PASS  PRED-12 v2.7 fingerprint=291, /inventory/ /inventory/restocks /orders/ HTTP 200, prediction link hidden
+
+[第十五周数据库对账]
+数据库 MilkTeaShop_week15_synthetic    SQL Server 17.0.1000.7
+固定种子 20261214    窗口 2026-09-15 至 2026-12-13
+订单 2179    明细 4312    多明细订单 1444    多杯明细 2790
+订单数  CANCELLED=67  COMPLETED=2030  MAKING=2  PAID=2  PENDING=2  REFUNDED=76
+所有状态 8478 杯    有效销量 7892 杯    排除 586 杯
+无单补零 1 行（例 2026-10-20 P0000005）    仅无效单补零 2 行（例 2026-11-10 P0000004）
+PASS  720 行原料日库存，配方耗用、连续结存、期末库存与预占逐项相符
+PASS  450 个商品日，原始明细与 fn_sales_summary 两路对账差异均为 0
+PASS  90 天 × 5 款，日期连续，重复键、缺失值、负销量均为 0
+PASS  训练与测试按日期划分，同日无交叉，顺序拼接等于全集
+工作日 60 天    总量 4529 杯    日均 75.48 杯
+普通周末 20 天    总量 2118 杯    日均 105.90 杯
+节假日 10 天    总量 1245 杯    日均 124.50 杯
+P0000001    训练 1963 杯    测试 348 杯
+P0000002    训练 1374 杯    测试 245 杯
+P0000003    训练 985 杯    测试 154 杯
+P0000004    训练 1100 杯    测试 190 杯
+P0000005    训练 1316 杯    测试 217 杯
+full.csv  2026-09-15 至 2026-12-13  450 行  SHA256 e45cc9c8dae96f167a527719187de3fed78c7a91957884af47e0c9ed7928da36
+train.csv  2026-09-15 至 2026-11-29  380 行  SHA256 b3587a26047f6e0d2962e213990ac0cede3c4553827165af0720edf816acda31
+test.csv  2026-11-30 至 2026-12-13  70 行  SHA256 4dd09516b7fe468f72a412334c0b2c34a21352a96f1c068c84ee70012f0dfd6a
+PASS  三份 CSV 逐字节回读一致
+
+[PRED-01 正常训练]
+PASS  成功运行 1 写回 prediction_run / prediction_result / prediction_metric / replenishment_suggestion
+PASS  目标日期 2026-12-14  数据集 week15-20261214  训练 2026-09-22 至 2026-11-29  测试 2026-11-30 至 2026-12-13
+PASS  P0000001  预测 24.2194 杯  向上取整 25  MAE 5.5959  RMSE 7.9300
+PASS  P0000002  预测 15.8773 杯  向上取整 16  MAE 3.1464  RMSE 3.9007
+PASS  P0000003  预测 10.6722 杯  向上取整 11  MAE 5.8271  RMSE 8.0156
+PASS  P0000004  预测 14.0613 杯  向上取整 15  MAE 4.8690  RMSE 6.0675
+PASS  P0000005  预测 13.3707 杯  向上取整 14  MAE 5.8436  RMSE 6.3918
+PASS  补货建议 7 行，商品×原料需求 23 行；输出目录 logs\verify_20270101_1848\release_training
+
+[自动验收，摘录通过断言及结论]
+PASS  本验收使用 Windows 集成认证
+PASS  只接受 v3.0 专用验收库，当前 MilkTeaShop_week11_v30_reg_20270101_1848
+PASS  需要 Microsoft ODBC Driver 17 或 18
+PASS  数据库版本为 3.0
+PASS  prediction_sales_daily 共 450 行
+PASS  prediction_dataset 已导入版本记录
+PASS  fn_latest_valid_prediction 能选中最新有效运行
+PASS  最新有效运行 1 的目标日期为次日
+PASS  测试开始前该运行没有有效预测补货单（重复演示请另建独立种子库）
+PASS  5 个商品都有预测结果和测试指标
+PASS  23 条商品×原料需求汇总为 7 条原料补货建议
+PASS  M0000001 原料需求等于各商品需求之和
+PASS  M0000001 建议量 = max(0, ceil(需求+安全-可用))
+PASS  M0000002 原料需求等于各商品需求之和
+PASS  M0000002 建议量 = max(0, ceil(需求+安全-可用))
+PASS  M0000003 原料需求等于各商品需求之和
+PASS  M0000003 建议量 = max(0, ceil(需求+安全-可用))
+PASS  M0000004 原料需求等于各商品需求之和
+PASS  M0000004 建议量 = max(0, ceil(需求+安全-可用))
+PASS  M0000005 原料需求等于各商品需求之和
+PASS  M0000005 建议量 = max(0, ceil(需求+安全-可用))
+PASS  M0000006 原料需求等于各商品需求之和
+PASS  M0000006 建议量 = max(0, ceil(需求+安全-可用))
+PASS  M0000007 原料需求等于各商品需求之和
+PASS  M0000007 建议量 = max(0, ceil(需求+安全-可用))
+PASS  标准种子库仅鲜奶需补 9,850 毫升（收齐后重跑请使用新库）
+PASS  应用连接本轮验收库，结构指纹 412 匹配
+PASS  未登录访问预测补货页返回 401
+PASS  clerk 登录成功
+PASS  clerk 无预测补货权限
+PASS  customer 登录成功
+PASS  customer 无预测补货权限
+PASS  maker 登录成功
+PASS  maker 无预测补货权限
+PASS  manager 登录成功
+PASS  manager 无预测补货权限
+PASS  库存员 stock1 登录成功
+PASS  v3.0 库存员可从 /inventory/ 进入预测补货
+PASS  v3.0 库存员可从 /inventory/restocks 进入预测补货
+PASS  库存员可打开预测补货页面
+PASS  新运行规则与页面展示一致
+PASS  旧运行页面使用实际汇总公式
+PASS  旧回执和未知失败信息均只显示业务提示
+PASS  页面按预测生成第一张补货单
+PASS  R0000003 为待验收且保留预测运行编号
+PASS  补货明细只取 positive 建议，数量与建议表一致
+PASS  生成补货单不改库存、不写库存流水
+PASS  生成补货单写入逐原料 PENDING 反馈
+PASS  R0000003 取消成功
+PASS  R0000003 状态为已取消
+PASS  取消补货单写入 CANCELLED 反馈
+PASS  取消不改库存
+PASS  同一预测运行在取消后可以重新生成补货单
+PASS  R0000004 为待验收
+PASS  存在可用于分批验收的剩余量
+PASS  第一批通过页面 POST 验收 4925.00 毫升，返回 302
+PASS  部分验收后状态 PARTIAL、批次号 1
+PASS  第一批实收累计正确
+PASS  第一批入库后库存增加
+PASS  第一批写入一条 IN 流水
+PASS  第一批写入 PARTIAL 反馈
+PASS  直调验收过程提交超量数据触发 51503
+PASS  超收失败后库存和已收数量不变
+PASS  超收失败后单据状态和批次号不变
+PASS  超收失败不写 IN 流水
+PASS  回滚后独立追加一条失败反馈
+PASS  失败反馈保存状态和原因
+PASS  第二批通过页面 POST 验收 4925.00 毫升，返回 302
+PASS  收齐时间不早于补货单创建时间
+PASS  全部入库后状态 RECEIVED、批次号 2
+PASS  全部入库后累计实收等于计划量
+PASS  两批合计库存增量等于建议量
+PASS  两批验收共写两条 IN 流水
+PASS  全部入库写入 RECEIVED 反馈
+PASS  同一运行已有有效补货单时页面返回 409
+PASS  重复生成失败后没有新增补货单
+PASS  应用层回滚后独立追加失败反馈
+PASS  失败回执只保存业务提示
+PASS  重复提交响应与刷新后的回执均不含驱动详情
+PASS  重复提交响应与刷新后的回执均不含驱动详情
+PASS  失败、缺结果、错误目标日期的运行均不覆盖最新有效运行
+PASS  指定当前目标日期仍选中原有效运行
+PASS  错误目标日期查不到有效运行
+PASS  同一运行不能重复生成补货建议
+PASS  错误目标日期无法生成预测补货单
+ALL PREDICTION RESTOCK TESTS PASSED
+
+[PRED-02 故意传入 2026-12-15，预期拒绝]
+ValueError: 只支持次日预测：数据集截止 2026-12-13，目标应为 2026-12-14
+
+[PRED-13 独立网页演示库，Chrome 与实际 SQL 登录]
+stock [1, 1, 1]
+manager [0, 0, 0]
+PASS  SQL restricted login, /health 3.0, fingerprint 412, match=true
+PASS  First receipt 4925, remaining 4925
+PASS  PRED-13: 4926 > 4925, rangeOverflow=true, no POST, receipt_no=1
+PASS  Second receipt 4925, total 9850
+PASS  Duplicate submission 409, safe feedback, no JavaScript errors
+
+[PRED-15 网页库收齐后重训，ER 索引和库表比对]
+PASS  需要 Microsoft ODBC Driver 17 或 18
+PASS  SQL schema: all 31 tables match the ER index, 45 foreign keys
+PASS  PRED-15: persisted run 1 milk 2450 + 9850, run 2 available 12300, 7/7 zero, receipt_no=2
+PASS  PRED-15: HTTP 200, zero-quantity message visible, creation form hidden

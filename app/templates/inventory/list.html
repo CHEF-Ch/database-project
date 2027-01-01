@@ -23,7 +23,7 @@
   {% endif %}
   {% if 'inventory.logs.read' in perms and 'restock.create' in perms %} · {% endif %}
   {% if 'restock.create' in perms %}<a href="{{ url_for('inventory.restocks') }}">补货单管理</a>{% endif %}
-  {% if 'restock.create' in perms %} · <a href="{{ url_for('inventory.predictions') }}">预测补货</a>{% endif %}
+  {% if db_version == '3.0' and 'restock.create' in perms %} · <a href="{{ url_for('inventory.predictions') }}">预测补货</a>{% endif %}
 </p>
 
 {% if 'inventory.adjust' in perms %}

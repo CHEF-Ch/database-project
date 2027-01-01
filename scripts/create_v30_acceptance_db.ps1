@@ -16,6 +16,8 @@ try {
         -Database $Database -Server $Server -StopBeforeAudit
     if ($LASTEXITCODE -ne 0) { throw "创建 v2.2 基线失败：$Database" }
 
+    # seed_app_users.py 和后续 Web 应用读取环境变量，必须与 sqlcmd 指向同一实例。
+    $env:DB_SERVER = $Server
     $env:DB_NAME = $Database
     $env:DB_AUTH = 'trusted'
     $env:USER_STORE = 'db'

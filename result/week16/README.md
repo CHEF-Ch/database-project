@@ -1,6 +1,6 @@
 # 第十六周　简单线性回归预测
 
-2026-12-31 在独立验收库 `MilkTeaShop_week11_v30_final_20261231` 完成。环境为 SQL Server Express 16.0.1000.6、ODBC Driver 17、Python 3.12.5、scikit-learn 1.9.1。输入数据来自第十五周 `result/week15/full.csv`，先导入数据库，再由 `scripts/train_predict.py` 读库训练，不直接读取 CSV。
+本页记录 2026-12-31 在独立验收库 `MilkTeaShop_week11_v30_final_20261231` 的运行结果。当时使用 SQL Server Express 16.0.1000.6、ODBC Driver 17、Python 3.12.5 和 scikit-learn 1.9.1。先将[第十五周完整数据集](../week15/full.csv)导入数据库，再由训练脚本读库。原始输出保留在本目录，按现行脚本复现见[第六节](#六交付文件与复现)。
 
 ## 一、输入与数据集版本
 
@@ -30,13 +30,22 @@
 | P0000004 | 椰果奶茶中杯 | 14.0613 | 14.0613 | 15 | 4.8690 | 6.0675 | -0.1623 |
 | P0000005 | 布丁奶茶中杯 | 13.3707 | 13.3707 | 14 | 5.8436 | 6.3918 | 0.2737 |
 
-测试段共 14 天，保留真实值、预测值和误差在 [test_predictions.csv](test_predictions.csv)。P0000003、P0000004 的 R² 为负，说明这 14 天线性模型不如直接用测试段均值；数据只有 90 天且为合成数据，结果保留不修饰。
+[test_predictions.csv](test_predictions.csv) 保存 14 天、5 个商品的 70 组实际销量、原始预测和非负预测。用非负预测与实际销量的差计算误差。P0000003、P0000004 的 R² 为负，在这 14 天内，模型对这两款商品的预测误差平方和高于用各自测试段均值计算的结果。
 
 ## 四、补货建议（写入数据库）
 
-预测结果先按配方展开为商品×原料需求（`prediction_material_demand`，23 行），再按原料汇总（`replenishment_suggestion`，7 行）。公式由数据库 `suggested_qty` 计算列保证：
+[数据库过程](../../sql/prediction_v3.sql)把各商品的预测杯数按标准配方展开，得到 23 条商品与原料的需求明细。按原料编号求和后写入 7 条建议。每种原料只加一次安全库存、减一次可用库存。
 
-`建议量 = max(0, CEILING(向上取整预测杯数 × 单杯配方用量 + 安全库存 − (当前库存 − 预占量)))`
+```text
+商品对原料的需求 = ROUND(CEILING(非负预测杯数) × 单杯配方用量, 2)
+原料汇总需求     = Σ 各商品对该原料的需求
+可用库存         = 现存量 − 预占量
+建议量           = max(0, CEILING(原料汇总需求 + 安全库存 − 可用库存))
+```
+
+**留档勘误**　旧版 [run.json](run.json) 的 `safety_stock_rule` 将“按原料汇总”写在了计算建议量之后。实际执行时先汇总需求，再由 `replenishment_suggestion.suggested_qty` 计算建议量。现行脚本和页面都按上面的顺序说明，旧版记录保留供核对。
+
+以鲜奶为例，四款饮品合计需要 `3,750 + 3,200 + 2,250 + 2,100 = 11,300` 毫升。可用库存为 `2,600 − 150 = 2,450` 毫升，建议补货 `11,300 + 1,000 − 2,450 = 9,850` 毫升。
 
 | 原料 | 汇总需求 | 可用库存 | 安全库存 | 建议补货 |
 | --- | ---: | ---: | ---: | ---: |
@@ -48,11 +57,11 @@
 | M0000006 蔗糖（克） | 1,645.00 | 9,780.00 | 3,000.00 | 0.00 |
 | M0000007 杯具（个） | 81.00 | 4,899.00 | 1,000.00 | 0.00 |
 
-只按标准配方计算；额外加料、损耗、供应商最小起订量不在本公式内。安全库存和当前库存都按运行当时的数据库状态保存到建议行，后续库存改变不会回写旧建议。
+建议量只考虑标准配方，未计额外加料、损耗和供应商最小起订量。建议行保存运行当时的可用库存与安全库存。后续收货会改变新运行的建议，旧运行的记录保持不变。
 
 ## 五、失败运行与追溯
 
-- 成功运行写成 `prediction_run.status='SUCCESS'`、`error_message=NULL`；结果、指标、原料需求、建议与运行在同一个事务内提交，提交后脚本读回结果核对行数、原始/非负/取整值、建议公式和 `fn_latest_valid_prediction` 选中结果。
+- 成功运行记录为 `status='SUCCESS'` 且 `error_message=NULL`。脚本在事务内写入运行、结果、指标、需求与建议，核对行数、预测值、取整值、建议公式及最新有效运行后再提交。提交后读回数据并导出文件。
 - 另以目标日期 2026-12-15 故意执行一次 `train_predict.py --target-date 2026-12-15`，业务事务回滚，独立写入 `prediction_run` 运行 5：`status='FAILED'`，错误为“只支持次日预测：数据集截止 2026-12-13，目标应为 2026-12-14”。运行 1 仍是 `fn_latest_valid_prediction(NULL)` 选中结果；失败运行不产生结果、指标或建议。原始输出见 [failure_attempt.txt](failure_attempt.txt)。
 - 验收库运行编号 2—4 是闭环测试脚本为验证“失败、缺结果、错误目标日期都不被选中”临时插入后删除的无效运行，因此编号有跳跃；数据库没有这些运行的残留记录。
 - 只读核对输出见 [db_state.txt](../week17/db_state.txt) 的第 1—5 节。
@@ -72,17 +81,15 @@
 | [train_stdout.txt](train_stdout.txt) | 成功运行的原始命令输出 |
 | [failure_attempt.txt](failure_attempt.txt) | 故意失败运行的原始输出（退出码 1） |
 
-复现命令（Windows 集成认证）：
+### 用现行脚本复现
 
-```powershell
-.\scripts\create_v30_acceptance_db.ps1 -Database MilkTeaShop_week11_v30_demo
-python -X utf8 scripts\train_predict.py --database MilkTeaShop_week11_v30_demo
-```
-
-`requirements.txt` 已加入 `scikit-learn>=1.5,<2.0`；本机为 1.9.1。脚本拒绝 `MilkTeaShop`、`MilkTeaShop_v01` 等业务库，只接受 `MilkTeaShop_v30` / `MilkTeaShop_week11_v30` / `MilkTeaShop_week16` 前缀的隔离库。
+1. 在项目根目录按 [README 的 v3.0 步骤](../../README.md#v30-run)准备依赖和 Windows 集成认证。若还要跑第十七周验收，统一选用以 `MilkTeaShop_week11_v30_` 开头的新库名。
+2. 新库脚本默认导入第十五周的 450 行数据。若使用 `-SkipDataset` 或从 v2.7 副本升级，先按 [SQL 运行说明](../../sql/README.md#第十六十七周-v30-预测与补货)运行 `scripts/import_prediction_dataset.py`，再训练。
+3. 按上面的示例训练后，在 `$outDir` 核对输出。仅当省略 `--out-dir` 时才默认写入 `logs/predictions/<数据库名>_<运行号>/`。指定已有目录会覆盖其中的同名文件。为保留本轮证据，请另选新目录，避免指向 `result/week16`。
+4. 继续做[第十七周补货验收](../week17/README.md)时，自动验收和手工演示分别准备新库，各自完成导入和训练。两者均从尚未生成有效补货单、至少有一项正建议的运行开始。
 
 ## 七、局限
 
 - 模型是分商品线性回归，特征和样本量都很小；测试段 R² 有正有负，不能把预测当作确定的真实销量。
 - 数据是第十五周合成的历史数据，不能代表真实门店经营；只做了按商品预测，没有做节假日日历外推或自动改参。
-- 当前机 SQL Server 为仅 Windows 认证（`windows_only=1`），本轮预测脚本使用 Windows 集成认证；`train_predict.py` 不依赖 SQL 登录。
+- 原验收实例仅支持 Windows 认证。现行 `train_predict.py` 仍使用 Windows 集成认证，训练结果不包含受限 SQL 登录的权限验证。

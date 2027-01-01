@@ -633,6 +633,7 @@ AI 写得很快，但**快不等于合格**。我形成了一套固定的审查�
 
 ---
 
+<a id="zeng-week16-17"></a>
 ## 第十六、十七周（v3.0 预测与预测驱动补货，2026-12-31）
 
 > 本轮目标：按用户提供的《第十六周任务讲解》《第十七周任务讲解》，把 Chen 工作区第十五周的 450 行商品日销量数据集接成数据库内训练、预测、建议、补货和反馈闭环。DeepSeek Harness 负责铺数据模型、迁移、脚本、页面、测试和文档；zeng 在本机 SQL Server 实跑并核对结果。没有修改 Chen 的第十五周数据集和既有业务数据。
@@ -644,7 +645,7 @@ AI 写得很快，但**快不等于合格**。我形成了一套固定的审查�
 | 1 | 先读第十六、十七周任务讲解，明确每周交付物、表、公式和失败要求 | 提出版本 v3.0：预测数据集/日历/运行/结果/指标/商品原料需求/原料建议/反馈，`inv_restock` 增加 `prediction_run_id`；说明预测必须从数据库读、训练/测试按时间切分、失败运行要保留 | 采纳。先做数据模型和迁移，再写训练脚本和补货过程 |
 | 2 | 训练脚本必须可复现、不能用预测日之后的数据 | `train_predict.py` 按商品训练 `LinearRegression`，用星期、周末/节假日/上班日、lag_1—3、rolling_7；前 7 天暖机不进入拟合；先训练段拟合、测试段评价，再用全部历史拟合次日预测 | 采纳。核对 `train_start=2026-09-22`、`test_start=2026-11-30` 和每个商品的 69/14 行，确认没有未来数据 |
 | 3 | 预测结果不能为负，但原始小数和补货取整要区分 | `prediction_result` 保存 `raw_predicted_qty`、`predicted_qty=max(0,raw)` 和 `rounded_qty=CEILING`；建议计算用 rounded | 采纳。本次 5 个商品原始预测均为正；测试保留 R² 为负的 P0000003/P0000004，不为了好看改模型 |
-| 4 | 补货建议怎么从商品预测落到原料库存 | 初版按商品×原料分别算 `max(0, ceil(预测销量+安全库存-可用库存))`，调用复核时发现同一种原料被多个商品使用时安全库存和可用库存会重复扣减 | **改**：拆成 `prediction_material_demand`（商品贡献）和 `replenishment_suggestion`（按原料汇总，只算一次安全库存/可用库存）；鲜奶由 4 个商品合计需求 11,300，建议 9,850 |
+| 4 | 补货建议怎么从商品预测落到原料库存 | 初版按商品×原料分别算 `max(0, ceil(商品对应的原料需求+安全库存-可用库存))`，复核发现多个商品共用同一原料时会重复加安全库存、减可用库存 | **改**：拆成 `prediction_material_demand`（商品贡献）和 `replenishment_suggestion`（按原料汇总，只算一次安全库存/可用库存）；鲜奶由 4 个商品合计需求 11,300，建议 9,850 |
 | 5 | 预测任务失败时怎么记录，不能覆盖旧成功运行 | 业务事务回滚后另起事务写一行 `prediction_run(status='FAILED', error_message=...)`；目标日不是次日的输入也走失败分支 | 采纳。故意传 `2026-12-15` 实跑，退出码 1，运行 5 写 FAILED，`fn_latest_valid_prediction(NULL)` 仍是运行 1 |
 | 6 | 最新有效预测怎么选，失败/缺数据/过期运行不能进补货 | `fn_latest_valid_prediction` 检查状态、无错误、数据集行数、目标日等于数据集末日次日、在售商品都有结果和指标、每个配方原料都有需求和建议，取最大 run_id | 采纳。另用测试临时插入失败、缺结果、错误目标日期三类运行，确认都不覆盖运行 1 |
 | 7 | 补货单不能用页面人工填的数量，失败反馈不能随事务一起回滚 | `usp_create_restock_from_prediction` 只读建议表；`usp_receive_restock` 写 PARTIAL/RECEIVED 反馈；增补 `usp_record_restock_failure` 供应用回滚后调用；过滤唯一索引限制一次运行一张未取消补货单 | 采纳。初版只靠过程内部 `@own` 写失败反馈，复核发现应用 `db_cursor` 外层已有事务时过程无法在回滚后独立写入，补了服务层回滚后另开连接记录；取消后允许重生成，取消前重复生成被 51610 拒绝 |
@@ -652,7 +653,7 @@ AI 写得很快，但**快不等于合格**。我形成了一套固定的审查�
 
 ### 16.2 这一轮真正踩到的坑
 
-1. **按商品逐行算建议会重复扣安全库存。** 第一版每行 `suggested_qty` 各自减一次 available/safety，鲜奶四个商品合计只建议 5,500 毫升，明显低估。改为“商品需求明细 + 原料汇总建议”两张表，并让 `suggested_qty` 成为数据库计算列后才对齐。
+1. **按商品逐行算建议会重复计算库存。** 第一版每行 `suggested_qty` 都加一次安全库存、减一次可用库存，鲜奶四个商品合计只建议 5,500 毫升，明显低估。改为“商品需求明细 + 原料汇总建议”两张表，并让 `suggested_qty` 成为数据库计算列后才对齐。
 2. **失败反馈不能依赖被回滚的事务。** SQL Server 里过程内部回滚后写 DML 可以持久化；但应用通过 `db_cursor` 已在外层事务中，过程只能回滚到外层，失败行会一起消失。最终让应用服务在外层回滚后再用独立连接调用 `usp_record_restock_failure`，并用测试确认只写一条。
 3. **版本判断要成批补。** 新库 schema_version=3.0 后，应用和测试中所有 `== "2.7"` / `in {"2.6","2.7"}` 的分支都要补 3.0，否则会误走旧直写路径或健康检查失败；同时 `V30_SCHEMA_PARTS` 必须按实际约束计数，最终为 412。
 4. **唯一索引让“取消后重生成”和“已入库不能重复下”同时成立。** 过滤唯一索引只约束 `restock_status <> 'CANCELLED'`，所以测试先取消 `R0000003`，再生成 `R0000004`；同一运行已有有效单时页面收到 409。
@@ -660,7 +661,7 @@ AI 写得很快，但**快不等于合格**。我形成了一套固定的审查�
 
 ### 16.3 给本周留下的证据
 
-`result/week16/README.md`、`run.json`、`run.txt`、`metrics.csv`、`test_predictions.csv`、`replenishment_suggestions.csv`、`failure_attempt.txt`；`result/week17/README.md`、`closed_loop_test.txt`、`db_state.txt`、`regression_summary.md`、`展示材料.md`。设计见 `docs/10-数据库编程/预测与补货设计.md`，流程见 `docs/06-进度/第十六周任务流程与状态.md`、`第十七周任务流程与状态.md`，阶段报告见 `docs/03-阶段报告.md`。
+`result/week16/README.md`、`run.json`、`run.txt`、`metrics.csv`、`test_predictions.csv`、`replenishment_suggestions.csv`、`failure_attempt.txt`；`result/week17/README.md`、`closed_loop_test.txt`、`db_state.txt`、`regression_summary.md`。设计见 `docs/10-数据库编程/预测与补货设计.md`，流程见 `docs/06-进度/第十六周任务流程与状态.md`、`第十七周任务流程与状态.md`，阶段报告见 `docs/03-阶段报告.md`。
 
 > 验收库：`MilkTeaShop_week11_v30_final_20261231`。运行 1 为成功预测（目标 2026-12-14）；运行 5 为故意传错目标日期的 FAILED 记录；运行 2—4 为闭环测试临时插入后删除的无效运行，编号因此有跳跃。
 

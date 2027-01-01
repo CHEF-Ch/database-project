@@ -12,12 +12,12 @@
 from __future__ import annotations
 
 import json
-import re
 import sys
 from contextlib import closing
 from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_CEILING
 from pathlib import Path
+from unittest.mock import patch
 
 import pyodbc
 
@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _csrf_client import make_client  # noqa: E402
 from app import create_app  # noqa: E402
 from app.config import Config  # noqa: E402
+from app.services import inventory_service  # noqa: E402
 
 
 def check(ok, message):
@@ -80,6 +81,25 @@ def login_stock(client):
     check(response.status_code == 302, "库存员 stock1 登录成功")
 
 
+def check_legacy_display(client):
+    """用归档中的原始说明和失败详情检查兼容展示，不改动任何历史行。"""
+    archived = json.loads((ROOT / "result/week16/run.json").read_text(encoding="utf-8-sig"))
+    archived["run_at"] = datetime.fromisoformat(archived["run_at"])
+    rows = (ROOT / "result/week17/db_state.txt").read_text(encoding="utf-8-sig").splitlines()
+    detail = next(line.split(" | ")[-1] for line in rows if "SQLExecDirectW" in line and "51610" in line)
+    failures = [{"status": "FAILED", "message": msg} for msg in (detail, "未知错误 SQLSTATE 12345")]
+    with patch.object(inventory_service, "latest_prediction",
+                      return_value={"run": archived, "results": [], "suggestions": []}), \
+         patch.object(inventory_service, "latest_restock_feedback", return_value=failures):
+        response = client.get("/inventory/predictions")
+    html = response.get_data(as_text=True)
+    check(response.status_code == 200 and "先按原料汇总" in html
+          and archived["safety_stock_rule"] not in html, "旧运行页面使用实际汇总公式")
+    check("已有有效补货单" in html and "补货操作未完成" in html
+          and not any(token in html for token in ("ODBC", "SQLExecDirectW", "SQLSTATE", "51610")),
+          "旧回执和未知失败信息均只显示业务提示")
+
+
 def main():
     check(Config.DB_AUTH == "trusted", "本验收使用 Windows 集成认证")
     check(Config.DB_NAME.startswith(("MilkTeaShop_week11_v30", "MilkTeaShop_week30")),
@@ -107,7 +127,7 @@ def main():
         check(not cur.execute(
             "SELECT 1 FROM dbo.inv_restock WHERE prediction_run_id = ? "
             "AND restock_status <> 'CANCELLED'", run_id
-        ).fetchone(), "测试开始前该运行没有有效预测补货单（可重新运行 train_predict.py 生成新运行）")
+        ).fetchone(), "测试开始前该运行没有有效预测补货单（重复演示请另建独立种子库）")
 
         results = cur.execute(
             "SELECT COUNT(*) FROM dbo.prediction_result WHERE run_id = ?", run_id
@@ -135,12 +155,17 @@ def main():
                 rounding=ROUND_CEILING))
             check(suggested == expected, f"{mid} 建议量 = max(0, ceil(需求+安全-可用))")
         positive = {mid: qty for mid, _demand, _available, _safety, qty in suggestions if qty > 0}
-        check(bool(positive), "存在正数建议补货量")
+        check(positive == {"M0000002": Decimal("9850.00")},
+              "标准种子库仅鲜奶需补 9,850 毫升（收齐后重跑请使用新库）")
 
         stock_before = stock_map(cur)
         app = create_app()
         app.config["SERVER_NAME"] = "localhost"
         anon = make_client(app)
+        health = anon.get("/health").get_json()
+        check(health["database"] == Config.DB_NAME and health["schema_version"] == "3.0"
+              and health["fingerprint"]["total"] == 412 and health["fingerprint"]["match"],
+              "应用连接本轮验收库，结构指纹 412 匹配")
         check(anon.get("/inventory/predictions").status_code == 401,
               "未登录访问预测补货页返回 401")
         for role, username, password in (
@@ -156,10 +181,18 @@ def main():
                   f"{role} 无预测补货权限")
         client = make_client(app)
         login_stock(client)
+        for path in ("/inventory/", "/inventory/restocks"):
+            nav = client.get(path)
+            check(nav.status_code == 200 and 'href="/inventory/predictions"' in nav.get_data(as_text=True),
+                  f"v3.0 库存员可从 {path} 进入预测补货")
         page = client.get("/inventory/predictions")
         text = page.get_data(as_text=True)
         check(page.status_code == 200 and f"运行 {run_id}" in text
               and "按最新有效预测生成补货单" in text, "库存员可打开预测补货页面")
+        rule = cur.execute("SELECT safety_stock_rule FROM dbo.prediction_run WHERE run_id = ?",
+                           run_id).fetchval()
+        check("先按原料汇总" in rule and rule in text, "新运行规则与页面展示一致")
+        check_legacy_display(client)
 
         first_id = next_restock_id(cur)
         response = client.post(
@@ -212,11 +245,12 @@ def main():
         remaining_before = item_qty - half
         check(remaining_before > 0, "存在可用于分批验收的剩余量")
 
-        cur.execute(
-            "EXEC dbo.usp_receive_restock ?, ?, ?, ?, ?", second_id, "E0000003",
-            datetime(2026, 12, 14, 8, 0, 0), json.dumps({item_mid: str(half)}), 0,
-        )
-        check(cur.fetchval() == 1, "第一批部分验收 affected=1")
+        receive_url = f"/inventory/restocks/{second_id}/receive"
+        response = client.post(receive_url, data={
+            "receipt_no": "0", f"received_{item_mid}": str(half),
+        })
+        check(response.status_code == 302 and response.location.endswith("/inventory/restocks"),
+              f"第一批通过页面 POST 验收 {half} 毫升，返回 302")
         check(tuple(cur.execute("SELECT restock_status, receipt_no FROM dbo.inv_restock "
                                 "WHERE restock_id = ?", second_id).fetchone()) == ("PARTIAL", 1),
               "部分验收后状态 PARTIAL、批次号 1")
@@ -239,11 +273,11 @@ def main():
         try:
             cur.execute(
                 "EXEC dbo.usp_receive_restock ?, ?, ?, ?, ?", second_id, "E0000003",
-                datetime(2026, 12, 14, 9, 0, 0), json.dumps({item_mid: str(too_much)}), 1,
+                None, json.dumps({item_mid: str(too_much)}), 1,
             )
         except pyodbc.Error as exc:
             failed = "51503" in str(exc)
-        check(failed, "超量验收触发 51503")
+        check(failed, "直调验收过程提交超量数据触发 51503")
         check(stock_map(cur)[item_mid] == before_stock
               and cur.execute("SELECT received_qty FROM dbo.inv_restock_item "
                               "WHERE restock_id = ? AND material_id = ?",
@@ -262,11 +296,14 @@ def main():
         check(latest_feedback[0] == "FAILED" and "超出未收数量" in latest_feedback[1],
               "失败反馈保存状态和原因")
 
-        cur.execute(
-            "EXEC dbo.usp_receive_restock ?, ?, ?, ?, ?", second_id, "E0000003",
-            datetime(2026, 12, 14, 10, 0, 0), json.dumps({item_mid: str(remaining_before)}), 1,
-        )
-        check(cur.fetchval() == 1, "第二批剩余量验收 affected=1")
+        response = client.post(receive_url, data={
+            "receipt_no": "1", f"received_{item_mid}": str(remaining_before),
+        })
+        check(response.status_code == 302 and response.location.endswith("/inventory/restocks"),
+              f"第二批通过页面 POST 验收 {remaining_before} 毫升，返回 302")
+        check(cur.execute("SELECT COUNT(*) FROM dbo.inv_restock WHERE restock_id = ? "
+                          "AND received_at >= created_at", second_id).fetchval() == 1,
+              "收齐时间不早于补货单创建时间")
         check(tuple(cur.execute("SELECT restock_status, receipt_no FROM dbo.inv_restock "
                                 "WHERE restock_id = ?", second_id).fetchone()) == ("RECEIVED", 2),
               "全部入库后状态 RECEIVED、批次号 2")
@@ -293,6 +330,14 @@ def main():
               "重复生成失败后没有新增补货单")
         check(cur.execute("SELECT COUNT(*) FROM dbo.restock_feedback").fetchval() == feedback_before + 1,
               "应用层回滚后独立追加失败反馈")
+        msg = cur.execute("SELECT TOP 1 message FROM dbo.restock_feedback "
+                          "WHERE run_id = ? AND status = 'FAILED' ORDER BY feedback_id DESC",
+                          run_id).fetchval()
+        check(msg == "该预测运行已有有效补货单，不能重复生成。", "失败回执只保存业务提示")
+        for html in (response.get_data(as_text=True),
+                     client.get("/inventory/predictions").get_data(as_text=True)):
+            check(msg in html and not any(t in html for t in ("ODBC", "SQLSTATE", "SQLExecDirectW", "51610")),
+                  "重复提交响应与刷新后的回执均不含驱动详情")
 
         # 失败运行、缺少结果的成功运行、错误目标日期的运行都不能被选中。
         run_values = cur.execute(

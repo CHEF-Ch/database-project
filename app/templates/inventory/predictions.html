@@ -15,7 +15,9 @@
 </div>
 {% endif %}
 
-{% if not prediction %}
+{% if db_version != '3.0' %}
+<p class="note">预测补货需要 v3.0 数据库。当前库可继续使用补货单管理。</p>
+{% elif not prediction %}
 <p class="note">
   当前没有有效的预测运行。请先运行 <code>scripts/import_prediction_dataset.py</code> 导入第 15 周数据集，
   再运行 <code>scripts/train_predict.py</code>，成功运行并生成建议后这里才会出现可补货的预测。
@@ -34,7 +36,8 @@
     <tr><th>训练窗口</th><td>{{ run.train_start }} 至 {{ run.train_end }}</td></tr>
     <tr><th>测试窗口</th><td>{{ run.test_start }} 至 {{ run.test_end }}</td></tr>
     <tr><th>模型</th><td><code>{{ run.model_name }}</code></td></tr>
-    <tr><th>补货口径</th><td>{{ run.safety_stock_rule or '—' }}</td></tr>
+    {# 旧运行的规则说明把汇总顺序写反了，统一展示数据库实际使用的公式。 #}
+    <tr><th>补货口径</th><td>先按原料汇总各商品需求 Σ(向上取整预测杯数 × 单杯配方用量)，再计算建议量 = max(0, CEILING(汇总需求 + 安全库存 − 可用库存))。可用库存 = 现存量 − 预占量。</td></tr>
   </tbody>
 </table>
 
@@ -63,7 +66,7 @@
 </table>
 </div>
 
-<h2>补货建议 <small class="note">按原料汇总，同一种原料只扣一次可用库存和安全库存</small></h2>
+<h2>补货建议 <small class="note">每种原料只加一次安全库存、减一次可用库存</small></h2>
 <div class="table-wrap">
 <table class="table wide">
   <thead>
@@ -125,7 +128,7 @@
       <td>{{ f.material_actual_qty if f.material_actual_qty is not none else '—' }}</td>
       <td>{% if f.material_stock_before is not none %}{{ f.material_stock_before }} → {{ f.material_stock_after }}{% else %}—{% endif %}</td>
       <td>{{ D.FEEDBACK_STATUS_LABELS.get(f.status, f.status) }}</td>
-      <td class="note">{{ f.message or '—' }}</td>
+      <td class="note">{{ f.message | restock_failure_message if f.status == 'FAILED' else (f.message or '—') }}</td>
     </tr>
     {% endfor %}
   </tbody>

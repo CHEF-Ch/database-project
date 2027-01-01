@@ -33,7 +33,6 @@ except ImportError as exc:  # pragma: no cover - 环境缺依赖时给出可读�
     raise SystemExit("需要 pyodbc：python -m pip install -r requirements.txt") from exc
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUT = ROOT / "result/week16"
 FEATURE_NAMES = [
     "weekday_no", "is_weekend", "is_holiday", "is_workday",
     "lag_1", "lag_2", "lag_3", "rolling_7",
@@ -42,8 +41,9 @@ WARMUP_DAYS = 7
 TEST_DAYS = 14
 MODEL_NAME = "sklearn.linear_model.LinearRegression"
 SAFETY_RULE = (
-    "按商品配方展开：建议量 = max(0, CEILING(向上取整预测杯数 × 单杯配方用量 "
-    "+ 安全库存 - (当前库存 - 预占量)))，再按原料汇总"
+    "先按原料汇总各商品需求 Σ(向上取整预测杯数 × 单杯配方用量)，"
+    "再计算建议量 = max(0, CEILING(汇总需求 + 安全库存 − 可用库存))。"
+    "可用库存 = 现存量 − 预占量。"
 )
 PROTECTED = {"master", "model", "msdb", "tempdb", "MilkTeaShop", "MilkTeaShop_v01"}
 
@@ -452,7 +452,7 @@ def main():
     parser.add_argument("--dataset-version", default=None)
     parser.add_argument("--target-date", type=date.fromisoformat, default=None)
     parser.add_argument("--run-at", type=datetime.fromisoformat, default=None)
-    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--out-dir", type=Path, help="导出目录，默认在 logs/predictions 下按本次运行单独存放")
     args = parser.parse_args()
 
     with closing(connect(args.database, args.server)) as cn:
@@ -500,14 +500,16 @@ def main():
             raise
         # 提交后从数据库读回，确保文件与数据库一致；文件写入失败不再记作模型运行失败。
         outputs = read_outputs(cur, run_id)
-        write_outputs(args.out_dir, run_id, meta, model_result, outputs, dataset)
+        # 同一台机器上的不同验收库可能都从运行 1 开始。不要覆盖课程归档或前一次导出。
+        out_dir = args.out_dir or (ROOT / "logs/predictions" / f"{args.database}_{run_id}")
+        write_outputs(out_dir, run_id, meta, model_result, outputs, dataset)
         print(f"PASS  成功运行 {run_id} 写回 prediction_run / prediction_result / prediction_metric / replenishment_suggestion")
         print(f"PASS  目标日期 {target_date}  数据集 {dataset['version']}  "
               f"训练 {feature_start} 至 {train_end}  测试 {test_start} 至 {period_end}")
         for pid, r in model_result["products"].items():
             print(f"PASS  {pid}  预测 {r['predicted_qty']:.4f} 杯  "
                   f"向上取整 {r['rounded_qty']}  MAE {r['mae']:.4f}  RMSE {r['rmse']:.4f}")
-        print(f"PASS  补货建议 {len(outputs[0])} 行，商品×原料需求 {len(outputs[1])} 行；输出目录 {args.out_dir}")
+        print(f"PASS  补货建议 {len(outputs[0])} 行，商品×原料需求 {len(outputs[1])} 行；输出目录 {out_dir}")
 
 
 if __name__ == "__main__":

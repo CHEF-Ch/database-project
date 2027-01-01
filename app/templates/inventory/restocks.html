@@ -4,7 +4,10 @@
 
 {% block content %}
 <h1>补货单</h1>
-<p class="crumb"><a href="{{ url_for('inventory.list_stock') }}">← 返回库存</a> · <a href="{{ url_for('inventory.predictions') }}">预测补货</a></p>
+<p class="crumb">
+  <a href="{{ url_for('inventory.list_stock') }}">← 返回库存</a>
+  {% if db_version == '3.0' and 'restock.create' in perms %} · <a href="{{ url_for('inventory.predictions') }}">预测补货</a>{% endif %}
+</p>
 
 {% set v27 = (db_version|default('') in ('2.7', '3.0')) %}
 {# 回填：新建失败时从 request.form 取回供应商及多行原料/数量 #}

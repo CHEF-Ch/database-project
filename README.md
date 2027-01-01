@@ -6,6 +6,8 @@
 
 > 一个真实经营场景贯穿 17 周的关系数据库项目。第三阶段 v2.5 已验收。第四阶段已完成[第十四周自然语言转 SQL 实验](result/week14/README.md)、[第十五周商品每日销量数据集](result/week15/README.md)、[第十六周线性回归预测](result/week16/README.md)与[第十七周预测驱动补货闭环](result/week17/README.md)。
 
+[直接运行 v3.0](#v30-run) · [提交入口](#提交入口) · [课程总结](docs/11-课程总结/README.md) · [最新验收](result/week17/复验-20270101/README.md)
+
 ## 项目简介
 
 - **场景**：奶茶店
@@ -38,11 +40,11 @@
 │   ├── 04-AI使用记录/            # AI 使用记录（按成员分子目录，如 Chen的ai使用记录/）
 │   ├── 05-组内分工.md            # 成员分工与贡献
 │   ├── 06-进度/                  # 按周记录任务流程与完成状态
-│   ├── 07-ER模型/                # 第五周：ER 图（每人一份）+ 映射清单、问题清单
+│   ├── 07-ER模型/                # ER 图、映射清单及 v2.x 和 v3.0 增量图
 │   ├── 08-规范化/                # 第六周：依赖与范式分析、重构方案
 │   ├── 09-应用开发/              # 第七至九周：应用分层结构、运行与复现、操作手册、测试用例
-│   ├── 10-数据库编程/            # 第十至十三周：过程/函数、触发器/窗口、订单写权限、功能补全设计
-│   └── 11-课程总结/              # 成员个人课程总结（zeng、Yang 已交）
+│   ├── 10-数据库编程/            # 数据库编程、订单写权限、扩展与预测补货设计
+│   └── 11-课程总结/              # 已收录 zeng、Yang、Chen 三人总结
 ├── app/                       # 第七至九周：Web 应用（分层）
 │   ├── pages/                 #   页面层：蓝图/路由，只接参、校验、渲染
 │   ├── services/              #   业务层：认证、权限矩阵、业务规则、事务边界
@@ -156,7 +158,7 @@
 
 ## 环境与复现
 
-第十五周使用[独立实验库和专用复现命令](sql/README.md#第十五周销量数据集)，无需执行下方的删库重建步骤。第十六、十七周使用 [v3.0 专用验收库脚本](scripts/create_v30_acceptance_db.ps1)，它从空库建到 v3.0 并导入第十五周数据集，见下方「v3.0 预测与补货」。
+第十五周使用[独立实验库和专用复现命令](sql/README.md#第十五周销量数据集)，无需执行下方的删库重建步骤。第十六、十七周使用 [v3.0 专用验收库脚本](scripts/create_v30_acceptance_db.ps1)，它从空库建到 v3.0 并导入第十五周数据集，见下方 [v3.0 预测与补货](#v30-run)。
 
 - 数据库：Microsoft SQL Server（建议 2019+，可用 Express）
 - 工具：SSMS 或 sqlcmd
@@ -289,28 +291,42 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -W -d $testDb -i scripts/week12_trans
 ④ 用交叉顺序复现死锁并保存 `1205` 与受害方回滚证据、再按原料编号同序消除死锁，⑤ 则让两个会话在 P=10 时各购 P×6（B 先建自己的待支付单）：只有一单成单、P 最终为 4，另一单因库存不足停在 `PENDING`、未被标为完成；② 之后重复调用真实过程、⑤ 之后重放条件更新，均验证 `affected=0` 的幂等。
 自动验收和手工分步命令见 [SQL 运行说明](sql/README.md#第十三周锁等待与隔离级别)，实测证据见 [结果索引](result/README.md#第十三周并发控制)。
 
+<a id="v30-run"></a>
+
 ### 第十六、十七周 v3.0 预测与补货
 
-依赖已在 `requirements.txt` 中补充 `scikit-learn>=1.5`（本机实测 1.9.1）。在仓库根目录执行：
+**从空环境演示 v3.0，直接从这里开始。** 无需执行第一阶段的删库脚本。若已有 v2.7 副本，请改用[升级和导入步骤](sql/README.md#第十六十七周-v30-预测与补货)。
+
+准备 SQL Server 实验实例、`sqlcmd`、ODBC Driver 18 或 17、Python 3.12 或 3.13。在项目根目录执行 `python -m pip install -r requirements.txt`。新库脚本需要 Windows 集成认证及建库、配置示例登录的权限。它拒绝覆盖已有库，默认导入[第十五周的 450 行销量](result/week15/full.csv)。
+
+**每次演示或验收各执行一次以下准备命令**，两个流程使用不同的新库。仅安装驱动 17 时，将下方驱动名中的 18 改为 17。非默认实例请修改 `DB_SERVER`。
 
 ```powershell
-# 从空库建 v1.0 种子 → v2.2 演示账号 → v2.3…v2.7 → v3.0，并导入第十五周 full.csv
-.\scripts\create_v30_acceptance_db.ps1 -Database MilkTeaShop_week11_v30_demo
-
-# 从数据库读取数据集、按商品训练线性回归、预测次日并写回运行/结果/指标/建议
-python -X utf8 scripts/train_predict.py --database MilkTeaShop_week11_v30_demo
-
-# 第十七周闭环验收：取消、重新生成、分批验收、超收回滚、失败反馈、重复运行保护
-$env:DB_NAME = 'MilkTeaShop_week11_v30_demo'
+$env:DB_SERVER = '.\SQLEXPRESS'
+$env:DB_DRIVER = 'ODBC Driver 18 for SQL Server'
 $env:DB_AUTH = 'trusted'
 $env:USER_STORE = 'db'
-python -X utf8 scripts/prediction_restock_test.py
-
-# 只读查看预测、补货单和回执
-python -X utf8 scripts/prediction_report.py --database MilkTeaShop_week11_v30_demo
+$env:DB_NAME = 'MilkTeaShop_week11_v30_' + (Get-Date -Format 'yyyyMMdd_HHmmss_fff')
+$outDir = Join-Path 'logs' $env:DB_NAME
+.\scripts\create_v30_acceptance_db.ps1 -Server $env:DB_SERVER -Database $env:DB_NAME
+if ($LASTEXITCODE -ne 0) { throw '建库失败' }
+python -X utf8 scripts/train_predict.py --server $env:DB_SERVER --database $env:DB_NAME --out-dir $outDir
+if ($LASTEXITCODE -ne 0) { throw '训练失败' }
 ```
 
-已有 v2.7 副本升级时，先备份并暂停业务写入，再执行 `sql/migration_v3_0_prediction.sql`。迁移在一个事务内建表、部署过程、补授权并写入版本 3.0；重复执行保留已有预测、补货和反馈数据。应用启动后 `/health` 应报告 `schema_version=3.0`、`fingerprint.total=412`、`match=true`。操作入口与演示步骤见[预测补货操作](docs/09-应用开发/操作手册.md#11-v30-预测补货演示用)。
+训练应生成 5 条商品预测、23 条商品原料需求、7 条原料建议。鲜奶是唯一需补货的原料，应补 9,850 毫升。不传 `--out-dir` 时，训练脚本默认写入 `logs/predictions/<数据库名>_<运行号>/`，保留 `result/week16` 的历史证据。
+
+**网页演示**　准备完成后在同一窗口执行 `python run.py`。检查 [健康页](http://127.0.0.1:5000/health) 的数据库名与 `$env:DB_NAME` 相同、`schema_version=3.0`、`fingerprint.total=412`、`match=true`。库存员登录后按[操作手册 §11](docs/09-应用开发/操作手册.md#11-v30-预测补货演示用)执行。切换库后须重启应用。
+
+**自动验收**　另开 PowerShell 窗口，重新执行准备命令。确认库名与网页演示库不同后运行以下命令。脚本会生成和取消补货单、分批收货、检查回滚和重复提交，并保留业务记录。
+
+```powershell
+python -X utf8 scripts/prediction_restock_test.py
+if ($LASTEXITCODE -ne 0) { throw '预测补货验收失败' }
+python -X utf8 scripts/prediction_report.py --server $env:DB_SERVER --database $env:DB_NAME
+```
+
+验收通过时显示 `ALL PREDICTION RESTOCK TESTS PASSED`。本例收齐后，鲜奶可用量升至 12,300 毫升，恰好等于需求加安全库存。其余条件不变时，同库重训会得到七项零建议。再次演示正建议时请从新库开始。参见[最新验收记录](result/week17/复验-20270101/README.md)。
 
 ## 提交入口
 
@@ -323,7 +339,7 @@ python -X utf8 scripts/prediction_report.py --database MilkTeaShop_week11_v30_de
 | 第二周：关系模式、域、键、样例 | `docs/02-数据字典.md`、`sql/02-seed.sql` |
 | 第三周：建库、CRUD | `sql/00-create.sql`、`sql/01-schema.sql`、`sql/crud.sql` |
 | 第四周：查询、视图、约束、权限 | `sql/query.sql`、`sql/view.sql`、`sql/constraint.sql`、`sql/role.sql` |
-| 第五周：ER 模型（ER 图、映射清单、问题清单） | `docs/07-ER模型/` |
+| 第五周及后续增量 ER 模型 | [31 张表和 45 条外键的分域索引](docs/07-ER模型/README.md) · [业务映射](docs/07-ER模型/业务规则与映射清单.md) · [问题清单](docs/07-ER模型/v0.1-问题清单.md) |
 | 第六周：范式化与迁移 / 回归 | `docs/08-规范化/`、`sql/migration.sql`、`sql/regression.sql` |
 | 第七至九周：Web 应用（分层、登录、角色权限） | `app/`、`run.py`、`requirements.txt`、`scripts/`、`sql/app_login.sql`、`docs/09-应用开发/`（结构与运行、操作手册、测试用例） |
 | 第十周：过程与函数 | `sql/procedure.sql`、`sql/function.sql`、`sql/migration_v2_0.sql`、`sql/migration_v2_1_usage.sql`、`sql/migration_v2_2_app_user.sql`、`sql/account_read.sql`、`sql/02-seed-v2-usage.sql`、`scripts/week10_*`、`scripts/create_week10_acceptance_db.ps1`、`docs/10-数据库编程/过程与函数设计.md`、`result/第10周-*` |
@@ -337,6 +353,8 @@ python -X utf8 scripts/prediction_report.py --database MilkTeaShop_week11_v30_de
 | 第十七周：预测驱动补货闭环 | [闭环验收](scripts/prediction_restock_test.py)、[回执与补货状态](result/week17/README.md)、[只读报表](scripts/prediction_report.py)、[v3.0 验收库脚本](scripts/create_v30_acceptance_db.ps1) |
 | 进度记录（按周） | [周任务索引](docs/06-进度/README.md) |
 | 结果目录（证据与截图） | `result/`（索引：`result/README.md`；界面截图 `result/fig/web-01 … web-15`） |
-| 阶段报告 | `docs/03-阶段报告.md` |
-| AI 使用记录 | `docs/04-AI使用记录/`（按成员分子目录） |
-| 组内分工表 | `docs/05-组内分工.md` |
+| 阶段报告 | [四阶段报告](docs/03-阶段报告.md) |
+| AI 使用记录 | [三位成员的 AI 使用记录](docs/04-AI使用记录/README.md) |
+| 组内分工表 | [分工与贡献](docs/05-组内分工.md) |
+| 个人课程总结 | [zeng、Yang、Chen 三人总结](docs/11-课程总结/README.md) |
+| 提交前复验 | [2027-01-01 复验](result/week17/复验-20270101/README.md) |

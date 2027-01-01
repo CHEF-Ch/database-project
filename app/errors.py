@@ -98,6 +98,37 @@ _DB_UNAVAILABLE_NUMS = {"18456", "4060", "233", "10054", "40613", "53"}
 _DB_UNAVAILABLE_STATES = {"08001", "08S01", "HYT00", "HYT01", "IM002", "IM003"}
 
 
+_PREDICTION_MESSAGES = {
+    "51602": "该预测运行已经生成补货建议。",
+    "51603": "只有成功的预测运行才能生成补货建议。",
+    "51604": "没有可生成的补货建议。",
+    "51605": "请提供供应商。",
+    "51606": "补货单已存在。",
+    "51607": "没有符合条件的有效预测。",
+    "51608": "最新有效预测没有需要补货的原料。",
+    "51609": "没有可写入的补货明细。",
+    "51610": "该预测运行已有有效补货单，不能重复生成。",
+    "51611": "预测运行不存在，不能记录补货失败。",
+}
+
+_RECEIPT_MESSAGES = {
+    "51502": "补货明细格式或数量无效。",
+    "51503": "请检查原料和未收数量，不能超收。",
+}
+
+
+def restock_failure_message(message: str | None) -> str:
+    """历史回执可能包含驱动详情。只允许展示已知业务提示，未知消息不回显。"""
+    text = message or ""
+    if text == "实收原料不属于本单或超出未收数量。":
+        return _RECEIPT_MESSAGES["51503"]
+    numbers = set(_MSG_NUM_RE.findall(text))
+    for code, label in (_PREDICTION_MESSAGES | _RECEIPT_MESSAGES).items():
+        if code in numbers or text == label:
+            return label
+    return "补货操作未完成，请刷新并核对单据状态。"
+
+
 def classify_db_error(exc: BaseException) -> AppError:
     """把 pyodbc/ODBC 异常归类为统一错误码（明细只进日志）。
 
@@ -115,9 +146,9 @@ def classify_db_error(exc: BaseException) -> AppError:
     if "51025" in numbers:
         return AppError(ErrCode.BUSINESS_RULE, "调整后库存超出范围或低于预占量。", detail=text)
     if "51502" in numbers:
-        return AppError(ErrCode.PARAM_INVALID, "补货明细格式或数量无效。", detail=text)
+        return AppError(ErrCode.PARAM_INVALID, _RECEIPT_MESSAGES["51502"], detail=text)
     if "51503" in numbers:
-        return AppError(ErrCode.BUSINESS_RULE, "请检查原料和未收数量，不能超收。", detail=text)
+        return AppError(ErrCode.BUSINESS_RULE, _RECEIPT_MESSAGES["51503"], detail=text)
     if numbers & {"51504", "33504"}:
         return AppError(ErrCode.FORBIDDEN, "会员身份校验未通过，请重新登录。", detail=text)
     if numbers & {"51201", "51505"}:
@@ -142,19 +173,7 @@ def classify_db_error(exc: BaseException) -> AppError:
 
     # v3.0 预测与预测补货过程（usp_build_replenishment_suggestions /
     # usp_create_restock_from_prediction）：业务失败统一 409，明细进日志。
-    prediction_messages = {
-        "51602": "该预测运行已经生成补货建议。",
-        "51603": "只有成功的预测运行才能生成补货建议。",
-        "51604": "没有可生成的补货建议。",
-        "51605": "请提供供应商。",
-        "51606": "补货单已存在。",
-        "51607": "没有符合条件的有效预测。",
-        "51608": "最新有效预测没有需要补货的原料。",
-        "51609": "没有可写入的补货明细。",
-        "51610": "该预测运行已有有效补货单，不能重复生成。",
-        "51611": "预测运行不存在，不能记录补货失败。",
-    }
-    for code, message in prediction_messages.items():
+    for code, message in _PREDICTION_MESSAGES.items():
         if code in numbers:
             return AppError(ErrCode.BUSINESS_RULE, message, detail=text)
 
@@ -206,6 +225,8 @@ def register_error_handlers(app: Flask) -> None:
     """注册全局异常处理（页面层不再各自 try/except）。"""
 
     import pyodbc
+
+    app.add_template_filter(restock_failure_message)
 
     @app.before_request
     def _assign_request_id() -> None:

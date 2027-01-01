@@ -249,7 +249,7 @@ def create_prediction_restock(supplier_name: str, employee_id: str, target_date=
             )
     except AppError as err:
         if run_id is not None:
-            _record_failure(run_id, None, err.detail or err.message)
+            _record_failure(run_id, None, err.message)
         raise
 
 
@@ -270,4 +270,4 @@ def _record_failure_after_rollback_for_restock(restock_id: str, err: AppError) -
         logger.exception("读取预测运行编号失败 restock=%s", restock_id)
         return
     if run_id is not None:
-        _record_failure(run_id, restock_id, err.detail or err.message)
+        _record_failure(run_id, restock_id, err.message)

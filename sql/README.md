@@ -27,7 +27,6 @@
 | `order_write.sql` | R07（v2.6）：订单写过程（下单 / 支付 / 取消 / 开始制作 / 退款） | 是（`CREATE OR ALTER`） |
 | `migration_v2_6_order_permissions.sql` | R07（v2.6）：v2.5 → v2.6，引入订单写过程、撤销 role_app 订单直写、退款过程授 role_manager | 是（幂等，需 v2.5） |
 | [feature_dataset.sql](feature_dataset.sql) | 第十五周：按日期和商品提取每日销量，保留无销量日 | 可在已装载的第十五周库中重复查询 |
-| [migration_v3_0_prediction.sql](migration_v3_0_prediction.sql) / [prediction_v3.sql](prediction_v3.sql) | 第十六、十七周：v2.7 → v3.0，预测运行/结果/指标/需求/建议与补货反馈 | 是（版本 3.0 可重复部署） |
 
 > **`00-create.sql` 为什么必须先删再建**：`01-schema.sql`、`02-seed.sql`、`constraint.sql` **都只能在空库上跑**（表已存在会报错、数据重复会撞约束）。若 `00` 只在库不存在时创建，那么第二次复现就会失败——它必须**每次都把库恢复成空的**。这是"复现"与"重跑不报错"的区别。
 > 阶段一（1—4 周）不涉及真实数据，删库重建没有损失；`DROP` 前会先 `SET SINGLE_USER WITH ROLLBACK IMMEDIATE` 断开占用连接。
@@ -45,15 +44,27 @@ python -X utf8 scripts/week15_dataset.py --check
 
 ## 第十六、十七周 v3.0 预测与补货
 
-在独立副本上从 v2.7 升级，先备份、暂停业务写入。Windows 集成认证下：
+**全新验收库**　按[根目录 README](../README.md#v30-run)建库。脚本从种子数据升级到 v3.0，并默认导入第十五周销量。若指定了 `-SkipDataset`，后续再做预测时需单独导入。
+
+**已有 v2.7 副本**　在独立且已备份的实验副本上暂停业务写入。迁移只建对象、初始化日历、授权和更新版本。第一次训练前必须将 [full.csv](../result/week15/full.csv) 导入数据库。以下命令在项目根目录运行，将示例库名替换为实际的 v2.7 副本名。请使用 `MilkTeaShop_week11_v30_` 前缀以兼容训练与闭环验收。只有 ODBC 17 的机器需修改驱动名。
 
 ```powershell
-sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -d MilkTeaShop_v30_demo -i sql/migration_v3_0_prediction.sql
-# 生成预测运行并把建议写回数据库
-python -X utf8 scripts/train_predict.py --database MilkTeaShop_v30_demo
+$env:DB_SERVER = '.\SQLEXPRESS'
+$env:DB_NAME = 'MilkTeaShop_week11_v30_upgrade'
+$env:DB_DRIVER = 'ODBC Driver 18 for SQL Server'
+$env:DB_AUTH = 'trusted'
+$env:USER_STORE = 'db'
+$outDir = Join-Path 'logs' ($env:DB_NAME + '_' + (Get-Date -Format 'yyyyMMdd_HHmmss_fff'))
+sqlcmd -S $env:DB_SERVER -E -C -b -f 65001 -d $env:DB_NAME -i sql/migration_v3_0_prediction.sql
+if ($LASTEXITCODE -ne 0) { throw '迁移失败' }
+python -X utf8 scripts/import_prediction_dataset.py --server $env:DB_SERVER --database $env:DB_NAME
+if ($LASTEXITCODE -ne 0) { throw '导入失败' }
+python -X utf8 scripts/train_predict.py --server $env:DB_SERVER --database $env:DB_NAME --out-dir $outDir
+if ($LASTEXITCODE -ne 0) { throw '训练失败' }
+python -X utf8 scripts/prediction_report.py --server $env:DB_SERVER --database $env:DB_NAME
 ```
 
-空库起点可直接用 `scripts/create_v30_acceptance_db.ps1 -Database MilkTeaShop_week11_v30_demo`，它从 v1.0 种子经 v2.2、v2.3…v2.7 升到 v3.0，并导入第十五周 `result/week15/full.csv`（`-SkipDataset` 可跳过导入）。迁移后在独立库执行 `scripts/prediction_restock_test.py` 做预测补货闭环验收，执行 `scripts/prediction_report.py` 只读查看预测、补货单和反馈。结构指纹应从 291 变为 **412**（31 张表）；`/health` 报 `schema_version=3.0`、`match=true`。设计、公式、有效运行条件和权限见 [预测与补货设计](../docs/10-数据库编程/预测与补货设计.md)。
+迁移后结构指纹从 291 变为 **412**（31 张表）。应用重启后核对 `/health` 的库名、`schema_version=3.0` 和 `match=true`。若使用已有副本，实际建议会随配方、可用库存及安全库存改变。标准演示和自动验收应各用独立的新种子库，不能在已补货的库中靠重训恢复初值。详见[预测与补货设计](../docs/10-数据库编程/预测与补货设计.md)和[验收记录](../result/week17/复验-20270101/README.md)。
 
 ## 执行顺序（复现：空库起点）
 

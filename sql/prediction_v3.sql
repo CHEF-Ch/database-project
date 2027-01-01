@@ -167,7 +167,7 @@ CREATE TABLE dbo.prediction_material_demand
 );
 GO
 
--- 按原料汇总后计算建议量。可用库存和安全库存只扣一次，避免按商品重复扣减。
+-- 按原料汇总后计算建议量。每种原料只加一次安全库存、减一次可用库存。
 IF OBJECT_ID('dbo.replenishment_suggestion', 'U') IS NULL
 CREATE TABLE dbo.replenishment_suggestion
 (

@@ -1123,6 +1123,11 @@ def fail_after_order_write(version: str):
         setattr(order_svc._order, method, original)
 
 
+def order_detail_ids(html: str) -> list[str]:
+    # 种子单与测试中新建的订单可能跨年。只匹配详情链接，不计入筛选及翻页链接。
+    return re.findall(r'href="/orders/([0-9]{12})"', html)
+
+
 def group_order(r: Runner) -> None:
     baseline = ["202609160001", "202609160002", "202609160003", "202609160004",
                 "202609160005", "202609160006", "202609160007"]
@@ -1130,12 +1135,14 @@ def group_order(r: Runner) -> None:
     # ORD-01 店员看全量 + 分页
     r.as_user("clerk1")
     body = r.check_in("ORD-01", [200], r.get("/orders/"), "GET /orders/")
-    page = r.get("/orders/?limit=2").get_data(as_text=True)
-    links = page.count('href="/orders/2026')
+    page = r.check_in("ORD-01", [200], r.get("/orders/?limit=2"), "GET /orders/?limit=2")
+    links = order_detail_ids(page)
+    expected = [row[0] for row in r.all(
+        "SELECT TOP (2) order_id FROM dbo.shop_order ORDER BY created_at DESC, order_id DESC")]
     r.check_truth("ORD-01",
-                  all(o in body for o in baseline) and links == 2 and "offset=2" in page,
+                  all(o in body for o in baseline) and len(links) == 2 and links == expected and "offset=2" in page,
                   "7 张基线单可见/分页 2 条",
-                  f"基线齐={all(o in body for o in baseline)} 每页 {links} 条")
+                  f"基线齐={all(o in body for o in baseline)} 首屏 {links}，预期 {expected}")
 
     # ORD-02 制作员队列
     r.as_user("maker1")
@@ -1600,14 +1607,14 @@ def group_query(r: Runner) -> None:
 
     # QRY-05 分页边界：`_int_arg` 的语义是"夹紧到 [low, high]"（不是报错），
     # 因此预期是 200 + 结果被限制，而不是 400（用例里写的是 "200/400"）
-    codes = [r.get(f"/orders/?limit={v}").status_code for v in (0, -1, 999999)]
-    zero_rows = r.get("/orders/?limit=0").get_data(as_text=True).count('href="/orders/2026')
-    huge_rows = r.get("/orders/?limit=999999").get_data(as_text=True).count('href="/orders/2026')
+    responses = [r.get(f"/orders/?limit={v}") for v in (0, -1, 999999)]
+    codes = [response.status_code for response in responses]
+    counts = [len(order_detail_ids(response.get_data(as_text=True))) for response in responses]
     total_orders = r.order_count()
     r.check_truth("QRY-05",
-                  codes == [200, 200, 200] and zero_rows <= 1 and huge_rows <= total_orders,
-                  "200（夹紧）/limit=0 只出 ≤1 条/超大被夹到上限",
-                  f"{codes} limit=0 → {zero_rows} 行；limit=999999 → {huge_rows} 行（共 {total_orders} 单）")
+                  codes == [200, 200, 200] and counts == [min(total_orders, n) for n in (1, 1, 200)],
+                  "200，limit=0/-1/999999 分别限制为 1/1/200 条",
+                  f"{codes} 三页分别 {counts} 行（共 {total_orders} 单）")
 
     # QRY-06 注入参数：注入串必须 0 命中（参数化生效），通配符 % / _ 按字面处理不报错
     inj = r.get("/orders/?q=%27%20OR%201%3D1%20--")
